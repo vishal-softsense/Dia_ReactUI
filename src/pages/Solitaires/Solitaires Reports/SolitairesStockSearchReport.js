@@ -366,6 +366,7 @@ const SolitairesStockSearchReport = () => {
     pair: [],
     boxNm: [],
     status: "All",
+    hideLabWeightDiff: false,
     show: "Unsold",
     holdUnHold: "Unhold",
     stoneTypes: "Single",
@@ -1567,7 +1568,7 @@ const SolitairesStockSearchReport = () => {
             <Card className="shadow-lg border-0 rounded-3 mb-4">
               <CardBody className="bg-light-subtle">
                 <Row className="g-3 mb-3">
-                  <Col lg={10} md={9}>
+                  <Col lg={8} md={8}>
                     <Row className="g-3 mb-3">
                       <Col lg={2} md={4}>
                         <Label className="fw-medium">{t("Stock Till Date")}</Label>
@@ -1661,7 +1662,7 @@ const SolitairesStockSearchReport = () => {
                     </Row>
                   </Col>
 
-                  <Col lg={2} md={3} className="d-flex flex-column">
+                  <Col lg={4} md={4} className="d-flex flex-column">
                     <FormGroup className="mb-0 h-100 d-flex flex-column">
                       <Label className="fw-medium mb-1">{t("Enter Lot No")}</Label>
                       <Input
@@ -1693,6 +1694,8 @@ const SolitairesStockSearchReport = () => {
                         className="mb-2"
                         style={{ minHeight: "108px", resize: "none" }}
                       />
+                      <div className="d-flex align-items-end gap-2">
+                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
                       <Label className="fw-medium mb-1 mt-1">{t("Show Lot No")}</Label>
                       <Select
                         isMulti
@@ -1727,6 +1730,21 @@ const SolitairesStockSearchReport = () => {
                         hideSelectedOptions={false}
                         styles={customStyles}
                       />
+                      </div>
+                      <div className="form-check mb-2" style={{ whiteSpace: "nowrap" }}>
+                        <Input
+                          type="checkbox"
+                          className="form-check-input"
+                          id="hideLabWeightDiff"
+                          name="hideLabWeightDiff"
+                          checked={!!filters.hideLabWeightDiff}
+                          onChange={handleInputChange}
+                        />
+                        <Label check htmlFor="hideLabWeightDiff" className="fw-medium mb-0">
+                          {t("Disable previewing LabWeightDiff")}
+                        </Label>
+                      </div>
+                      </div>
                     </FormGroup>
                   </Col>
                 </Row>
