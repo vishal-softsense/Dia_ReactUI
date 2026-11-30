@@ -628,9 +628,7 @@ const MixSaleForm = ({ mode = "add" }) => {
   const [saving, setSaving] = useState(false);
   const [emailModal, setEmailModal] = useState({
     open: false,
-    docId: "",
-    navigateAfter: false,
-    savedMsg: ""
+    docId: ""
   });
   const [typeOpts, setTypeOpts] = useState([]);
   const [subTypeOpts, setSubTypeOpts] = useState([]);
@@ -2202,19 +2200,9 @@ const MixSaleForm = ({ mode = "add" }) => {
       if (res?.success || res?.Success) {
         const savedMsg = res?.Data || res?.data || t("Saved successfully.");
         toast.success(savedMsg);
-        const createdId = res?.code || res?.Code || res?.invNo || res?.InvNo || "";
-        if (!isEdit && createdId) {
-          setEmailModal({
-            open: true,
-            docId: String(createdId),
-            navigateAfter: true,
-            savedMsg
-          });
-        } else {
-          navigate("/mixform/mixformlist", {
-            state: { successMessage: savedMsg }
-          });
-        }
+        navigate("/mixform/mixformlist", {
+          state: { successMessage: savedMsg }
+        });
       } else {
         toast.warning(res?.Data || res?.data || t("Save failed."));
       }
@@ -2234,21 +2222,12 @@ const MixSaleForm = ({ mode = "add" }) => {
     }
     setEmailModal({
       open: true,
-      docId: String(docId),
-      navigateAfter: false,
-      savedMsg: ""
+      docId: String(docId)
     });
   };
 
   const handleCloseEmail = () => {
-    const shouldNav = emailModal.navigateAfter;
-    const savedMsg = emailModal.savedMsg;
-    setEmailModal({ open: false, docId: "", navigateAfter: false, savedMsg: "" });
-    if (shouldNav) {
-      navigate("/mixform/mixformlist", {
-        state: { successMessage: savedMsg || t("Saved successfully.") }
-      });
-    }
+    setEmailModal({ open: false, docId: "" });
   };
 
   const title = isView ? t("View Mix Sale") : isEdit ? t("Edit Mix Sale") : t("Add Mix Sale");
