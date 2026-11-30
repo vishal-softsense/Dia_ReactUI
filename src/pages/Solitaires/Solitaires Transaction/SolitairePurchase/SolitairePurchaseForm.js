@@ -31,6 +31,7 @@ import {
   getCurrencyRates,
   getLabGiaData,
   getLabIgiData,
+  getLabMasters,
   getSolitaireLots,
   getSolitairePurchaseConsignment,
   getSolitairePurchaseDetail,
@@ -235,7 +236,7 @@ const mapGradingFromSource = (src) => ({
   oip: getStrVal(src, "OIP"),
   tabInc: getStrVal(src, "TabInc"),
   incPattern: getStrVal(src, "IncPattern"),
-  lab: getStrVal(src, "LAB"),
+  lab: getStrVal(src, "LAB", "CertId"),
   certificateNo: getStrVal(src, "CertificateNo"),
   inscriptionText: getStrVal(src, "InscriptionText"),
   ch: getNumVal(src, "CH"),
@@ -583,6 +584,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
   const [subTypeOpts, setSubTypeOpts] = useState([]);
   const [categoryOpts, setCategoryOpts] = useState([]);
   const [currencyOpts, setCurrencyOpts] = useState([]);
+  const [labOpts, setLabOpts] = useState(LAB_SELECT_OPTIONS);
 
   const [partyInput, setPartyInput] = useState("");
   const [partyOpts, setPartyOpts] = useState([]);
@@ -618,7 +620,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     setHistoryModalOpen(true);
   };
   const [entry, setEntry] = useState(emptyItem());
-  const [selectedLab, setSelectedLab] = useState("GIA");
+  const [selectedLab, setSelectedLab] = useState("");
   const [certNo, setCertNo] = useState("");
   const [labCertBusy, setLabCertBusy] = useState(false);
   const labCertInFlightRef = useRef(false);
@@ -910,12 +912,29 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       const subs = mapBasicWithNameAsValue(d.SubType || d.subType);
       const cats = mapBasicWithNameAsValue(d.Category || d.category);
       const curs = mapBasic(d.CurrencyList || d.currencyList);
+      let labs = mapBasicWithNameAsValue(d.Lab || d.lab);
+      if (!labs.length) {
+        try {
+          const labRes = await getLabMasters();
+          const labRows = labRes?.Data || labRes?.data || (Array.isArray(labRes) ? labRes : []);
+          labs = (Array.isArray(labRows) ? labRows : [])
+            .map((x) => {
+              const val = String(getVal(x, "CertID", "CertId", "certId", "ID", "Name") || "").trim();
+              const lbl = String(getVal(x, "CertName", "certName", "Name", "CertID", "CertId") || val).trim();
+              return val ? { value: val, label: lbl || val } : null;
+            })
+            .filter(Boolean);
+        } catch (labErr) {
+          console.error(labErr);
+        }
+      }
       const defaultCurrencyCode = d.DefaultCurrencyCode || d.defaultCurrencyCode || "";
       setTypeOpts(types);
       setSubTypeOpts(subs);
       setCategoryOpts(cats);
       setCurrencyOpts(curs);
-      return { types, subs, cats, curs, defaultCurrencyCode };
+      if (labs.length) setLabOpts(labs);
+      return { types, subs, cats, curs, labs, defaultCurrencyCode };
     } catch (err) {
       console.error(err);
       toast.error(t("Failed to load page data."));
@@ -1143,6 +1162,18 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         rate = Math.round(((100 + back) * mrp) / 100 * 10000) / 10000;
       }
 
+      const lotLab = getStrVal(lot, "LAB", "CertId").trim();
+      const lotCertNo = getStrVal(lot, "CertificateNo").trim();
+      const matchedLabOpt = labOpts.find(
+        (o) => o.value.toUpperCase() === lotLab.toUpperCase()
+      );
+      const resolvedLab = matchedLabOpt ? matchedLabOpt.value : lotLab;
+      setSelectedLab(resolvedLab);
+      setCertNo(lotCertNo);
+      lastLabCertFetchedRef.current = lotCertNo
+        ? `${resolvedLab.toUpperCase()}|${lotCertNo}`
+        : "";
+
       setEntry((prev) =>
         recalcEntryAmount({
           ...prev,
@@ -1160,7 +1191,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
           color: getStrVal(lot, "Color", "ColorId"),
           clarity: getStrVal(lot, "Clarity", "ClarityId"),
           size: getStrVal(lot, "Size", "SizeId"),
-          ...mapGradingFromSource(lot)
+          ...mapGradingFromSource(lot),
+          lab: lotLab,
+          certificateNo: lotCertNo
         })
       );
     } catch (err) {
@@ -1195,6 +1228,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
 
     const amount = calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3);
 
+    const trimmedCertNo = String(certNo || "").trim();
     const row = {
       ...entry,
       lotNo,
@@ -1208,6 +1242,8 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       less2: toNum(entry.less2),
       less3: toNum(entry.less3),
       amount,
+      lab: String(selectedLab || entry.lab || "").trim(),
+      certificateNo: trimmedCertNo,
       memoTransCode: toNum(entry.memoTransCode),
       rtnCarats: toNum(entry.rtnCarats)
     };
@@ -1227,6 +1263,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     setEditIndex(-1);
     setLotSel(null);
     setEntry(emptyItem());
+    setSelectedLab("");
+    setCertNo("");
+    lastLabCertFetchedRef.current = "";
   };
 
   const handleEditRow = (idx) => {
@@ -1235,6 +1274,17 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     setEntry({ ...emptyItem(), ...r });
+    const rowLab = String(r.lab || "").trim();
+    const rowCertNo = String(r.certificateNo || "").trim();
+    const matchedLabOpt = labOpts.find(
+      (o) => o.value.toUpperCase() === rowLab.toUpperCase()
+    );
+    const resolvedLab = matchedLabOpt ? matchedLabOpt.value : rowLab;
+    setSelectedLab(resolvedLab);
+    setCertNo(rowCertNo);
+    lastLabCertFetchedRef.current = rowCertNo
+      ? `${resolvedLab.toUpperCase()}|${rowCertNo}`
+      : "";
   };
 
   const handleDeleteRow = (idx) => {
@@ -1243,6 +1293,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       setEditIndex(-1);
       setEntry(emptyItem());
       setLotSel(null);
+      setSelectedLab("");
+      setCertNo("");
+      lastLabCertFetchedRef.current = "";
     }
   };
 
@@ -1646,6 +1699,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       return;
     }
 
+    const fetchKey = `${lab}|${trimmed}`;
+    if (fetchKey === lastLabCertFetchedRef.current) return;
+
     const detectedLab = detectCertLabFromCertNo(trimmed);
     if (detectedLab === "GIA" && lab === "IGI") {
       toast.warning(t("This is a GIA Certificate Number. Please select GIA Lab."));
@@ -1656,17 +1712,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       return;
     }
 
-    const fetchKey = `${lab}|${trimmed}`;
-    if (fetchKey === lastLabCertFetchedRef.current) return;
-
-    if (lab === "HRD") {
-      lastLabCertFetchedRef.current = fetchKey;
-      toast.warning(t("Get HRD Data is not available."));
-      return;
-    }
-
     if (lab !== "GIA" && lab !== "IGI") {
-      toast.warning(t("Unsupported Lab selection."));
+      // Only GIA and IGI support live lab API lookup; keep manual Cert No for other DB labs
+      lastLabCertFetchedRef.current = fetchKey;
       return;
     }
 
@@ -2660,7 +2708,13 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                             onChange={(o) => {
                               setLotSel(o);
                               onEntryChange("lotNo", o?.value || "");
-                              if (o?.value) fillFromLot(o.value);
+                              if (o?.value) {
+                                fillFromLot(o.value);
+                              } else {
+                                setSelectedLab("");
+                                setCertNo("");
+                                lastLabCertFetchedRef.current = "";
+                              }
                             }}
                             onInputChange={(v, meta) => {
                               if (meta.action === "input-change") setLotInput(v);
@@ -2685,25 +2739,21 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                         </Col>
                         <Col xs={6} sm={4} md={2}>
                           <Label className="form-label mb-1">{t("Select LAB")}</Label>
-                          <Input
-                            type="select"
-                            className="form-control-sm"
-                            style={{
-                              ...fieldH,
-                              paddingTop: 0,
-                              paddingBottom: 0,
-                              lineHeight: "31px"
+                          <Select
+                            styles={customStyles}
+                            options={labOpts}
+                            value={
+                              labOpts.find((o) => o.value === selectedLab) ||
+                              (selectedLab ? { value: selectedLab, label: selectedLab } : null)
+                            }
+                            onChange={(o) => {
+                              setSelectedLab(o?.value || "");
+                              lastLabCertFetchedRef.current = "";
                             }}
-                            value={selectedLab}
-                            onChange={onSelectedLabChange}
-                            disabled={labCertBusy}
-                          >
-                            {LAB_SELECT_OPTIONS.map((o) => (
-                              <option key={o.value} value={o.value}>
-                                {o.label}
-                              </option>
-                            ))}
-                          </Input>
+                            placeholder={t("Select LAB")}
+                            isClearable
+                            isDisabled={labCertBusy}
+                          />
                         </Col>
                         <Col xs={6} sm={4} md={2}>
                           <Label className="form-label mb-1">{t("Cert No")}</Label>

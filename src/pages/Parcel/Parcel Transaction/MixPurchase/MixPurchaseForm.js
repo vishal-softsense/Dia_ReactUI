@@ -17,6 +17,7 @@ import {
   ModalFooter,
   ModalHeader,
   Row,
+  Spinner,
   Table
 } from "reactstrap";
 import Select from "react-select";
@@ -29,6 +30,9 @@ import {
   editMixPurchase,
   getAccGrpMasters,
   getCurrencyRates,
+  getLabGiaData,
+  getLabIgiData,
+  getLabMasters,
   getMixPurchaseLots,
   getMixPurchaseConsignment,
   getMixPurchaseDetail,
@@ -172,6 +176,8 @@ const fmt = (v, decimals = 2) => toNum(v).toFixed(decimals);
 const PURCHASE_ITEM_COLUMNS = [
   { key: "lotNo", label: "LotNo" },
   { key: "itemName", label: "ItemName" },
+  { key: "lab", label: "LAB" },
+  { key: "certificateNo", label: "Cert No" },
   { key: "shape", label: "Shape" },
   { key: "size", label: "Size" },
   { key: "color", label: "Color" },
@@ -226,7 +232,7 @@ const mapGradingFromSource = (src) => ({
   oip: getStrVal(src, "OIP"),
   tabInc: getStrVal(src, "TabInc"),
   incPattern: getStrVal(src, "IncPattern"),
-  lab: getStrVal(src, "LAB"),
+  lab: getStrVal(src, "LAB", "CertId"),
   certificateNo: getStrVal(src, "CertificateNo"),
   inscriptionText: getStrVal(src, "InscriptionText"),
   ch: getNumVal(src, "CH"),
@@ -333,7 +339,9 @@ const mapItemFromApi = (r, idx) => {
       }
       return storedReturn || 0;
     })(),
-    status: getStrVal(r, "Status", "status")
+    status: getStrVal(r, "Status", "status"),
+    lab: getStrVal(r, "LAB", "CertId"),
+    certificateNo: getStrVal(r, "CertificateNo")
   };
 };
 
@@ -485,8 +493,165 @@ const emptyItem = () => ({
   // MVC Clearall: $('#Reje').val("") — clear REJECTION after Add Item
   rtnCarats: "",
   rtnCts: 0,
-  status: ""
+  status: "",
+  lab: "",
+  certificateNo: ""
 });
+
+const LAB_SELECT_OPTIONS = [
+  { value: "GIA", label: "GIA" },
+  { value: "IGI", label: "IGI" },
+  { value: "HRD", label: "HRD" }
+];
+
+const parseLabNumeric = (value) => {
+  const n = parseFloat(String(value ?? "").replace(/[^\d.-]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const detectCertLabFromCertNo = (certNo) => {
+  const c = String(certNo || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+  if (!c) return "";
+  if (c.indexOf("IGI") === 0 || /[A-Z]/.test(c)) return "IGI";
+  if (/^\d{10}$/.test(c)) return "GIA";
+  if (/^\d+$/.test(c) && c.length !== 10) return "IGI";
+  return "";
+};
+
+const extractLabApiMessage = (errOrRes, fallbackMsg) => {
+  if (!errOrRes) return fallbackMsg;
+  if (typeof errOrRes === "string") return errOrRes;
+  const data = errOrRes.Data ?? errOrRes.data ?? errOrRes.message ?? errOrRes.Message;
+  if (typeof data === "string" && data.trim()) return data;
+  if (errOrRes?.response?.data) return extractLabApiMessage(errOrRes.response.data, fallbackMsg);
+  return fallbackMsg;
+};
+
+const mapIgiLabRowsToMixPurchaseItems = (igiList = [], opts = {}) => {
+  const { shapeOpts = [], colorOpts = [], clarityOpts = [] } = opts;
+  const rows = [];
+  (Array.isArray(igiList) ? igiList : []).forEach((tm) => {
+    const weight = parseLabNumeric(tm.Weight);
+    if (weight <= 0) return;
+    const certNo = String(tm.ReportNumber || "").trim();
+    const lotNo = String(tm.LotNo || "").trim();
+    const shapeRaw = String(tm.Shape || "").trim();
+    const colorRaw = String(tm.Color || "").trim();
+    const clarityRaw = String(tm.Clarity || "").trim();
+    const cutProp = String(tm.CutProp || "").trim();
+    const roundedWeight = Math.round(weight * 1000) / 1000;
+    rows.push({
+      ...emptyItem(),
+      lotNo,
+      itemName: `${shapeRaw} | ${clarityRaw} ${certNo}`.replace(/\s+/g, " ").trim(),
+      weight: roundedWeight,
+      issueCarats: roundedWeight,
+      pcs: 1,
+      mrp: 0,
+      back: 0,
+      rate: 0,
+      less1: 0,
+      less2: 0,
+      less3: 0,
+      amount: 0,
+      shape: resolveOptionValue(shapeOpts, shapeRaw),
+      color: resolveOptionValue(colorOpts, colorRaw),
+      clarity: resolveOptionValue(clarityOpts, clarityRaw),
+      stockType: "Diamond",
+      cut: cutProp,
+      proportion: cutProp,
+      polish: String(tm.Pol || "").trim(),
+      symmetry: String(tm.Sym || "").trim(),
+      fl: String(tm.Fluorescence || "").trim(),
+      length: parseLabNumeric(tm.Measurement1),
+      width: parseLabNumeric(tm.Measurement2),
+      depth: parseLabNumeric(tm.Measurement3),
+      totDep: parseLabNumeric(tm.TotalDepth),
+      tablePer: parseLabNumeric(tm.TableDiameter),
+      culet: String(tm.CuletSize || "").trim(),
+      gMin: String(tm.GirdleName || "").trim(),
+      lab: "IGI",
+      certificateNo: certNo,
+      inscriptionText: String(tm.Inscription || "").trim(),
+      ch: parseLabNumeric(tm.CrownHeight),
+      ca: parseLabNumeric(tm.CrownAngel),
+      pa: parseLabNumeric(tm.PavilionAngel),
+      ph: parseLabNumeric(tm.PavilionDepth),
+      labComments: String(tm.Comments || tm.LabComments || "").trim(),
+      reportDate: String(tm.ReportDate || "").trim(),
+      memoTransCode: 0,
+      rtnCarats: 0
+    });
+  });
+  return rows;
+};
+
+const mapGiaLabRowsToMixPurchaseItems = (giaList = [], fallbackLotNo = "", opts = {}) => {
+  const { shapeOpts = [], colorOpts = [], clarityOpts = [] } = opts;
+  const rows = [];
+  (Array.isArray(giaList) ? giaList : []).forEach((tm) => {
+    let weightRaw = String(tm.carat_weight || tm.Carat_weight || "").trim();
+    if (weightRaw.includes(" ")) weightRaw = weightRaw.split(" ")[0];
+    const weight = parseLabNumeric(weightRaw);
+    if (weight <= 0) return;
+    const certNo = String(tm.report_number || tm.Report_number || "").trim();
+    const lotNo = String(tm.lotno || tm.LotNo || tm.lotNo || fallbackLotNo || "").trim();
+    const shapeRaw = String(tm.shape_and_cutting_style || tm.Shape || "").trim();
+    const colorRaw = String(tm.Color || tm.color_grade || "").trim();
+    const clarityRaw = String(tm.clarity_grade || tm.Clarity || "").trim();
+    const cutProp = String(tm.cut_grade || tm.Cut || "").trim();
+    const roundedWeight = Math.round(weight * 1000) / 1000;
+    rows.push({
+      ...emptyItem(),
+      lotNo,
+      itemName: `${shapeRaw} | ${clarityRaw} ${certNo}`.replace(/\s+/g, " ").trim(),
+      weight: roundedWeight,
+      issueCarats: roundedWeight,
+      pcs: 1,
+      mrp: 0,
+      back: 0,
+      rate: 0,
+      less1: 0,
+      less2: 0,
+      less3: 0,
+      amount: 0,
+      shape: resolveOptionValue(shapeOpts, shapeRaw),
+      color: resolveOptionValue(colorOpts, colorRaw),
+      clarity: resolveOptionValue(clarityOpts, clarityRaw),
+      stockType: "Diamond",
+      cut: cutProp,
+      proportion: cutProp,
+      polish: String(tm.polish || tm.Polish || "").trim(),
+      symmetry: String(tm.symmetry || tm.Symmetry || "").trim(),
+      fl: String(tm.fluorescence || tm.FL || "").trim(),
+      length: parseLabNumeric(tm.L),
+      width: parseLabNumeric(tm.W),
+      depth: parseLabNumeric(tm.D),
+      totDep: parseLabNumeric(tm.depth_pct),
+      tablePer: parseLabNumeric(tm.table_pct),
+      culet: String(tm.culet || tm.Culet || "").trim(),
+      gMin: String(tm.girdle || tm.Girdle || "").trim(),
+      lab: "GIA",
+      certificateNo: certNo,
+      inscriptionText: String(tm.inscriptions || tm.InscriptionText || "").trim(),
+      ch: parseLabNumeric(tm.crown_height),
+      ca: parseLabNumeric(tm.crown_angle),
+      pa: parseLabNumeric(tm.pavilion_angle),
+      ph: parseLabNumeric(tm.pavilion_depth),
+      strLn: parseLabNumeric(tm.star_length),
+      lrHalf: parseLabNumeric(tm.lower_half),
+      labComments: String(tm.report_comments || tm.LabComments || "").trim(),
+      reportDate: String(tm.report_date || tm.ReportDate || "").trim(),
+      countryOfOrigin: String(tm.country_of_origin || tm.CountryOfOrigin || "").trim(),
+      memoTransCode: 0,
+      rtnCarats: 0
+    });
+  });
+  return rows;
+};
 
 const pickNonEmpty = (primary, fallback) => {
   if (primary != null && primary !== "") return primary;
@@ -539,7 +704,9 @@ const mapLotDetailToEntry = (lot, lotNo, opts = {}) => {
     memoTransCode: 0,
     stockType: getStrVal(lot, "StockType") || "Diamond",
     invDescription: getStrVal(lot, "InvDescription"),
-    amount: finalAmount
+    amount: finalAmount,
+    lab: getStrVal(lot, "LAB", "CertId"),
+    certificateNo: getStrVal(lot, "CertificateNo")
   };
 };
 
@@ -558,7 +725,9 @@ const mergeEntryWithFallback = (apiEntry, fallbackEntry) => {
     pcs: pickNonEmpty(apiEntry.pcs, fallbackEntry.pcs),
     mrp: pickNonEmpty(apiEntry.mrp, fallbackEntry.mrp),
     amount: pickNonEmpty(apiEntry.amount, fallbackEntry.amount),
-    stockType: pickNonEmpty(apiEntry.stockType, fallbackEntry.stockType)
+    stockType: pickNonEmpty(apiEntry.stockType, fallbackEntry.stockType),
+    lab: pickNonEmpty(apiEntry.lab, fallbackEntry.lab),
+    certificateNo: pickNonEmpty(apiEntry.certificateNo, fallbackEntry.certificateNo)
   };
 };
 
@@ -714,6 +883,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
   const [sieveOpts, setSieveOpts] = useState([]);
   const [groupOpts, setGroupOpts] = useState([]);
   const [productTypeOpts, setProductTypeOpts] = useState([]);
+  const [labOpts, setLabOpts] = useState(LAB_SELECT_OPTIONS);
 
   const [addItemOpen, setAddItemOpen] = useState(false);
   const [addItemSubmitting, setAddItemSubmitting] = useState(false);
@@ -835,6 +1005,12 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     setHistoryModalOpen(true);
   };
   const [entry, setEntry] = useState(emptyItem());
+  const [selectedLab, setSelectedLab] = useState("");
+  const [certNo, setCertNo] = useState("");
+  const [labCertBusy, setLabCertBusy] = useState(false);
+  const labCertInFlightRef = useRef(false);
+  const lastLabCertFetchedRef = useRef("");
+  const labCertFetchFromTabRef = useRef(false);
   const [lotCheck, setLotCheck] = useState(false);
 
   const [excelOpen, setExcelOpen] = useState(false);
@@ -1061,6 +1237,22 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       const sieves = mapBasicWithNameAsValue(d.Sieve || d.sieve);
       const groups = mapBasicWithNameAsValue(d.ItemGroup || d.itemGroup);
       const productTypes = mapBasicWithNameAsValue(d.ProductType || d.productType);
+      let labs = mapBasicWithNameAsValue(d.Lab || d.lab);
+      if (!labs.length) {
+        try {
+          const labRes = await getLabMasters();
+          const labRows = labRes?.Data || labRes?.data || (Array.isArray(labRes) ? labRes : []);
+          labs = (Array.isArray(labRows) ? labRows : [])
+            .map((x) => {
+              const val = String(getVal(x, "CertID", "CertId", "certId", "ID", "Name") || "").trim();
+              const lbl = String(getVal(x, "CertName", "certName", "Name", "CertID", "CertId") || val).trim();
+              return val ? { value: val, label: lbl || val } : null;
+            })
+            .filter(Boolean);
+        } catch (labErr) {
+          console.error(labErr);
+        }
+      }
       const defaultCurrencyCode = d.DefaultCurrencyCode || d.defaultCurrencyCode || "";
       setTypeOpts(types);
       setSubTypeOpts(subs);
@@ -1073,7 +1265,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       setSieveOpts(sieves);
       setGroupOpts(groups);
       setProductTypeOpts(productTypes);
-      return { types, subs, cats, curs, shapes, colors, clarities, sizes, sieves, groups, productTypes, defaultCurrencyCode };
+      if (labs.length) setLabOpts(labs);
+      return { types, subs, cats, curs, shapes, colors, clarities, sizes, sieves, groups, productTypes, labs, defaultCurrencyCode };
     } catch (err) {
       console.error(err);
       toast.error(t("Failed to load page data."));
@@ -1398,9 +1591,24 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       ? buildEntryFromAddItemForm(fallbackForm, lotNo, header, opts)
       : null;
 
-    const applyEntry = (entry) => {
+    const syncLabCertFromValues = (rawLab, rawCertNo) => {
+      const labStr = String(rawLab || "").trim();
+      const certStr = String(rawCertNo || "").trim();
+      const matchedLabOpt = labOpts.find(
+        (o) => o.value.toUpperCase() === labStr.toUpperCase()
+      );
+      const resolvedLab = matchedLabOpt ? matchedLabOpt.value : labStr;
+      setSelectedLab(resolvedLab);
+      setCertNo(certStr);
+      lastLabCertFetchedRef.current = certStr
+        ? `${resolvedLab.toUpperCase()}|${certStr}`
+        : "";
+    };
+
+    const applyEntry = (nextEntry) => {
       if (requestId !== fillFromLotRequestRef.current) return;
-      setEntry({ ...entry, lotNo });
+      setEntry({ ...nextEntry, lotNo });
+      syncLabCertFromValues(nextEntry.lab, nextEntry.certificateNo);
     };
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -1458,6 +1666,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     const amount = calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3, entry.pcs, entry.stockType);
 
     // MVC MixPurchase add-single-lot: duplicate LotNo check is commented out — always append
+    const trimmedCertNo = String(certNo || "").trim();
     const row = {
       ...entry,
       rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
@@ -1473,6 +1682,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       less2: toNum(entry.less2),
       less3: toNum(entry.less3),
       amount,
+      lab: String(selectedLab || entry.lab || "").trim(),
+      certificateNo: trimmedCertNo,
       sieve: entry.sieve || "",
       stockType: entry.stockType || "Diamond",
       memoTransCode: toNum(entry.memoTransCode),
@@ -1498,6 +1709,9 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       setLotInput("");
       setLotOpts([]);
       setEntry(emptyItem());
+      setSelectedLab("");
+      setCertNo("");
+      lastLabCertFetchedRef.current = "";
       setLotMenuOpen(true);
       setLotSelectKey((k) => k + 1);
     });
@@ -1512,6 +1726,17 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     setEntry({ ...emptyItem(), ...r });
+    const rowLab = String(r.lab || "").trim();
+    const rowCertNo = String(r.certificateNo || "").trim();
+    const matchedLabOpt = labOpts.find(
+      (o) => o.value.toUpperCase() === rowLab.toUpperCase()
+    );
+    const resolvedLab = matchedLabOpt ? matchedLabOpt.value : rowLab;
+    setSelectedLab(resolvedLab);
+    setCertNo(rowCertNo);
+    lastLabCertFetchedRef.current = rowCertNo
+      ? `${resolvedLab.toUpperCase()}|${rowCertNo}`
+      : "";
   };
 
   const handleDeleteRow = (idx) => {
@@ -1520,7 +1745,172 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       setEditIndex(-1);
       setEntry(emptyItem());
       setLotSel(null);
+      setSelectedLab("");
+      setCertNo("");
+      lastLabCertFetchedRef.current = "";
     }
+  };
+
+  const clearEntryKeepCertLab = () => {
+    setLotSel(null);
+    setLotInput("");
+    setLotOpts([]);
+    setEntry(emptyItem());
+    setEditIndex(-1);
+  };
+
+  const fetchLabDataByCertNoForPurchase = async (rawCert) => {
+    const trimmed = String(rawCert || "").trim();
+    if (!trimmed || readOnly) return;
+
+    if (labCertInFlightRef.current || labCertBusy) return;
+
+    const lab = String(selectedLab || "")
+      .trim()
+      .toUpperCase();
+    if (!lab) {
+      toast.warning(t("Please select Lab first."));
+      return;
+    }
+
+    const fetchKey = `${lab}|${trimmed}`;
+    if (fetchKey === lastLabCertFetchedRef.current) return;
+
+    const detectedLab = detectCertLabFromCertNo(trimmed);
+    if (detectedLab === "GIA" && lab === "IGI") {
+      toast.warning(t("This is a GIA Certificate Number. Please select GIA Lab."));
+      return;
+    }
+    if (detectedLab === "IGI" && lab === "GIA") {
+      toast.warning(t("This is an IGI Certificate Number. Please select IGI Lab."));
+      return;
+    }
+
+    if (lab !== "GIA" && lab !== "IGI") {
+      // Only GIA and IGI support live lab API lookup; keep manual Cert No for other DB labs
+      lastLabCertFetchedRef.current = fetchKey;
+      return;
+    }
+
+    const lotNo = String(lotSel?.value || entry.lotNo || "").trim();
+    const payload = {
+      Item: [{ GetCertNo: trimmed, Lotno: lotNo, Carats: 0 }]
+    };
+
+    labCertInFlightRef.current = true;
+    setLabCertBusy(true);
+    try {
+      const response =
+        lab === "GIA" ? await getLabGiaData(payload) : await getLabIgiData(payload);
+      const ok = response?.success === true || response?.Success === true;
+      const data = response?.Data ?? response?.data;
+
+      if (!ok || !Array.isArray(data) || !data.length) {
+        clearEntryKeepCertLab();
+        toast.warning(
+          extractLabApiMessage(
+            response,
+            lab === "GIA"
+              ? t("No GIA data found for this certificate.")
+              : t("No IGI data found for this certificate.")
+          )
+        );
+        return;
+      }
+
+      const tagged = data.map((row) =>
+        lab === "GIA"
+          ? { ...row, lotno: String(row.lotno || row.LotNo || lotNo || "").trim(), Cert: "GIA" }
+          : { ...row, LotNo: String(row.LotNo || row.lotNo || lotNo || "").trim(), Cert: "IGI" }
+      );
+
+      const opts = { shapeOpts, colorOpts, clarityOpts };
+      const rows =
+        lab === "GIA"
+          ? mapGiaLabRowsToMixPurchaseItems(tagged, lotNo, opts)
+          : mapIgiLabRowsToMixPurchaseItems(tagged, opts);
+
+      clearEntryKeepCertLab();
+
+      if (!rows.length) {
+        toast.warning(
+          lab === "GIA"
+            ? t("No GIA data found for this certificate.")
+            : t("No IGI data found for this certificate.")
+        );
+        return;
+      }
+
+      const dupInNew = rows.find((r) => {
+        const c = String(r.certificateNo || "").trim().toLowerCase();
+        return (
+          c &&
+          items.some((x) => String(x.certificateNo || "").trim().toLowerCase() === c)
+        );
+      });
+      if (dupInNew) {
+        toast.warning(t(`Certificate ${dupInNew.certificateNo} already exists in the list.`));
+        return;
+      }
+
+      lastLabCertFetchedRef.current = fetchKey;
+      let added = false;
+      setItems((prev) => {
+        const exists = rows.find((r) => {
+          const c = String(r.certificateNo || "").trim().toLowerCase();
+          return (
+            c &&
+            prev.some((x) => String(x.certificateNo || "").trim().toLowerCase() === c)
+          );
+        });
+        if (exists) {
+          toast.warning(t(`Certificate ${exists.certificateNo} already exists in the list.`));
+          return prev;
+        }
+        added = true;
+        return [...prev, ...rows];
+      });
+      if (added) {
+        toast.success(
+          lab === "GIA"
+            ? t("GIA lab data added to purchase list.")
+            : t("IGI lab data added to purchase list.")
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      clearEntryKeepCertLab();
+      toast.error(extractLabApiMessage(err, t("Server Connection Problem..")));
+    } finally {
+      labCertInFlightRef.current = false;
+      setLabCertBusy(false);
+    }
+  };
+
+  const onCertNoKeyDown = (e) => {
+    if (e.key === "Tab" || e.key === "Enter") {
+      if (e.key === "Enter") e.preventDefault();
+      labCertFetchFromTabRef.current = true;
+      fetchLabDataByCertNoForPurchase(e.target.value);
+    }
+  };
+
+  const onCertNoBlur = (e) => {
+    if (labCertFetchFromTabRef.current) {
+      labCertFetchFromTabRef.current = false;
+      return;
+    }
+    fetchLabDataByCertNoForPurchase(e.target.value);
+  };
+
+  const onCertNoChange = (e) => {
+    setCertNo(e.target.value);
+    lastLabCertFetchedRef.current = "";
+  };
+
+  const onSelectedLabChange = (e) => {
+    setSelectedLab(e.target.value);
+    lastLabCertFetchedRef.current = "";
   };
 
   const totals = useMemo(() => {
@@ -2051,7 +2441,31 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       GroupId: r.groupId || "",
       StoneType: r.stoneType || "",
       RMK: r.rmk || "",
-      MemberRemarks: r.rmk || ""
+      MemberRemarks: r.rmk || "",
+      LAB: r.lab || "",
+      CertificateNo: r.certificateNo || "",
+      Cut: r.cut || "",
+      Polish: r.polish || "",
+      Symmetry: r.symmetry || "",
+      FL: r.fl || "",
+      Proportion: r.proportion || "",
+      Length: toNum(r.length),
+      Width: toNum(r.width),
+      Depth: toNum(r.depth),
+      TotDep: toNum(r.totDep),
+      TablePer: toNum(r.tablePer),
+      Culet: r.culet || "",
+      GMin: r.gMin || "",
+      InscriptionText: r.inscriptionText || "",
+      CH: toNum(r.ch),
+      CA: toNum(r.ca),
+      PA: toNum(r.pa),
+      PH: toNum(r.ph),
+      StrLn: toNum(r.strLn),
+      LrHalf: toNum(r.lrHalf),
+      LabComments: r.labComments || "",
+      ReportDate: r.reportDate || "",
+      CountryOfOrigin: r.countryOfOrigin || ""
     }));
 
     return { SalePur: salePur, Items: payloadItems };
@@ -2210,10 +2624,12 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                     {/* Style block for large screen custom flex overrides */}
                     <style>{`
                       @media (min-width: 992px) {
-                        .ie-r1-lot { flex: 0 0 28% !important; max-width: 28% !important; }
-                        .ie-r1-name { flex: 0 0 15% !important; max-width: 15% !important; }
-                        .ie-r1-spec { flex: 0 0 9% !important; max-width: 9% !important; }
-                        .ie-r1-btn { flex: 0 0 12% !important; max-width: 12% !important; }
+                        .ie-r1-lot { flex: 0 0 16% !important; max-width: 16% !important; }
+                        .ie-r1-name { flex: 0 0 12% !important; max-width: 12% !important; }
+                        .ie-r1-lab { flex: 0 0 9% !important; max-width: 9% !important; }
+                        .ie-r1-cert { flex: 0 0 11% !important; max-width: 11% !important; }
+                        .ie-r1-spec { flex: 0 0 8.5% !important; max-width: 8.5% !important; }
+                        .ie-r1-btn { flex: 0 0 9.5% !important; max-width: 9.5% !important; }
 
                         .ie-r2-carat { flex: 0 0 8% !important; max-width: 8% !important; }
                         .ie-r2-reje { flex: 0 0 7% !important; max-width: 7% !important; }
@@ -2751,6 +3167,9 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                                   fillFromLot(o.value);
                                 } else {
                                   onEntryChange("lotNo", "");
+                                  setSelectedLab("");
+                                  setCertNo("");
+                                  lastLabCertFetchedRef.current = "";
                                 }
                               }}
                               onInputChange={(v, meta) => {
@@ -2783,6 +3202,44 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                               value={entry.itemName}
                               onChange={(e) => onEntryChange("itemName", e.target.value)}
                               readOnly
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={2} className="ie-r1-lab">
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SELECT LAB")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={labOpts}
+                              value={
+                                labOpts.find((o) => o.value === selectedLab) ||
+                                (selectedLab ? { value: selectedLab, label: selectedLab } : null)
+                              }
+                              onChange={(o) => {
+                                setSelectedLab(o?.value || "");
+                                lastLabCertFetchedRef.current = "";
+                              }}
+                              placeholder={t("Select LAB")}
+                              isClearable
+                              isDisabled={labCertBusy}
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={2} className="ie-r1-cert">
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>
+                              {t("CERT NO")}
+                              {labCertBusy && <Spinner size="sm" color="primary" className="ms-1" style={{ width: 10, height: 10 }} />}
+                            </Label>
+                            <Input
+                              className="form-control-sm"
+                              style={fieldH}
+                              value={certNo}
+                              placeholder={t("Cert No")}
+                              onChange={onCertNoChange}
+                              onKeyDown={onCertNoKeyDown}
+                              onBlur={onCertNoBlur}
+                              disabled={labCertBusy}
                             />
                           </FormGroup>
                         </Col>
