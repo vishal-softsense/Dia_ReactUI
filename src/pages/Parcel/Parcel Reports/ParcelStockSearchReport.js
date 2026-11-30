@@ -341,6 +341,7 @@ const ParcelStockSearchReport = () => {
         pair: [],
         boxNm: [],
         status: "All",
+        hideTempMixingLot: false,
         show: "Unsold",
         holdUnHold: "Unhold",
         stoneTypes: "Parcel",
@@ -1481,7 +1482,7 @@ const ParcelStockSearchReport = () => {
                                 {/* Outer priority filters layout: Left (All other filters in 2 rows), Right (Enter Lot No stacked) */}
                                 <Row className="g-3 mb-3">
                                     {/* Other priority filters on the left */}
-                                    <Col lg={10} md={9}>
+                                    <Col lg={8} md={8}>
                                         {/* Row 1: Stock Till Date | Show | Hold/UnHold | Single/Parcel | Sorting */}
                                         <Row className="g-3 mb-3">
                                             <Col lg={2} md={4}>
@@ -1579,7 +1580,7 @@ const ParcelStockSearchReport = () => {
                                     </Col>
 
                                     {/* Enter Lot No (Dropdown + Textarea) Stacked on the Right */}
-                                    <Col lg={2} md={3} className="d-flex flex-column">
+                                    <Col lg={4} md={4} className="d-flex flex-column">
                                         <FormGroup className="mb-0 h-100 d-flex flex-column">
                                             <Label className="fw-medium mb-1">{t("Enter Lot No")}</Label>
                                             <Input
@@ -1611,6 +1612,8 @@ const ParcelStockSearchReport = () => {
                                                 className="mb-2"
                                                 style={{ minHeight: "108px", resize: "none" }}
                                             />
+                                            <div className="d-flex align-items-end gap-2">
+                                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
                                             <Label className="fw-medium mb-1 mt-1">{t("Show Lot No")}</Label>
                                             <Select
                                                 isMulti
@@ -1645,6 +1648,21 @@ const ParcelStockSearchReport = () => {
                                                 hideSelectedOptions={false}
                                                 styles={customStyles}
                                             />
+                                            </div>
+                                            <div className="form-check mb-2" style={{ whiteSpace: "nowrap" }}>
+                                                <Input
+                                                    type="checkbox"
+                                                    className="form-check-input"
+                                                    id="hideTempMixingLot"
+                                                    name="hideTempMixingLot"
+                                                    checked={!!filters.hideTempMixingLot}
+                                                    onChange={handleInputChange}
+                                                />
+                                                <Label check htmlFor="hideTempMixingLot" className="fw-medium mb-0">
+                                                    {t("Disable previewing TempMixingLot")}
+                                                </Label>
+                                            </div>
+                                            </div>
                                         </FormGroup>
                                     </Col>
                                 </Row>

@@ -6,11 +6,20 @@ import {
     CardBody,
     Col,
     Container,
+    DropdownItem,
+    DropdownMenu,
+    DropdownToggle,
     FormGroup,
+    Input,
     Label,
+    Modal,
+    ModalBody,
+    ModalFooter,
+    ModalHeader,
     Row,
     Spinner,
-    Table
+    Table,
+    UncontrolledDropdown
 } from "reactstrap";
 import Select from "react-select";
 import { toast, ToastContainer } from "react-toastify";
@@ -476,6 +485,233 @@ const fmtAmt = (value) => {
     return num.toFixed(2);
 };
 
+const ledgerPrintFields = (mode, stockSymbol, masterSymbol) => {
+    const stock = stockSymbol || "Stock";
+    const master = masterSymbol || "Master";
+    if (mode === "running") {
+        return [
+            { key: "jvdate", label: "jvdate", checked: true },
+            { key: "vtype", label: "type", checked: false },
+            { key: "description", label: "description", checked: false },
+            { key: "stockDebit", label: `debit ${stock}`, checked: true },
+            { key: "stockCredit", label: `credit ${stock}`, checked: true },
+            { key: "clBalance", label: "cL balance", checked: true },
+            { key: "masterDebit", label: `debit ${master}`, checked: true },
+            { key: "masterCredit", label: `credit ${master}`, checked: true },
+            { key: "cBalance", label: "c balance", checked: true }
+        ];
+    }
+    return [
+        { key: "date", label: "Date", checked: true },
+        { key: "dueDate", label: "Due Date", checked: true },
+        { key: "vtype", label: "VType", checked: false },
+        { key: "account", label: "Account", checked: true },
+        { key: "carats", label: "Carats", checked: true },
+        { key: "stockAmt", label: `${stock} Amt`, checked: true },
+        { key: "masterAmt", label: `${master} Amt`, checked: true },
+        { key: "description", label: "Description", checked: false }
+    ];
+};
+
+const dualPrintCell = (row, key, side) => {
+    const credit = side === "credit";
+    if (key === "date") return escapeHtml(formatLedgerDate(credit ? row.date1 : row.date));
+    if (key === "dueDate") return escapeHtml(formatLedgerDate(credit ? row.dueDate1 : row.dueDate));
+    if (key === "vtype") return escapeHtml(credit ? row.vtype1 : row.vtype);
+    if (key === "account") return escapeHtml(credit ? row.account1 : row.account);
+    if (key === "carats") return escapeHtml(fmtCarats(credit ? row.carats1 : row.carats));
+    if (key === "stockAmt") return escapeHtml(fmtAmt(credit ? row.sCredit : row.sDebit));
+    if (key === "masterAmt") return escapeHtml(fmtAmt(credit ? row.mCredit : row.mDebit));
+    if (key === "description") return escapeHtml(credit ? row.invDesc1 : row.invDesc);
+    return "";
+};
+
+const runningPrintCell = (row, key) => {
+    if (key === "jvdate") {
+        return escapeHtml(formatRunningDate(getRowVal(row, "JVDate", "jvDate", "FormattedJvDate")));
+    }
+    if (key === "vtype") return escapeHtml(safeText(getRowVal(row, "VType", "vType")));
+    if (key === "description") return escapeHtml(safeText(getRowVal(row, "Account", "account")));
+    if (key === "stockDebit") return escapeHtml(fmtAmt(getRowVal(row, "StockDebit", "stockDebit")));
+    if (key === "stockCredit") return escapeHtml(fmtAmt(getRowVal(row, "StockCredit", "stockCredit")));
+    if (key === "clBalance") return escapeHtml(fmtAmt(getRowVal(row, "StockFinalAmount", "stockFinalAmount")));
+    if (key === "masterDebit") return escapeHtml(fmtAmt(getRowVal(row, "MasterDebit", "masterDebit")));
+    if (key === "masterCredit") return escapeHtml(fmtAmt(getRowVal(row, "MasterCredit", "masterCredit")));
+    if (key === "cBalance") return escapeHtml(fmtAmt(getRowVal(row, "MasterFinalAmount", "masterFinalAmount")));
+    return "";
+};
+
+const amountAlign = (key) =>
+    ["carats", "stockAmt", "masterAmt", "stockDebit", "stockCredit", "clBalance", "masterDebit", "masterCredit", "cBalance"].includes(key)
+        ? "text-end"
+        : "text-center";
+
+const buildCustomLedgerHtml = ({
+    mode,
+    fields,
+    dualRows,
+    runningRows,
+    company,
+    logoUrl,
+    partyTitle,
+    fromDate,
+    toDate
+}) => {
+    const selected = fields.filter((field) => field.checked);
+    const headerCells = (prefix) =>
+        selected
+            .map(
+                (field) =>
+                    `<th>${escapeHtml(prefix ? `${prefix} ${field.label}` : field.label)}</th>`
+            )
+            .join("");
+    const accountLabel = (field, side) => {
+        if (field.key !== "account") return field.label;
+        return side === "credit" ? "Credit Account" : "Debit Account";
+    };
+    const dualHeaders =
+        selected
+            .map((field) => `<th>${escapeHtml(accountLabel(field, "debit"))}</th>`)
+            .join("") +
+        selected
+            .map((field) => `<th>${escapeHtml(accountLabel(field, "credit"))}</th>`)
+            .join("");
+
+    let body = "";
+    let footer = "";
+    if (mode === "running") {
+        const totals = { stockDebit: 0, stockCredit: 0, masterDebit: 0, masterCredit: 0 };
+        (runningRows || []).forEach((row) => {
+            totals.stockDebit += toNumber(getRowVal(row, "StockDebit", "stockDebit"));
+            totals.stockCredit += toNumber(getRowVal(row, "StockCredit", "stockCredit"));
+            totals.masterDebit += toNumber(getRowVal(row, "MasterDebit", "masterDebit"));
+            totals.masterCredit += toNumber(getRowVal(row, "MasterCredit", "masterCredit"));
+            body += `<tr>${selected
+                .map((field) => `<td class="${amountAlign(field.key)}">${runningPrintCell(row, field.key)}</td>`)
+                .join("")}</tr>`;
+        });
+        footer = `<tr>${selected
+            .map((field, index) => {
+                if (index === 0) return `<td class="text-start"><strong>Grand Total:</strong></td>`;
+                if (field.key === "stockDebit") return `<td class="text-end"><strong>${totals.stockDebit.toFixed(2)}</strong></td>`;
+                if (field.key === "stockCredit") return `<td class="text-end"><strong>${totals.stockCredit.toFixed(2)}</strong></td>`;
+                if (field.key === "masterDebit") return `<td class="text-end"><strong>${totals.masterDebit.toFixed(2)}</strong></td>`;
+                if (field.key === "masterCredit") return `<td class="text-end"><strong>${totals.masterCredit.toFixed(2)}</strong></td>`;
+                return "<td></td>";
+            })
+            .join("")}</tr>`;
+    } else {
+        const totals = { sDebit: 0, mDebit: 0, sCredit: 0, mCredit: 0 };
+        (dualRows || []).forEach((row) => {
+            totals.sDebit += toNumber(row.sDebit);
+            totals.mDebit += toNumber(row.mDebit);
+            totals.sCredit += toNumber(row.sCredit);
+            totals.mCredit += toNumber(row.mCredit);
+            const cells = (side) =>
+                selected
+                    .map((field) => `<td class="${amountAlign(field.key)}">${dualPrintCell(row, field.key, side)}</td>`)
+                    .join("");
+            body += `<tr>${cells("debit")}${cells("credit")}</tr>`;
+        });
+        const totalCell = (side, field, index) => {
+            if (side === "debit" && index === 0) return `<td class="text-end"><strong>Total:</strong></td>`;
+            if (field.key === "stockAmt") {
+                const value = side === "credit" ? totals.sCredit : totals.sDebit;
+                return `<td class="text-end"><strong>${value.toFixed(2)}</strong></td>`;
+            }
+            if (field.key === "masterAmt") {
+                const value = side === "credit" ? totals.mCredit : totals.mDebit;
+                return `<td class="text-end"><strong>${value.toFixed(2)}</strong></td>`;
+            }
+            return "<td></td>";
+        };
+        const closingCell = (side, field, index) => {
+            if (side === "debit" && index === 0) return `<td class="text-end"><strong>Closing Bal.</strong></td>`;
+            if (field.key === "stockAmt" && side === "debit" && totals.sDebit > totals.sCredit) {
+                return `<td class="text-end"><strong>${(totals.sDebit - totals.sCredit).toFixed(2)}</strong></td>`;
+            }
+            if (field.key === "stockAmt" && side === "credit" && totals.sCredit > totals.sDebit) {
+                return `<td class="text-end"><strong>${(totals.sCredit - totals.sDebit).toFixed(2)}</strong></td>`;
+            }
+            if (field.key === "masterAmt" && side === "debit" && totals.mDebit > totals.mCredit) {
+                return `<td class="text-end"><strong>${(totals.mDebit - totals.mCredit).toFixed(2)}</strong></td>`;
+            }
+            if (field.key === "masterAmt" && side === "credit" && totals.mCredit > totals.mDebit) {
+                return `<td class="text-end"><strong>${(totals.mCredit - totals.mDebit).toFixed(2)}</strong></td>`;
+            }
+            return "<td></td>";
+        };
+        footer =
+            `<tr>${selected.map((field, index) => totalCell("debit", field, index)).join("")}` +
+            `${selected.map((field, index) => totalCell("credit", field, index)).join("")}</tr>` +
+            `<tr>${selected.map((field, index) => closingCell("debit", field, index)).join("")}` +
+            `${selected.map((field, index) => closingCell("credit", field, index)).join("")}</tr>`;
+    }
+
+    const colCount = mode === "running" ? selected.length : selected.length * 2;
+    if (!body) {
+        body = `<tr><td colspan="${colCount || 1}" class="text-center">No data found.</td></tr>`;
+        footer = "";
+    }
+
+    const logo = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" style="max-height:90px;width:96px;object-fit:contain;" />` : "";
+    return `
+        <div id="company-header">
+            <div class="row">
+                <div class="col-md-7 d-flex">
+                    ${logo}
+                    <div style="font-size:13px;line-height:1.6;padding-left:15px;">
+                        <div><strong>${escapeHtml(company?.companyName)}</strong></div>
+                        <div>${escapeHtml(company?.companyAddress)}</div>
+                        <div>${escapeHtml(company?.companyAddress1)}</div>
+                        <div>${escapeHtml(company?.companyAddress2)}</div>
+                        <div><strong>Tel:</strong> ${escapeHtml(company?.companyPhone)}</div>
+                        <div><strong>Email:</strong> ${escapeHtml(company?.companyEmail)}</div>
+                    </div>
+                </div>
+                <div class="col-md-5" style="text-align:right;">
+                    <div style="font-size:22px;font-weight:800;">${escapeHtml(partyTitle)}</div>
+                    <div style="font-size:15px;font-weight:bold;">ACCOUNT LEDGER : FROM DATE : ${escapeHtml(formatAnyDate(fromDate))}</div>
+                    <div style="font-size:15px;font-weight:bold;">TO DATE : ${escapeHtml(formatAnyDate(toDate))}</div>
+                </div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>${mode === "running" ? headerCells("") : dualHeaders}</tr></thead>
+            <tbody>${body}</tbody>
+            <tfoot>${footer}</tfoot>
+        </table>
+        ${company?.companyFooter ? `<div id="cpny-footer">${escapeHtml(company.companyFooter)}</div>` : ""}
+    `;
+};
+
+const writeStyledPrintWindow = (printWin, title, innerHtml) => {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${escapeHtml(title)}</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 8px; font-family: Arial, Verdana, sans-serif; font-size: 11px; color: #000; background: #fff; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #000; padding: 1px 4px; vertical-align: middle; line-height: 1.15; }
+        th { background: #dbdbdb; font-weight: 600; text-align: center; }
+        .text-end { text-align: right; }
+        .text-start { text-align: left; }
+        .text-center { text-align: center; }
+        #company-header { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #ccc; }
+        #company-header .row { display: flex; width: 100%; }
+        #company-header .col-md-7 { width: 58%; }
+        #company-header .col-md-5 { width: 42%; }
+        #company-header .d-flex { display: flex; }
+        #cpny-footer { margin-top: 8px; font-size: 11px; }
+        @page { size: A4 landscape; margin: 8mm; }
+    </style></head><body>${innerHtml}
+    <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};</script>
+    </body></html>`;
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+};
+
 const openVTypeLink = (id, vtype) => {
     if (!vtype || !id) return;
     const typeUpper = String(vtype).trim().toUpperCase();
@@ -619,6 +855,9 @@ const LedgerReport = () => {
     const [loadingParties, setLoadingParties] = useState(false);
     const [loading, setLoading] = useState(false);
     const [printing, setPrinting] = useState(false);
+    const [customPrintOpen, setCustomPrintOpen] = useState(false);
+    const [customPrintMode, setCustomPrintMode] = useState("dual");
+    const [customFields, setCustomFields] = useState([]);
     const [hasSearched, setHasSearched] = useState(false);
     const [reportMode, setReportMode] = useState(null);
     const [dualRows, setDualRows] = useState([]);
@@ -848,9 +1087,47 @@ const LedgerReport = () => {
         }
     };
 
-    const handlePrint = () => {
-        if (!hasSearched || (!reportMode)) {
-            toast.warning(t("Please generate a report first."));
+    const handlePrint = async () => {
+        if (!hasSearched || !reportMode) {
+            const printWin = window.open("about:blank", "_blank");
+            if (!printWin) {
+                toast.error(t("Popup blocked. Please allow popups for print."));
+                return;
+            }
+            setPrinting(true);
+            try {
+                const loaded = await collectLedger();
+                if (!loaded) {
+                    printWin.close();
+                    return;
+                }
+                const fields = ledgerPrintFields(loaded.mode, stockSymbol, masterSymbol).map((field) => ({
+                    ...field,
+                    checked: true
+                }));
+                const title = loaded.mode === "dual" ? "Dual Ledger Report" : "Running Balance Ledger Report";
+                writeStyledPrintWindow(
+                    printWin,
+                    title,
+                    buildCustomLedgerHtml({
+                        mode: loaded.mode,
+                        fields,
+                        dualRows: loaded.dual,
+                        runningRows: loaded.running,
+                        company: loaded.company || companyInfo || getCachedReportCompany(),
+                        logoUrl: resolveCompanyLogoUrl((loaded.company || companyInfo)?.companyLogo),
+                        partyTitle: selectedParty?.accGrpName || selectedParty?.label || "",
+                        fromDate: filters.fromDate,
+                        toDate: filters.toDate
+                    })
+                );
+            } catch (err) {
+                console.error(err);
+                try { printWin.close(); } catch { /* ignore */ }
+                toast.error(t("Unable to open print window."));
+            } finally {
+                setPrinting(false);
+            }
             return;
         }
 
@@ -956,6 +1233,118 @@ ${printArea.innerHTML}
                 /* ignore */
             }
             toast.error(t("Unable to open print window."));
+        }
+    };
+
+    const collectLedger = async () => {
+        if (!selectedParty?.value && selectedParty?.value !== 0) {
+            toast.warning(t("Please select a party before continuing."));
+            return null;
+        }
+        if (!filters.fromDate || !filters.toDate) {
+            toast.warning(t("Please select From Date and To Date."));
+            return null;
+        }
+        const partyCode = parseInt(String(selectedParty.value), 10);
+        if (Number.isNaN(partyCode)) {
+            toast.warning(t("Invalid party selected."));
+            return null;
+        }
+        const payload = {
+            FromDate: filters.fromDate,
+            ToDate: filters.toDate,
+            Party: partyCode,
+            Curcode: filters.curcode || 0,
+            PartyName: selectedParty.accGrpName || selectedParty.label || ""
+        };
+        const company = await getReportCompanySettings();
+        if (company) setCompanyInfo(company);
+        if (filters.reportStyle === "Dual Ledger") {
+            const response = await getLedgerReportLists(payload);
+            const list = response?.data || response?.Data || [];
+            const rows = Array.isArray(list) ? list : [];
+            setDualRows(rows);
+            setRunningRows([]);
+            setReportMode("dual");
+            setHasSearched(true);
+            return { mode: "dual", dual: rows.map(mapDualLedgerRow), running: [], company: company || companyInfo };
+        }
+        const response = await getLedgerReportList1(payload);
+        if (response?.success === false) {
+            toast.warning(safeText(response?.Data || response?.data || t("No data found.")));
+            return null;
+        }
+        const list = response?.Data || response?.data || [];
+        const rows = Array.isArray(list) ? list : [];
+        setRunningRows(rows);
+        setDualRows([]);
+        setReportMode("running");
+        setHasSearched(true);
+        return { mode: "running", dual: [], running: rows, company: company || companyInfo };
+    };
+
+    const openCustomPrint = () => {
+        if (!selectedParty?.value && selectedParty?.value !== 0) {
+            toast.warning(t("Please select a party before continuing."));
+            return;
+        }
+        const mode = !hasSearched || !reportMode
+            ? (filters.reportStyle === "Running Balance Ledger" ? "running" : "dual")
+            : reportMode;
+        setCustomPrintMode(mode);
+        setCustomFields(ledgerPrintFields(mode, stockSymbol, masterSymbol));
+        setCustomPrintOpen(true);
+    };
+
+    const handleCustomPrint = async () => {
+        if (!customFields.some((field) => field.checked)) {
+            toast.warning(t("Select at least one field to print."));
+            return;
+        }
+        const printWin = window.open("about:blank", "_blank");
+        if (!printWin) {
+            toast.error(t("Popup blocked. Please allow popups for print."));
+            return;
+        }
+        setCustomPrintOpen(false);
+        setPrinting(true);
+        try {
+            const mode = customPrintMode;
+            let dual = dualMappedRows;
+            let running = runningRows;
+            let company = companyInfo;
+            if (!hasSearched || reportMode !== mode) {
+                const loaded = await collectLedger();
+                if (!loaded) {
+                    printWin.close();
+                    return;
+                }
+                dual = loaded.dual;
+                running = loaded.running;
+                company = loaded.company || companyInfo;
+            }
+            const title = mode === "dual" ? "Dual Ledger Report" : "Running Balance Ledger Report";
+            writeStyledPrintWindow(
+                printWin,
+                title,
+                buildCustomLedgerHtml({
+                    mode,
+                    fields: customFields,
+                    dualRows: dual,
+                    runningRows: running,
+                    company: company || getCachedReportCompany(),
+                    logoUrl: resolveCompanyLogoUrl((company || companyInfo)?.companyLogo),
+                    partyTitle: selectedParty?.accGrpName || selectedParty?.label || "",
+                    fromDate: filters.fromDate,
+                    toDate: filters.toDate
+                })
+            );
+        } catch (err) {
+            console.error(err);
+            try { printWin.close(); } catch { /* ignore */ }
+            toast.error(t("Unable to open print window."));
+        } finally {
+            setPrinting(false);
         }
     };
 
@@ -1262,6 +1651,18 @@ ${printArea.innerHTML}
         <React.Fragment>
             <ToastContainer position="top-right" autoClose={2500} />
             <style>{`
+                .ledger-print-toggle.dropdown-toggle {
+                    display: inline-flex;
+                    align-items: center;
+                    line-height: 1.2;
+                }
+                .ledger-print-toggle.dropdown-toggle::after {
+                    align-self: center;
+                    margin-left: 0.45rem;
+                    vertical-align: middle;
+                    position: relative;
+                    top: 1px;
+                }
                 .ledger-company-header,
                 .ledger-company-meta,
                 .ledger-company-title {
@@ -1366,23 +1767,34 @@ ${printArea.innerHTML}
                         </h5>
 
                         <div className="d-flex flex-wrap gap-2">
+                            {hasSearched ? (
+                                <Button
+                                    color="primary"
+                                    className="btn-sm rounded-2 px-3 py-1"
+                                    onClick={handleNewSelection}
+                                    disabled={loading}
+                                >
+                                    {t("New Selection")}
+                                </Button>
+                            ) : null}
+                            <UncontrolledDropdown>
+                                <DropdownToggle
+                                    color="primary"
+                                    caret
+                                    className="btn-sm rounded-2 px-3 py-1 ledger-print-toggle"
+                                    disabled={loading || printing}
+                                >
+                                    {printing ? <Spinner size="sm" className="me-1" /> : <i className="ri-printer-line me-1" />}
+                                    {t("Print")}
+                                </DropdownToggle>
+                                <DropdownMenu end>
+                                    <DropdownItem onClick={handlePrint}>{t("Print")}</DropdownItem>
+                                    <DropdownItem onClick={handleLedgerPrint}>{t("Ledger Print")}</DropdownItem>
+                                    <DropdownItem onClick={openCustomPrint}>{t("Custom Print")}</DropdownItem>
+                                </DropdownMenu>
+                            </UncontrolledDropdown>
                             {!hasSearched ? (
                                 <>
-                                    <Button
-                                        color="primary"
-                                        className="btn-sm rounded-2 px-3 py-1"
-                                        onClick={handleLedgerPrint}
-                                        disabled={loading || printing}
-                                    >
-                                        {printing ? (
-                                            <>
-                                                <Spinner size="sm" className="me-1" />
-                                                {t("Loading...")}
-                                            </>
-                                        ) : (
-                                            t("Ledger Print")
-                                        )}
-                                    </Button>
                                     <Button
                                         color="primary"
                                         className="btn-sm rounded-2 px-3 py-1"
@@ -1407,41 +1819,7 @@ ${printArea.innerHTML}
                                         {t("Clear")}
                                     </Button>
                                 </>
-                            ) : (
-                                <>
-                                    <Button
-                                        color="primary"
-                                        className="btn-sm rounded-2 px-3 py-1"
-                                        onClick={handleNewSelection}
-                                        disabled={loading}
-                                    >
-                                        {t("New Selection")}
-                                    </Button>
-                                    <Button
-                                        color="primary"
-                                        className="btn-sm rounded-2 px-3 py-1"
-                                        onClick={handlePrint}
-                                    >
-                                        <i className="ri-printer-line me-1" />
-                                        {t("print")}
-                                    </Button>
-                                    <Button
-                                        color="primary"
-                                        className="btn-sm rounded-2 px-3 py-1"
-                                        onClick={handleLedgerPrint}
-                                        disabled={printing}
-                                    >
-                                        {printing ? (
-                                            <>
-                                                <Spinner size="sm" className="me-1" />
-                                                {t("Loading...")}
-                                            </>
-                                        ) : (
-                                            t("Ledger Print")
-                                        )}
-                                    </Button>
-                                </>
-                            )}
+                            ) : null}
                         </div>
                     </div>
 
@@ -1550,6 +1928,44 @@ ${printArea.innerHTML}
                     )}
                 </Container>
             </div>
+
+            <Modal isOpen={customPrintOpen} toggle={() => setCustomPrintOpen(false)} centered>
+                <ModalHeader toggle={() => setCustomPrintOpen(false)}>
+                    {customPrintMode === "running" ? t("Custom Print - Running Balance Ledger") : t("Custom Print - Dual Ledger")}
+                </ModalHeader>
+                <ModalBody>
+                    <p className="text-muted small mb-2">{t("Choose the fields to include in the print.")}</p>
+                    <Row className="g-2">
+                        {customFields.map((field) => (
+                            <Col sm={6} key={field.key}>
+                                <div className="form-check mb-0">
+                                    <Input
+                                        type="checkbox"
+                                        className="form-check-input"
+                                        id={`ledger-print-${field.key}`}
+                                        checked={field.checked}
+                                        onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            setCustomFields((prev) =>
+                                                prev.map((item) => (item.key === field.key ? { ...item, checked } : item))
+                                            );
+                                        }}
+                                    />
+                                    <Label check htmlFor={`ledger-print-${field.key}`} className="mb-0">
+                                        {t(field.label)}
+                                    </Label>
+                                </div>
+                            </Col>
+                        ))}
+                    </Row>
+                </ModalBody>
+                <ModalFooter>
+                    <Button color="light" onClick={() => setCustomPrintOpen(false)}>{t("Cancel")}</Button>
+                    <Button color="primary" onClick={handleCustomPrint} disabled={printing}>
+                        {t("Print")}
+                    </Button>
+                </ModalFooter>
+            </Modal>
         </React.Fragment>
     );
 };
