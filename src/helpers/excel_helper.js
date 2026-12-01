@@ -789,21 +789,27 @@ export const getExcelBase64 = async (headers, rows, sheetName = "Sheet1") => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet(sheetName);
 
-        // Add headers and rows
+        // Add headers and rows in bulk
         worksheet.addRow(headers);
-        rows.forEach(row => worksheet.addRow(row));
+        if (rows && rows.length > 0) {
+            worksheet.addRows(rows);
+        }
 
-        // Auto-fit column widths
-        worksheet.columns.forEach((column, i) => {
-            let maxLen = headers[i] ? String(headers[i]).length : 10;
-            column.eachCell({ includeEmpty: true }, cell => {
-                const val = cell.value;
-                const valLen = (val !== null && val !== undefined) ? String(val).length : 0;
-                if (valLen > maxLen) {
-                    maxLen = valLen;
+        // Compute column widths directly from JS arrays (avoids slow ExcelJS per-cell iteration)
+        const maxLens = headers.map((h) => (h ? String(h).length : 10));
+        for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row) continue;
+            for (let c = 0; c < maxLens.length; c++) {
+                const val = row[c];
+                if (val !== null && val !== undefined) {
+                    const len = String(val).length;
+                    if (len > maxLens[c]) maxLens[c] = len;
                 }
-            });
-            column.width = maxLen + 3;
+            }
+        }
+        worksheet.columns.forEach((column, i) => {
+            column.width = Math.min((maxLens[i] || 10) + 3, 50);
         });
 
         // Format headers with bold font and light gray fill
@@ -822,12 +828,12 @@ export const getExcelBase64 = async (headers, rows, sheetName = "Sheet1") => {
 
         const buffer = await workbook.xlsx.writeBuffer();
 
-        // Convert ArrayBuffer to Base64 in a browser-safe way
-        let binary = "";
+        // Fast chunked ArrayBuffer -> Base64 conversion
         const bytes = new Uint8Array(buffer);
-        const len = bytes.byteLength;
-        for (let i = 0; i < len; i++) {
-            binary += String.fromCharCode(bytes[i]);
+        const chunkSize = 0x8000;
+        let binary = "";
+        for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
         }
         const base64 = window.btoa(binary);
         return base64;
