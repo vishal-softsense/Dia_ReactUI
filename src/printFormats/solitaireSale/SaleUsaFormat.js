@@ -68,6 +68,7 @@ const SaleUsaFormat = ({ data, items, company, logoUrl }) => {
       s + (Number(getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount")) || 0),
     0
   );
+  const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
   const finalAmount = Number(getVal(data, "FinalAmount", "finalAmount")) || totalAmt;
 
   const renderHeader = () => (
@@ -283,11 +284,11 @@ const SaleUsaFormat = ({ data, items, company, logoUrl }) => {
                           ...cell,
                           borderTop: "2px solid #999",
                           fontWeight: "bold",
-                          textAlign: "left"
+                          textAlign: "left",
+                          paddingLeft: 10
                         }}
                       >
-                        <span style={{ float: "left", paddingLeft: 16 }}>Total Carats :</span>
-                        <span style={{ float: "right", fontSize: 13 }}>{fmtSolitaireCaratNum(totalWt)}</span>
+                        Total : {fmtSolitaireCaratNum(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
                       </td>
                       <td colSpan={3} style={{ ...cell, borderTop: "2px solid #999", fontWeight: "bold" }}>
                         <span style={{ float: "left", paddingLeft: 12, fontSize: 9 }}>US $ :</span>

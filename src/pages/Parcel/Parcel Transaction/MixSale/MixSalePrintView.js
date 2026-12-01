@@ -11,6 +11,7 @@ import {
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
 import { getVal } from "../../../../printFormats/shared/printUtils";
+import { resolvePrintComponent } from "../../../../printFormats/registry";
 import MixSalePrintUsaFormat from "../../../../printFormats/mixSale/MixSalePrintUsaFormat";
 
 const MixSalePrintView = () => {
@@ -76,6 +77,8 @@ const MixSalePrintView = () => {
   }, [items]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
+  const saleFormat = company?.mixSalePrintFormat || "Mix Sale Invoice General Format";
+  const FormatComponent = resolvePrintComponent("mixSale", saleFormat) || MixSalePrintUsaFormat;
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
     .replace(/ /g, "_")
@@ -152,7 +155,7 @@ const MixSalePrintView = () => {
               margin: "0 auto"
             }}
           >
-            <MixSalePrintUsaFormat
+            <FormatComponent
               data={data}
               items={items}
               totals={totals}
@@ -166,7 +169,7 @@ const MixSalePrintView = () => {
           .page-break { page-break-after: always; break-after: page; }
           .mix-sale-print-page-next { margin-top: 24px; }
           @media print {
-            @page { size: Letter portrait; margin: 0; }
+            @page { size: A4 portrait; margin: 8mm; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -197,15 +200,13 @@ const MixSalePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 8mm 10mm !important;
+              padding: 6mm 8mm !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
               background: #fff !important;
               color: #000 !important;
               box-sizing: border-box !important;
-              /* MVC MixSalePrint_USA body zoom */
-              zoom: 0.9;
             }
             #mix-sale-print-area th {
               background-color: #BFBFBF !important;

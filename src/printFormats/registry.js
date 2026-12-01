@@ -17,6 +17,7 @@ import SaleDubaiNbfFormat from "./solitaireSale/SaleDubaiNbfFormat";
 import ParcelSaleUsaFormat from "./parcelSale/ParcelSaleUsaFormat";
 import ParcelSaleUsaFormat2 from "./parcelSale/ParcelSaleUsaFormat2";
 import ParcelSaleDubaiLocalFormat from "./parcelSale/ParcelSaleDubaiLocalFormat";
+import MixSalePrintUsaFormat from "./mixSale/MixSalePrintUsaFormat";
 import MixMemoUsaFormat from "./mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "./mixMemo/MixMemoStellaFormat";
 import MixMemoDualFormat from "./mixMemo/MixMemoDualFormat";
@@ -63,6 +64,13 @@ const PARCEL_SALE_FORMATS = {
   "Parcel Sale Invoice Dubai Local Format": ParcelSaleDubaiLocalFormat
 };
 
+const MIX_SALE_FORMATS = {
+  "Mix Sale InvoiceUSA_Format": ParcelSaleUsaFormat,
+  "Mix Sale InvoiceUSA_Format2": ParcelSaleUsaFormat2,
+  "Mix Sale Invoice Dubai Local Format": ParcelSaleDubaiLocalFormat,
+  "Mix Sale Invoice General Format": MixSalePrintUsaFormat
+};
+
 const MIX_MEMO_FORMATS = {
   MixMemoUSA_Stella: MixMemoStellaFormat,
   MixMemoUSA: MixMemoUsaFormat,
@@ -74,6 +82,7 @@ const MODULE_FORMATS = {
   parcelMemo: PARCEL_MEMO_FORMATS,
   solitaireSale: SOLITAIRE_SALE_FORMATS,
   parcelSale: PARCEL_SALE_FORMATS,
+  mixSale: MIX_SALE_FORMATS,
   mixMemo: MIX_MEMO_FORMATS
 };
 
@@ -82,6 +91,7 @@ const MODULE_DEFAULTS = {
   parcelMemo: "Parcel Memo USA_UpAndDownDual Format",
   solitaireSale: "Solitaire Sale Invoice USA_Format1",
   parcelSale: "Parcel Sale InvoiceUSA_Format",
+  mixSale: "Mix Sale Invoice General Format",
   mixMemo: "MixMemoUSA"
 };
 
@@ -90,6 +100,7 @@ const SETTING_TO_MODULE = {
   [PRINT_SETTING_NAMES.parcelMemo]: "parcelMemo",
   [PRINT_SETTING_NAMES.solitaireSale]: "solitaireSale",
   [PRINT_SETTING_NAMES.parcelSale]: "parcelSale",
+  [PRINT_SETTING_NAMES.mixSale]: "mixSale",
   [PRINT_SETTING_NAMES.mixMemo]: "mixMemo"
 };
 

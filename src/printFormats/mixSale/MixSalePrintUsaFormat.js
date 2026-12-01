@@ -271,7 +271,9 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     ? "Amount US $"
     : (isMaster ? "Amount INR (₹)" : getPrintAmountHeader(data, company));
 
-  const totalAmount = totals.amount;
+  const totalAmount = Number(totals.amount) || 0;
+  const totalCarat = Number(totals.wt) || 0;
+  const avgPrice = totalCarat > 0 ? totalAmount / totalCarat : 0;
   const chargesVal = Number(getVal(data, "Charges", "charges")) || 0;
   const discountVal = Number(getVal(data, "Discount", "discount")) || 0;
   const rawFinal = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
@@ -588,7 +590,10 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                         padding: "0 6px"
                       }}
                     >
-                      Terms: Due upon receipt
+                      <div>Terms: Due upon receipt</div>
+                      <div style={{ marginTop: 4 }}>
+                        Avg Price : {fmtNum(avgPrice, 2)} per Carat
+                      </div>
                     </td>
                     <td
                       style={{

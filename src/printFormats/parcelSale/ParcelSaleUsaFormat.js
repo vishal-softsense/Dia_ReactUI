@@ -8,6 +8,7 @@ const itemTd = { border: "1px solid #999", padding: "0 6px", textAlign: "center"
 
 const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 23, first: 34, middle: 34, last: 23 });
+  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
   const plusMinus = (Number(getVal(data, "PlusMinusAmount", "plusMinusAmount")) || 0) *
     (Number(getVal(data, "BaseRate", "baseRate")) || 0);
   const finalAmount = Number(getVal(data, "FinalAmount", "finalAmount")) || totals.amount;
@@ -34,8 +35,7 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                 <tbody>
                   {[
                     ["Date", fmtDateMMM(getVal(data, "TrnDate", "trnDate"))],
-                    ["Invoice #", getVal(data, "InvNo", "invNo")],
-                    ["Printed on", fmtDateMMM(getVal(data, "RoundDate", "roundDate") || new Date())]
+                    ["Invoice #", getVal(data, "InvNo", "invNo")]
                   ].map(([k, v]) => (
                     <tr key={k}>
                       <td style={{ border: "2px solid #A2A1A1", padding: "6px 0 6px 50px", fontWeight: "bold", textAlign: "left" }}>{k}</td>
@@ -88,13 +88,35 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
 
   return (
     <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+      <style>{`
+        .ps-usa-sheet {
+          min-height: 277mm;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+        }
+        .ps-usa-items {
+          flex: 1 1 auto;
+          width: 100%;
+          height: 100%;
+          border-collapse: collapse;
+          font-size: 10px;
+        }
+        .ps-usa-gap td {
+          height: 100%;
+          border-left: 1px solid #999;
+          border-right: 1px solid #999;
+          padding: 0;
+        }
+      `}</style>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
         let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
+        const gapHeight = isLastPage ? Math.max(36, 260 - pageItems.length * 22) : 0;
         return (
-          <div key={pageIdx} className={isLastPage ? "" : "page-break"} style={{ paddingTop: 5 }}>
+          <div key={pageIdx} className={`ps-usa-sheet${isLastPage ? "" : " page-break"}`} style={{ paddingTop: 5 }}>
             {renderHeader()}
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
+            <table className="ps-usa-items">
               <thead>
                 <tr style={{ height: 29 }}>
                   {["Sr No", "Memo No", "ItemName", "PCS", "Carats/Qty", "Price/Carat", "Amount US $"].map((h) => (
@@ -119,9 +141,13 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                 })}
                 {isLastPage && (
                   <>
+                    <tr className="ps-usa-gap">
+                      <td colSpan={7} style={{ height: gapHeight }} />
+                    </tr>
                     <tr>
-                      <td colSpan={4} style={{ ...itemTd, fontWeight: "bold", textAlign: "left", paddingLeft: 10 }}>Total Carats :</td>
-                      <td style={{ ...itemTd, fontWeight: "bold", textAlign: "right", fontSize: 14 }}>{fmtCarat(totals.wt)}</td>
+                      <td colSpan={5} style={{ ...itemTd, fontWeight: "bold", textAlign: "left", paddingLeft: 10 }}>
+                        Total : {fmtCarat(totals.wt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                      </td>
                       <td style={{ ...itemTd, fontWeight: "bold", fontSize: 10 }}>US $ :</td>
                       <td style={{ ...itemTd, fontWeight: "bold", textAlign: "right", fontSize: 14 }}>{fmt(totals.amount, 2)}</td>
                     </tr>

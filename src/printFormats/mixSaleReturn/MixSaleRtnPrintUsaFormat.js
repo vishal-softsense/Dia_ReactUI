@@ -1,5 +1,5 @@
 import React from "react";
-import { fmtCaratNum, fmtDateMMM, fmtNum, getVal, paginateVariable } from "../shared/printUtils";
+import { fmt, fmtCarat, fmtCaratNum, fmtDateMMM, fmtNum, getVal, paginateVariable } from "../shared/printUtils";
 
 // MVC Views/MixSaleReturnPartial/MixSaleRtnPrint_USA.cshtml — same-to-same
 const SINGLE_PAGE = 18;
@@ -32,6 +32,9 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
     middle: MIDDLE_PAGE,
     last: LAST_PAGE
   });
+  const totalAmount = Number(totals.amount) || 0;
+  const totalCarat = Number(totals.wt) || 0;
+  const avgPrice = totalCarat > 0 ? totalAmount / totalCarat : 0;
   const plusMinus =
     (Number(getVal(data, "PlusMinusAmount", "plusMinusAmount")) || 0) *
     (Number(getVal(data, "BaseRate", "baseRate")) || 0);
@@ -74,7 +77,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
             </td>
             <td style={{ width: "45%", verticalAlign: "top", textAlign: "right" }}>
               <div style={{ fontWeight: "bold", fontSize: 18, marginBottom: 5, textAlign: "right" }}>
-                MIX SALE RETURN INVOICE
+                CREDIT INVOICE
               </div>
               <table
                 style={{
@@ -203,9 +206,8 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
         return (
           <div
             key={pageIdx}
-            className={`mix-sale-rtn-usa-page${isLastPage ? "" : " page-break"}${
-              pageIdx > 0 ? " mix-sale-rtn-print-page-next" : ""
-            }`}
+            className={`mix-sale-rtn-usa-page${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-sale-rtn-print-page-next" : ""
+              }`}
             style={{ position: "relative", paddingTop: 5 }}
           >
             {renderHeader()}
@@ -296,18 +298,14 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                   <>
                     <tr style={{ fontWeight: "bold", background: "#f0f0f0" }}>
                       <td
-                        colSpan={5}
+                        colSpan={6}
                         style={{
                           ...itemTd,
                           textAlign: "left",
-                          paddingLeft: 6,
-                          borderRight: "none"
+                          paddingLeft: 10
                         }}
                       >
-                        Total Carats:
-                      </td>
-                      <td style={{ ...itemTd, textAlign: "right", borderLeft: "none", fontSize: 13 }}>
-                        {fmtCaratNum(totals.wt)}
+                        Total : {fmtCarat(totals.wt)} Carats ; Avg Price : {fmt(avgPrice, 2)} / Carat
                       </td>
                       <td style={{ ...itemTd, textAlign: "center", fontSize: 13 }}>US $ :</td>
                       <td style={{ ...itemTd, textAlign: "right", fontSize: 13 }}>{fmtNum(totals.amount, 2)}</td>

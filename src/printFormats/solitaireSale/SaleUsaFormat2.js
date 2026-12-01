@@ -72,6 +72,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
     (s, it) => s + (Number(getVal(it, "MasterCurrencyAmount", "Amount", "amount")) || 0),
     0
   );
+  const avgPrice = wtTotal > 0 ? amtTotal / wtTotal : 0;
 
   return (
     <div className="sale-usa-f2-root" style={{ fontFamily: FONT, fontSize: 13, color: "#000", lineHeight: 1.3 }}>
@@ -296,7 +297,10 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                         {fmtSolitaireCarat(wtTotal)}
                       </td>
                       <td style={{ ...td, fontWeight: "bold", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
-                        Terms: Due upon receipt
+                        <div>Terms: Due upon receipt</div>
+                        <div style={{ marginTop: 4, fontSize: 11 }}>
+                          Avg Price : {fmt(avgPrice, 2)} per Carat
+                        </div>
                       </td>
                       <td
                         style={{

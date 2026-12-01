@@ -11,6 +11,7 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
   const taxAmt = (Number(getVal(data, "CGSTAmount")) || 0) + (Number(getVal(data, "SGSTAmount")) || 0) + (Number(getVal(data, "IGSTAmount")) || 0);
   const finalTax = rate ? taxAmt / rate : 0;
   const net = Number(getVal(data, "NetAmount")) || totals.amount;
+  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
   const usdFinal = getVal(data, "StockCurrencyFinalAmount") || fmt(net, 2);
   const aedFinal = getVal(data, "MasterCurrencyFinalAmount") || fmt(net * rate, 2);
 
@@ -136,7 +137,10 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
                       <td style={{ borderTop: "2px solid #454545" }}></td>
                       <td style={{ borderTop: "2px solid #454545" }}></td>
                       <td style={td}>{fmtCarat(totals.wt)}</td>
-                      <td style={{ ...td, fontSize: 10 }}>Total</td>
+                      <td style={{ ...td, fontSize: 10 }}>
+                        Total
+                        <div style={{ fontWeight: "normal" }}>Avg {fmt(avgPrice, 2)} / Ct</div>
+                      </td>
                       <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmt(totals.amount, 2)}</td>
                     </tr>
                     <tr style={{ fontWeight: "bold", height: 25 }}>
