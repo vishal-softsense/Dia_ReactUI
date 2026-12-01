@@ -21,6 +21,7 @@ import CreatableSelect from "react-select/creatable";
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
 import {
   addSolitaireMemoOut,
   editSolitaireMemoOut,
@@ -384,12 +385,26 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
   const [items, setItems] = useState([]);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedHistoryLot, setSelectedHistoryLot] = useState("");
+  const [emailModal, setEmailModal] = useState({ open: false, docId: "" });
 
   const handleOpenStockHistory = (lotNo) => {
     const lot = String(lotNo || "").trim();
     if (!lot) return;
     setSelectedHistoryLot(lot);
     setHistoryModalOpen(true);
+  };
+
+  const handleOpenEmail = () => {
+    const docId = header.code || editId || header.invNo;
+    if (!docId) {
+      toast.warning(t("Please save the memo before sending email."));
+      return;
+    }
+    setEmailModal({ open: true, docId: String(docId) });
+  };
+
+  const handleCloseEmail = () => {
+    setEmailModal({ open: false, docId: "" });
   };
   const [entry, setEntry] = useState(emptyItem());
   const [bulkLotNos, setBulkLotNos] = useState("");
@@ -1153,6 +1168,12 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
                         </Button>
                       </>
                     )}
+                    {(isEdit || isView) && (
+                      <Button color="info" size="sm" onClick={handleOpenEmail}>
+                        <i className="ri-mail-send-line me-1 align-middle" />
+                        {t("Email")}
+                      </Button>
+                    )}
                     {!readOnly && (
                       <Button color="primary" size="sm" disabled={saving} onClick={handleSubmit}>
                         {saving ? t("Saving...") : t("Submit")}
@@ -1545,6 +1566,12 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
           message={warningModal.message}
           confirmText={t("OK")}
           onClose={closeWarning}
+        />
+        <DocumentEmailModal
+          isOpen={emailModal.open}
+          onClose={handleCloseEmail}
+          docType="SolitaireMemoOut"
+          documentId={emailModal.docId}
         />
         <ToastContainer autoClose={2000} />
       </div>
