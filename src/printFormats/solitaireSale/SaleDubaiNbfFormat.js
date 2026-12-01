@@ -44,7 +44,10 @@ const SaleDubaiNbfFormat = ({ data, items, totals, company, logoUrl }) => {
   const rate = Number(getVal(data, "MasterCurrencyRate")) || 1;
   const taxAmt = (Number(getVal(data, "CGSTAmount")) || 0) + (Number(getVal(data, "SGSTAmount")) || 0) + (Number(getVal(data, "IGSTAmount")) || 0);
   const finalTax = rate ? taxAmt / rate : 0;
-  const net = Number(getVal(data, "NetAmount")) || totals.amount;
+  const totalWt = Number(totals?.wt) || 0;
+  const totalAmt = Number(totals?.amount) || 0;
+  const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
+  const net = Number(getVal(data, "NetAmount")) || totalAmt;
   const usdFinal = getVal(data, "StockCurrencyFinalAmount") || fmt(net, 2);
   const aedFinal = getVal(data, "MasterCurrencyFinalAmount") || fmt(net * rate, 2);
 
@@ -234,9 +237,12 @@ const SaleDubaiNbfFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td style={{ borderTop: "2px solid #454545", borderLeft: "2px solid #454545", borderRight: "2px solid #454545" }}></td>
                       <td style={{ borderTop: "2px solid #454545", borderLeft: "2px solid #454545", borderRight: "2px solid #454545" }}></td>
                       <td style={{ borderTop: "2px solid #454545", borderLeft: "2px solid #454545", borderRight: "2px solid #454545" }}></td>
-                      <td style={td}>{fmtSolitaireCarat(totals.wt)}</td>
-                      <td style={{ ...td, fontSize: 10 }}>Total</td>
-                      <td style={tdAmt}>{fmt(totals.amount, 2)}</td>
+                      <td style={td}>{fmtSolitaireCarat(totalWt)}</td>
+                      <td style={{ ...td, fontSize: 10 }}>
+                        Total
+                        <div style={{ fontWeight: "normal" }}>Avg {fmt(avgPrice, 2)} / Ct</div>
+                      </td>
+                      <td style={tdAmt}>{fmt(totalAmt, 2)}</td>
                       <Edge />
                     </tr>
                     <tr style={{ fontWeight: "bold", height: 25 }}>

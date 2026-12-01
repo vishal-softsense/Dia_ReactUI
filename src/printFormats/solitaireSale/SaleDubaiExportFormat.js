@@ -85,6 +85,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
     (s, it) => s + (Number(getVal(it, "Amount", "amount")) || 0),
     0
   );
+  const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
   const net = Number(getVal(data, "NetAmount", "netAmount")) || totalAmt;
   const finalAmount = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
   const totalAmountUsd = rate ? finalAmount / rate : net;
@@ -356,7 +357,10 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
                         <td style={td} />
                         <td style={td} />
                         <td style={td}>{fmtSolitaireCaratNum(totalWt)}</td>
-                        <td style={{ ...td, textAlign: "center", paddingRight: 3 }}>Total</td>
+                        <td style={{ ...td, textAlign: "center", paddingRight: 3, fontSize: 10 }}>
+                          Total
+                          <div style={{ fontWeight: "normal" }}>Avg {fmt(avgPrice, 2)} / Ct</div>
+                        </td>
                         <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmtNum(totalAmt, 2)}</td>
                       </tr>
                       <tr style={{ height: 24 }}>

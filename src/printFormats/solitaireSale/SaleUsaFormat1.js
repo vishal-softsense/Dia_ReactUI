@@ -1,6 +1,7 @@
 import React from "react";
 import {
   FALLBACK_MEMO_CONDITIONS,
+  fmt,
   fmtSolitaireCaratNum,
   fmtDate,
   fmtNum,
@@ -82,6 +83,9 @@ const HEADERS = [
 const SaleUsaFormat1 = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateSaleFormat1(items, PAGE_SIZE, LAST_PAGE_SIZE);
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
+  const totalWt = Number(totals?.wt) || 0;
+  const totalAmt = Number(totals?.amount) || 0;
+  const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
 
   const renderInvoiceHeader = () => (
     <>
@@ -301,12 +305,19 @@ const SaleUsaFormat1 = ({ data, items, totals, company, logoUrl }) => {
                     className="sale-usa-f1-totals-row"
                     style={{ fontSize: 11, borderTop: "2px solid #484848", height: 24 }}
                   >
-                    <td colSpan={3} style={{ ...cell, textAlign: "center", fontSize: 11 }}>
-                      <b>Total :</b>
+                    <td
+                      colSpan={13}
+                      style={{
+                        ...cell,
+                        textAlign: "left",
+                        paddingLeft: 10,
+                        fontSize: 11,
+                        fontWeight: "bold"
+                      }}
+                    >
+                      Total : {fmtSolitaireCaratNum(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
                     </td>
-                    <td style={{ ...cell, fontSize: 11 }}>{fmtSolitaireCaratNum(totals.wt)}</td>
-                    <td colSpan={9} style={{ ...cell, textAlign: "center" }} />
-                    <td style={{ ...cell, fontSize: 11 }}>{fmtNum(totals.amount, 2)}</td>
+                    <td style={{ ...cell, fontSize: 11, fontWeight: "bold" }}>{fmtNum(totalAmt, 2)}</td>
                     <td colSpan={2} style={{ ...cell, textAlign: "center" }} />
                   </tr>
                 )}

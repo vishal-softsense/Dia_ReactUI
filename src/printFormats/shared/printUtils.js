@@ -291,7 +291,8 @@ export const PRINT_SETTING_NAMES = {
   parcelMemo: "DEFAULT MEMO PRINT FORMAT PARCEL",
   solitaireSale: "DEFAULT SALE INVOICE  PRINT FORMAT SOLITAIRE",
   parcelSale: "DEFAULT SALE INVOICE  PRINT FORMAT PARCEL",
-  mixMemo: "DEFAULT MIX MEMO PRINT FORMAT"
+  mixMemo: "DEFAULT MIX MEMO PRINT FORMAT",
+  mixSale: "DEFAULT MIX SALE PRINT FORMAT"
 };
 
 export const normalizeMediaPath = (path) => {

@@ -67,6 +67,7 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
       s + (Number(getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount")) || 0),
     0
   );
+  const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
   const plusMinus =
     (Number(getVal(data, "PlusMinusAmount", "plusMinusAmount")) || 0) *
     (Number(getVal(data, "BaseRate", "baseRate")) || 0);
@@ -278,15 +279,14 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
                         style={{
                           ...cell,
                           borderRight: "none",
-                          padding: "4px 12px",
+                          padding: "4px 10px",
                           fontWeight: "bold",
-                          fontSize: 13,
+                          fontSize: 11,
+                          textAlign: "left",
                           height: "auto"
                         }}
                       >
-                        <span style={{ float: "left" }}>Total Carats :</span>
-                        <span style={{ float: "right" }}>{fmtSolitaireCarat(totalWt)}</span>
-                        <div style={{ clear: "both" }} />
+                        Total : {fmtSolitaireCarat(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
                       </td>
                       <td colSpan={2} style={{ ...cell, height: "auto", padding: "4px 0" }}>
                         <table style={{ width: "70%", margin: "0 auto", borderCollapse: "collapse", fontSize: 10 }}>

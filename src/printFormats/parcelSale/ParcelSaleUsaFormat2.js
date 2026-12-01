@@ -7,6 +7,7 @@ const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "8px 1
 
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
+  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const information = company.information || "";
 
@@ -110,7 +111,10 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                     <td style={td}></td><td style={td}></td><td style={td}></td>
                     <td style={td}>{totals.qty}</td>
                     <td style={{ ...td, textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
-                    <td style={{ ...td, fontWeight: "bold" }}>Terms: Due upon receipt</td>
+                    <td style={{ ...td, fontWeight: "bold", fontSize: 10 }}>
+                      Terms: Due upon receipt
+                      <div>Avg Price : {fmt(avgPrice, 2)} per Carat</div>
+                    </td>
                     <td style={{ ...td, textAlign: "left", lineHeight: 1.8 }}>Sub Total<br />Charges<br />Discount<br /><b style={{ fontSize: 15 }}>TOTAL</b></td>
                     <td style={{ ...td, textAlign: "right", lineHeight: 1.8 }}>{fmt(totals.amount, 2)}<br /><br /><br />{fmt(totals.amount, 2)}</td>
                   </tr>

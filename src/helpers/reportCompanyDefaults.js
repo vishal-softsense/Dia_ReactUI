@@ -25,6 +25,7 @@ const STORAGE_KEYS = {
   parcelMemoPrintFormat: "reportParcelMemoPrintFormat",
   parcelSalePrintFormat: "reportParcelSalePrintFormat",
   mixMemoPrintFormat: "reportMixMemoPrintFormat",
+  mixSalePrintFormat: "reportMixSalePrintFormat",
   saleConditions: "reportSaleConditions",
   information: "reportInformation"
 };
@@ -50,6 +51,7 @@ const DEFAULT_COMPANY = {
   parcelMemoPrintFormat: "",
   parcelSalePrintFormat: "",
   mixMemoPrintFormat: "",
+  mixSalePrintFormat: "",
   saleConditions: "",
   information: ""
 };
@@ -134,6 +136,7 @@ export function getCachedReportCompany() {
     parcelMemoPrintFormat: localStorage.getItem(STORAGE_KEYS.parcelMemoPrintFormat) || DEFAULT_COMPANY.parcelMemoPrintFormat,
     parcelSalePrintFormat: localStorage.getItem(STORAGE_KEYS.parcelSalePrintFormat) || DEFAULT_COMPANY.parcelSalePrintFormat,
     mixMemoPrintFormat: localStorage.getItem(STORAGE_KEYS.mixMemoPrintFormat) || DEFAULT_COMPANY.mixMemoPrintFormat,
+    mixSalePrintFormat: localStorage.getItem(STORAGE_KEYS.mixSalePrintFormat) || DEFAULT_COMPANY.mixSalePrintFormat,
     saleConditions: localStorage.getItem(STORAGE_KEYS.saleConditions) || DEFAULT_COMPANY.saleConditions,
     information: localStorage.getItem(STORAGE_KEYS.information) || DEFAULT_COMPANY.information
   };
@@ -161,6 +164,7 @@ export function setCachedReportCompany(company, { dispatchEvent = true } = {}) {
   localStorage.setItem(STORAGE_KEYS.parcelMemoPrintFormat, merged.parcelMemoPrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.parcelSalePrintFormat, merged.parcelSalePrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.mixMemoPrintFormat, merged.mixMemoPrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.mixSalePrintFormat, merged.mixSalePrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.saleConditions, merged.saleConditions || "");
   localStorage.setItem(STORAGE_KEYS.information, merged.information || "");
   if (dispatchEvent && typeof window !== "undefined") {
@@ -243,6 +247,7 @@ export async function getReportCompanySettings({ forceRefresh = true, persist = 
       parcelMemoPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.parcelMemo) || fallback.parcelMemoPrintFormat,
       parcelSalePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.parcelSale) || fallback.parcelSalePrintFormat,
       mixMemoPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.mixMemo) || fallback.mixMemoPrintFormat,
+      mixSalePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.mixSale) || fallback.mixSalePrintFormat,
       saleConditions: pickSettingValue(rows, "SaleConditions") || fallback.saleConditions,
       information: pickSettingValue(rows, "Information") || fallback.information
     };
