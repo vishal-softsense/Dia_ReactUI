@@ -267,6 +267,19 @@ const mapDropdownItems = (items) => {
   });
 };
 
+const mapClassificationItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  return items.reduce((acc, item) => {
+    const id = String(item.id || item.ID || item.name || item.Name || "").trim();
+    if (!id || seen.has(id)) return acc;
+    seen.add(id);
+    const label = String(item.textName || item.TextName || item.name || item.Name || id);
+    acc.push({ value: id, label });
+    return acc;
+  }, []);
+};
+
 const ParcelStockRegisterReport = () => {
   const { t } = useTranslation();
   const { caratFormat } = useCaratFormat();
@@ -301,6 +314,9 @@ const ParcelStockRegisterReport = () => {
     color: [],
     clarity: [],
     size: [],
+    category: [],
+    instruction: [],
+    productType: [],
     lotNo: "",
     showPrevYear: true // MVC CheckTaData checked
   });
@@ -387,6 +403,39 @@ const ParcelStockRegisterReport = () => {
     [masterDropdowns]
   );
 
+  const stockSubTypeOptions = useMemo(
+    () => [
+      { value: "Polished", label: t("Polished") },
+      { value: "Makeble", label: t("Makeble") },
+      { value: "Rough", label: t("Rough") }
+    ],
+    [t]
+  );
+
+  const classificationFilterConfigs = [
+    {
+      key: "category",
+      label: t("Stock Type"),
+      placeholder: t("Select Category"),
+      options: getOptions("CATEGORY"),
+      isLoading: loadingDropdowns
+    },
+    {
+      key: "instruction",
+      label: t("Stock SubType"),
+      placeholder: t("Select Stock SubType"),
+      options: stockSubTypeOptions,
+      isLoading: false
+    },
+    {
+      key: "productType",
+      label: t("Grown / Process Type"),
+      placeholder: t("Select Product Type"),
+      options: getOptions("PRODUCTTYPE"),
+      isLoading: loadingDropdowns
+    }
+  ];
+
   useEffect(() => {
     document.title = `${t("Parcel Stock History Report")} | ${t("Reports")}`;
   }, [t]);
@@ -424,8 +473,11 @@ const ParcelStockRegisterReport = () => {
             const rawType = item.type || item.Type || "";
             const type = String(rawType).toUpperCase();
             if (!dict[type]) dict[type] = [];
+            const id = String(item.id || item.ID || item.name || item.Name || "");
+            const isClassification = type === "CATEGORY" || type === "PRODUCTTYPE";
+            if (isClassification && (!id || dict[type].some((o) => o.value === id))) return;
             dict[type].push({
-              value: item.id || item.ID || item.name || item.Name,
+              value: id,
               label:
                 item.textName ||
                 item.TextName ||
@@ -436,16 +488,21 @@ const ParcelStockRegisterReport = () => {
             });
           });
         } else if (typeof rawData === "object" && rawData !== null) {
-          // ParcelStockDropdownDto: { Shape/shape, Color/color, … }
+          // ParcelStockDropdownDto: { Shape/shape, Color/color, Category/category, ProductType/productType, ... }
           const keyMap = {
             SHAPE: ["Shape", "shape", "SHAPE"],
             COLOR: ["Color", "color", "COLOR"],
             CLARITY: ["Clarity", "clarity", "CLARITY"],
-            SIZE: ["Size", "size", "SIZE"]
+            SIZE: ["Size", "size", "SIZE"],
+            CATEGORY: ["Category", "category", "CATEGORY"],
+            PRODUCTTYPE: ["ProductType", "productType", "PRODUCTTYPE"]
           };
           Object.entries(keyMap).forEach(([dictKey, aliases]) => {
             const list = aliases.map((k) => rawData[k]).find(Array.isArray) || [];
-            dict[dictKey] = mapDropdownItems(list);
+            dict[dictKey] =
+              dictKey === "CATEGORY" || dictKey === "PRODUCTTYPE"
+                ? mapClassificationItems(list)
+                : mapDropdownItems(list);
           });
         }
 
@@ -539,6 +596,9 @@ const ParcelStockRegisterReport = () => {
       color: [],
       clarity: [],
       size: [],
+      category: [],
+      instruction: [],
+      productType: [],
       lotNo: "",
       showPrevYear: true
     });
@@ -618,6 +678,9 @@ const ParcelStockRegisterReport = () => {
         Color: filters.color || [],
         Clarity: filters.clarity || [],
         Size: filters.size || [],
+        Category: filters.category || [],
+        Instruction: filters.instruction || [],
+        ProductType: filters.productType || [],
         LotNo: normalizeLotNoPayload(filters.lotNo),
         SalpurAvg: priceMode === "SalpurAvg",
         PurAvg: priceMode === "PurAvg",
@@ -1175,6 +1238,31 @@ const ParcelStockRegisterReport = () => {
                           />
                         </FormGroup>
                       </Col>
+                    </Row>
+
+                    <Row className="g-2 mt-2">
+                      {classificationFilterConfigs.map((cfg) => (
+                        <Col md={4} key={cfg.key}>
+                          <FormGroup className="mb-0">
+                            <Label className="fw-medium mb-1">{cfg.label}</Label>
+                            <Select
+                              isMulti
+                              options={cfg.options}
+                              value={cfg.options.filter((o) => filters[cfg.key].includes(o.value))}
+                              onChange={(sel) =>
+                                setFilters((prev) => ({
+                                  ...prev,
+                                  [cfg.key]: sel ? sel.map((x) => x.value) : []
+                                }))
+                              }
+                              isLoading={cfg.isLoading}
+                              classNamePrefix="react-select"
+                              styles={customStyles}
+                              placeholder={cfg.placeholder}
+                            />
+                          </FormGroup>
+                        </Col>
+                      ))}
                     </Row>
 
                     <Row className="g-2 mt-2 align-items-center">

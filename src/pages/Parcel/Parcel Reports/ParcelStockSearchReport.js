@@ -352,6 +352,9 @@ const ParcelStockSearchReport = () => {
         itemGroup: [],
         pair: [],
         boxNm: [],
+        category: [],
+        instruction: [],
+        productType: [],
         status: "All",
         hideTempMixingLot: false,
         show: "Unsold",
@@ -554,13 +557,23 @@ const ParcelStockSearchReport = () => {
                 if (response.success || response.Success) {
                     const rawData = response.data || response.Data || [];
                     const dict = {};
+                    const seenByType = {};
                     rawData.forEach((item) => {
                         const rawType = item.type || item.Type || "";
                         const type = rawType.toUpperCase();
-                        if (!dict[type]) dict[type] = [];
+                        if (!dict[type]) {
+                            dict[type] = [];
+                            seenByType[type] = new Set();
+                        }
+                        const isClassification = type === "CATEGORY" || type === "PRODUCTTYPE";
+                        const val = isClassification
+                            ? String(item.id || item.ID || item.name || item.Name || "").trim()
+                            : (item.name || item.Name);
+                        if (isClassification && (!val || seenByType[type].has(val))) return;
+                        seenByType[type].add(val);
                         dict[type].push({
-                            value: item.name || item.Name,
-                            label: item.textName || item.TextName || item.name || item.Name
+                            value: val,
+                            label: item.textName || item.TextName || item.name || item.Name || val
                         });
                     });
                     setMasterDropdowns(dict);
@@ -1564,6 +1577,39 @@ const ParcelStockSearchReport = () => {
         return masterDropdowns[typeKey.toUpperCase()] || [];
     };
 
+    const stockSubTypeOptions = useMemo(
+        () => [
+            { value: "Polished", label: t("Polished") },
+            { value: "Makeble", label: t("Makeble") },
+            { value: "Rough", label: t("Rough") }
+        ],
+        [t]
+    );
+
+    const classificationFilterConfigs = [
+        {
+            name: "category",
+            label: t("Stock Type"),
+            placeholder: t("Select Category"),
+            options: getOptions("CATEGORY"),
+            isLoading: loadingDropdowns
+        },
+        {
+            name: "instruction",
+            label: t("Stock SubType"),
+            placeholder: t("Select Stock SubType"),
+            options: stockSubTypeOptions,
+            isLoading: false
+        },
+        {
+            name: "productType",
+            label: t("Grown / Process Type"),
+            placeholder: t("Select Product Type"),
+            options: getOptions("PRODUCTTYPE"),
+            isLoading: loadingDropdowns
+        }
+    ];
+
     document.title = `${t("Parcel Stock Search")} | ${t("Admin")}`;
     return (
         <React.Fragment>
@@ -1927,6 +1973,24 @@ const ParcelStockSearchReport = () => {
                                                 <Label className="fw-medium">{t("Box Name")}</Label>
                                                 <Select isMulti name="boxNm" options={getOptions("BoxName")} value={getOptions("BoxName").filter((o) => filters.boxNm.includes(o.value))} onChange={(sel) => handleSelectChange("boxNm", sel)} placeholder={t("BoxName")} isLoading={loadingDropdowns} />
                                             </Col>
+                                        </Row>
+
+                                        {/* Row 4b: Stock Type | Stock SubType | Grown / Process Type */}
+                                        <Row className="g-3 mb-3">
+                                            {classificationFilterConfigs.map((cfg) => (
+                                                <Col lg={4} md={4} key={cfg.name}>
+                                                    <Label className="fw-medium">{cfg.label}</Label>
+                                                    <Select
+                                                        isMulti
+                                                        name={cfg.name}
+                                                        options={cfg.options}
+                                                        value={cfg.options.filter((o) => filters[cfg.name].includes(o.value))}
+                                                        onChange={(sel) => handleSelectChange(cfg.name, sel)}
+                                                        placeholder={cfg.placeholder}
+                                                        isLoading={cfg.isLoading}
+                                                    />
+                                                </Col>
+                                            ))}
                                         </Row>
 
                                         {/* Row 5–6: Carats / Back / Price / LotNo ranges */}
