@@ -1417,14 +1417,17 @@ const SolitairesStockSearchReport = () => {
   };
 
   const handleSendEmail = async () => {
-    if (!emailTo) {
+    const emailRegex = /^\S+@\S+\.\S+$/;
+    const toEmails = String(emailTo || "").split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+    if (toEmails.length === 0) {
       toast.error("Please enter a recipient email address.");
       return;
     }
-    const emailRegex = /^\S+@\S+\.\S+$/;
-    if (!emailRegex.test(emailTo)) {
-      toast.error("Please enter a valid email address.");
-      return;
+    for (const addr of toEmails) {
+      if (!emailRegex.test(addr)) {
+        toast.error(`Invalid TO email address: "${addr}"`);
+        return;
+      }
     }
 
     if (emailCC) {

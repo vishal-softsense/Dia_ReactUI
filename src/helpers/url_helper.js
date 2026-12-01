@@ -964,6 +964,8 @@ export const Parcel_STOCK_SEARCH_DROPDOWNS = "/api/ParcelStockSearchReport/dropd
 export const GET_Parcel_LOTS = "/api/ParcelStockSearchReport/get-parcel-lots";
 export const Parcel_STOCK_SEARCH_UPDATE_LOCATION = "/api/ParcelStockSearchReport/update-location";
 export const Parcel_STOCK_SEARCH_UPDATE_BOX_GROUP = "/api/ParcelStockSearchReport/update-box-group";
+export const Parcel_STOCK_SEARCH_EMAIL_SETTINGS = "/api/ParcelStockSearchReport/email-settings";
+export const Parcel_STOCK_SEARCH_EMAIL_STOCK_LIST = "/api/ParcelStockSearchReport/email-stock-list";
 
 
 // Parcel Stock Register Report
@@ -976,6 +978,8 @@ export const GET_ParcelStockRegister_LOTS = "/api/ParcelStockRegisterReport/get-
 export const JEWELLERY_STOCK_SEARCH_REPORT = "/api/JewelleryStockReport/search";
 export const JEWELLERY_STOCK_SEARCH_DROPDOWNS = "/api/JewelleryStockReport/dropdowns";
 export const JEWELLERY_STOCK_SEARCH_STOCK_IDS = "/api/JewelleryStockReport/stock-ids";
+export const JEWELLERY_STOCK_SEARCH_EMAIL_SETTINGS = "/api/JewelleryStockReport/email-settings";
+export const JEWELLERY_STOCK_SEARCH_EMAIL_STOCK_LIST = "/api/JewelleryStockReport/email-stock-list";
 
 export const JEWELLERY_QUOTATION_REPORT = "/api/JewelleryQuotationReport/search";
 export const JEWELLERY_QUOTATION_DROPDOWNS = "/api/JewelleryQuotationReport/dropdowns";

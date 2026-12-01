@@ -38,7 +38,9 @@ import {
     updateParcelStockLocation,
     updateParcelStockBoxGroup,
     getAllLotNoList,
-    getParcelLots
+    getParcelLots,
+    getParcelStockEmailSettings,
+    sendParcelStockEmail
 } from "../../../helpers/fakebackend_helper";
 import { exportToExcel, getExcelBase64 } from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
@@ -300,6 +302,16 @@ const ParcelStockSearchReport = () => {
     // Print format dropdown state
     const [printFormat, setPrintFormat] = useState("DirectPrint");
     const [printDropdownOpen, setPrintDropdownOpen] = useState(false);
+
+    // Email stock list modal state
+    const [emailModal, setEmailModal] = useState(false);
+    const [emailFrom, setEmailFrom] = useState("");
+    const [emailTo, setEmailTo] = useState("");
+    const [emailCC, setEmailCC] = useState("");
+    const [emailBcc, setEmailBcc] = useState("");
+    const [emailSubject, setEmailSubject] = useState("");
+    const [emailBody, setEmailBody] = useState("");
+    const [sendingEmail, setSendingEmail] = useState(false);
 
     // Dynamic status list
     const statusOptions = [
@@ -1377,64 +1389,61 @@ const ParcelStockSearchReport = () => {
     //     }
     //   };
 
+    const buildParcelExcelData = (sourceRows, format) => {
+        const activeFormat = format || printFormat || "DirectPrint";
+        const fmt = PRINT_FORMATS[activeFormat] || PRINT_FORMATS.DirectPrint;
+
+        const rows = sourceRows.map(fmt.mapper);
+
+        const totalCarats = sourceRows.reduce(
+            (t, x) => t + Number(x.carats || x.Carats || 0),
+            0
+        );
+        const totalOnHand = sourceRows.reduce(
+            (t, x) => t + Number(x.onHand || x.OnHand || 0),
+            0
+        );
+        const totalMemoOut = sourceRows.reduce(
+            (t, x) => t + Number(x.memoOut || x.MemoOut || 0),
+            0
+        );
+        const totalAmount = sourceRows.reduce(
+            (t, x) => t + Number(x.amount || x.Amount || 0),
+            0
+        );
+        const avgRate = totalCarats > 0 ? totalAmount / totalCarats : 0;
+
+        rows.push(new Array(fmt.headers.length).fill(""));
+        rows.push([
+            "Total:",
+            "",
+            "",
+            "",
+            formatCarat(totalCarats, caratFormat),
+            formatCarat(totalOnHand, caratFormat),
+            formatCarat(totalMemoOut, caratFormat),
+            "",
+            "",
+            "",
+            avgRate.toFixed(2),
+            totalAmount.toFixed(2),
+            "",
+            "",
+            "",
+            "",
+            ""
+        ]);
+
+        return { fmt, rows };
+    };
+
     const handleExport = async (format) => {
         if (searchResults.length === 0) {
             toast.warning("No data available to export.");
             return;
         }
 
-        const activeFormat = format || printFormat || "DirectPrint";
-        const fmt = PRINT_FORMATS[activeFormat] || PRINT_FORMATS.DirectPrint;
-
-        const rows = searchResults.map(fmt.mapper);
-
-        // Calculate totals
-        const totalCarats = searchResults.reduce(
-            (t, x) => t + Number(x.carats || x.Carats || 0),
-            0
-        );
-
-        const totalOnHand = searchResults.reduce(
-            (t, x) => t + Number(x.onHand || x.OnHand || 0),
-            0
-        );
-
-        const totalMemoOut = searchResults.reduce(
-            (t, x) => t + Number(x.memoOut || x.MemoOut || 0),
-            0
-        );
-
-        const totalAmount = searchResults.reduce(
-            (t, x) => t + Number(x.amount || x.Amount || 0),
-            0
-        );
-
-        const avgRate =
-            totalCarats > 0 ? totalAmount / totalCarats : 0;
-
-        // Blank row
-        rows.push(new Array(fmt.headers.length).fill(""));
-
-        // Total row
-        rows.push([
-            "Total:",          // Status
-            "",               // Stock ID
-            "",               // Item
-            "",               // Shape
-            formatCarat(totalCarats, caratFormat),
-            formatCarat(totalOnHand, caratFormat),
-            formatCarat(totalMemoOut, caratFormat),
-            "",               // Size
-            "",               // Color
-            "",               // Clarity
-            avgRate.toFixed(2),
-            totalAmount.toFixed(2),
-            "",               // Box Name
-            "",               // Item Group
-            "",               // Country
-            "",               // Memo Party
-            ""                // Hold Party
-        ]);
+        const { fmt, rows } = buildParcelExcelData(searchResults, format);
 
         const res = await exportToExcel(
             fmt.headers,
@@ -1448,6 +1457,119 @@ const ParcelStockSearchReport = () => {
         } else {
             toast.error("Failed to generate Excel file.");
         }
+    };
+
+    const selectedRowsCount = useMemo(
+        () => Object.keys(selectedRows).filter((k) => selectedRows[k]).length,
+        [selectedRows]
+    );
+
+    const openEmailModal = async () => {
+        try {
+            const response = await getParcelStockEmailSettings();
+            if (response?.success || response?.Success) {
+                const data = response.data || response.Data || {};
+                setEmailFrom(data.fromEmail || data.FromEmail || "");
+                setEmailSubject(data.subject || data.Subject || "Parcel Stock List as per Inquiry");
+                setEmailBody(data.body || data.Body || "");
+            }
+        } catch (err) {
+            toast.error("Error loading email settings.");
+        }
+        setEmailModal(true);
+    };
+
+    const handleSendEmail = async () => {
+        const emailRegex = /^\S+@\S+\.\S+$/;
+        const toEmails = String(emailTo || "").split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+        if (toEmails.length === 0) {
+            toast.error("Please enter a recipient email address.");
+            return;
+        }
+        for (const addr of toEmails) {
+            if (!emailRegex.test(addr)) {
+                toast.error(`Invalid TO email address: "${addr}"`);
+                return;
+            }
+        }
+
+        if (emailCC) {
+            const ccEmails = emailCC.split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+            for (const cc of ccEmails) {
+                if (!emailRegex.test(cc)) {
+                    toast.error(`Invalid CC email address: "${cc}"`);
+                    return;
+                }
+            }
+        }
+
+        if (emailBcc) {
+            const bccEmails = emailBcc.split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+            for (const bcc of bccEmails) {
+                if (!emailRegex.test(bcc)) {
+                    toast.error(`Invalid BCC email address: "${bcc}"`);
+                    return;
+                }
+            }
+        }
+
+        setSendingEmail(true);
+        try {
+            let dataToEmail = [];
+            if (searchResults.length > 0) {
+                const checkedRows = Object.keys(selectedRows)
+                    .filter((k) => selectedRows[k])
+                    .map((idx) => searchResults[idx])
+                    .filter(Boolean);
+                dataToEmail = checkedRows.length > 0 ? checkedRows : searchResults;
+            } else {
+                const payload = buildPayload();
+                const response = await getParcelStockSearchList(payload);
+                if (response?.success || response?.Success) {
+                    dataToEmail = response.data || response.Data || [];
+                }
+            }
+
+            if (dataToEmail.length === 0) {
+                toast.warning("No parcel stock data found for the current filters to email.");
+                setSendingEmail(false);
+                return;
+            }
+
+            const { fmt, rows } = buildParcelExcelData(dataToEmail, printFormat);
+            const excelBase64 = await getExcelBase64(fmt.headers, rows, "ParcelStock");
+            if (!excelBase64) {
+                toast.error("Failed to generate Excel attachment.");
+                setSendingEmail(false);
+                return;
+            }
+
+            const emailPayload = {
+                to: emailTo,
+                cc: emailCC,
+                bcc: emailBcc,
+                subject: emailSubject,
+                body: emailBody,
+                attachmentBase64: excelBase64,
+                attachmentFileName: "ParcelStockReport.xlsx"
+            };
+
+            const res = await sendParcelStockEmail(emailPayload);
+            if (res?.success || res?.Success) {
+                toast.success("Email sent successfully!");
+                setEmailModal(false);
+                setEmailTo("");
+                setEmailCC("");
+                setEmailBcc("");
+            } else {
+                toast.error(res?.message || res?.Message || "Failed to send email.");
+            }
+        } catch (err) {
+            const apiErrorMessage = err.response?.data?.Message || err.response?.data?.message || err.message || "Error sending email.";
+            toast.error(apiErrorMessage);
+            console.error(err);
+        }
+        setSendingEmail(false);
     };
 
     // Helper function for dropdown list
@@ -1503,6 +1625,10 @@ const ParcelStockSearchReport = () => {
                                 {t("Parcel Stock Search Filters")}
                             </h5>
                             <div className="d-flex flex-wrap gap-2">
+                                <Button color="soft-primary" className="btn-sm rounded-2 px-3 py-1" onClick={openEmailModal}>
+                                    <i className="ri-mail-send-line align-middle me-1"></i>
+                                    {t("Email Stock List")}
+                                </Button>
                                 <Button color="primary" className="btn-sm rounded-2 px-3 py-1" onClick={handleSearch} disabled={loading}>
                                     {loading ? t("Searching...") : t("Report")}
                                 </Button>
@@ -2151,6 +2277,10 @@ const ParcelStockSearchReport = () => {
                                             )}
 
                                             <div className="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                                <Button color="soft-primary" className="btn-sm rounded-2 px-3 py-1" onClick={openEmailModal}>
+                                                    <i className="ri-mail-send-line align-middle me-1"></i>
+                                                    {t("Email Stock List")}
+                                                </Button>
                                                 <Button color="primary" className="btn-sm rounded-2 px-3 py-1" onClick={() => setHasSearched(false)}>
                                                     {t("New Search")}
                                                 </Button>
@@ -2750,6 +2880,89 @@ const ParcelStockSearchReport = () => {
             </Modal>
 
 
+
+            <Modal isOpen={emailModal} toggle={() => !sendingEmail && setEmailModal(!emailModal)} centered size="lg">
+                <ModalHeader toggle={() => !sendingEmail && setEmailModal(!emailModal)}>
+                    {t("Email Stock List")}
+                </ModalHeader>
+                <ModalBody>
+                    <Row className="g-3">
+                        <Col md={12}>
+                            <Label className="form-label">{t("From")}</Label>
+                            <Input type="text" value={emailFrom} readOnly disabled />
+                        </Col>
+                        <Col md={12}>
+                            <Label className="form-label">{t("TO")}</Label>
+                            <Input
+                                type="text"
+                                placeholder={t("TO")}
+                                value={emailTo}
+                                onChange={(e) => setEmailTo(e.target.value)}
+                                disabled={sendingEmail}
+                            />
+                        </Col>
+                        <Col md={6}>
+                            <Label className="form-label">{t("CC")}</Label>
+                            <Input
+                                type="text"
+                                placeholder={t("CC")}
+                                value={emailCC}
+                                onChange={(e) => setEmailCC(e.target.value)}
+                                disabled={sendingEmail}
+                            />
+                        </Col>
+                        <Col md={6}>
+                            <Label className="form-label">{t("BCC")}</Label>
+                            <Input
+                                type="text"
+                                placeholder={t("BCC")}
+                                value={emailBcc}
+                                onChange={(e) => setEmailBcc(e.target.value)}
+                                disabled={sendingEmail}
+                            />
+                        </Col>
+                        <Col md={12}>
+                            <Label className="form-label">{t("Subject")}</Label>
+                            <Input
+                                type="text"
+                                placeholder={t("Subject")}
+                                value={emailSubject}
+                                onChange={(e) => setEmailSubject(e.target.value)}
+                                disabled={sendingEmail}
+                            />
+                        </Col>
+                        <Col md={12}>
+                            <Label className="form-label">{t("Body")}</Label>
+                            <Input
+                                type="textarea"
+                                rows="8"
+                                placeholder={t("Body")}
+                                value={emailBody}
+                                onChange={(e) => setEmailBody(e.target.value)}
+                                disabled={sendingEmail}
+                            />
+                        </Col>
+                        {searchResults.length > 0 && (
+                            <Col md={12}>
+                                <small className="text-muted">
+                                    <i className="ri-attachment-2 me-1"></i>
+                                    {selectedRowsCount > 0
+                                        ? t(`Attachment: ParcelStockReport.xlsx (${selectedRowsCount} selected lot(s))`)
+                                        : t(`Attachment: ParcelStockReport.xlsx (${searchResults.length} lot(s))`)}
+                                </small>
+                            </Col>
+                        )}
+                    </Row>
+                </ModalBody>
+                <div className="modal-footer">
+                    <Button color="secondary" onClick={() => setEmailModal(false)} disabled={sendingEmail}>
+                        {t("Close")}
+                    </Button>
+                    <Button color="primary" onClick={handleSendEmail} disabled={sendingEmail}>
+                        {sendingEmail ? t("Sending...") : t("Send")}
+                    </Button>
+                </div>
+            </Modal>
 
             <ToastContainer autoClose={2000} />
         </React.Fragment>
