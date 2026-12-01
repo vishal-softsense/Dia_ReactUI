@@ -157,7 +157,10 @@ const ParcelItemMasterAdd = () => {
         e.preventDefault();
         let currentErrors = {};
         if (!form.lotNo.trim()) currentErrors.lotNo = true;
-        
+        if (!String(form.category || "").trim()) currentErrors.category = true;
+        if (!String(form.instruction || "").trim()) currentErrors.instruction = true;
+        if (!String(form.productType || "").trim()) currentErrors.productType = true;
+
         setErrors(currentErrors);
 
         if (Object.keys(currentErrors).length > 0) {
@@ -210,6 +213,38 @@ const ParcelItemMasterAdd = () => {
         value: item.id || item.ID,
         label: item.textName || item.name || item.id || item.ID
     }));
+
+    const toSelectOptions = (list) => (list || []).map(item => ({
+        value: item.id ?? item.ID ?? "",
+        label: item.textName || item.name || item.Name || item.id || item.ID || ""
+    }));
+    const requiredClassificationFields = [
+        {
+            key: "category",
+            label: t("Stock Type"),
+            placeholder: t("Select Category"),
+            errorMsg: t("Please select Stock Type"),
+            options: toSelectOptions(dropdowns.category)
+        },
+        {
+            key: "instruction",
+            label: t("Stock SubType"),
+            placeholder: t("Select Stock SubType"),
+            errorMsg: t("Please select Stock SubType"),
+            options: [
+                { value: "Polished", label: t("Polished") },
+                { value: "Makeble", label: t("Makeble") },
+                { value: "Rough", label: t("Rough") }
+            ]
+        },
+        {
+            key: "productType",
+            label: t("Grown / Process Type"),
+            placeholder: t("Select Product Type"),
+            errorMsg: t("Please select Grown/Process Type"),
+            options: toSelectOptions(dropdowns.productType)
+        }
+    ];
 
     document.title = `${t("Add Parcel Item Master")} | ${t("Admin")}`;
 
@@ -368,56 +403,35 @@ const ParcelItemMasterAdd = () => {
                                 <hr className="my-4" />
 
                                 <Row>
-                                    <Col md={4}>
-                                        <FormGroup>
-                                            <Label>{t("Stock Type")}</Label>
-                                            <select
-                                                className="form-select"
-                                                value={form.category}
-                                                onChange={(e) => handleTextChange("category", e.target.value)}
-                                            >
-                                                <option value="">{t("Select Category")}</option>
-
-                                                {dropdowns.category.map((item, index) => (
-                                                    <option key={index} value={item.id}>
-                                                        {item.textName || item.name || item.id}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </FormGroup>
-                                    </Col>
-                                    <Col md={4}>
-                                        <FormGroup>
-                                            <Label>{t("Stock SubType")}</Label>
-                                            <select
-                                                className="form-select"
-                                                value={form.instruction}
-                                                onChange={(e) => handleTextChange("instruction", e.target.value)}
-                                            >
-                                                <option value="Polished">{t("Polished")}</option>
-                                                <option value="Makeble">{t("Makeble")}</option>
-                                                <option value="Rough">{t("Rough")}</option>
-                                            </select>
-                                        </FormGroup>
-                                    </Col>
-                                    <Col md={4}>
-                                        <FormGroup>
-                                            <Label>{t("Grown / Process Type")}</Label>
-                                            <select
-                                                className="form-select"
-                                                value={form.productType}
-                                                onChange={(e) => handleTextChange("productType", e.target.value)}
-                                            >
-                                                <option value="">{t("Select Product Type")}</option>
-
-                                                {dropdowns.productType.map((item, index) => (
-                                                    <option key={index} value={item.id}>
-                                                        {item.textName || item.name || item.id}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </FormGroup>
-                                    </Col>
+                                    {requiredClassificationFields.map((cfg) => (
+                                        <Col md={4} key={cfg.key}>
+                                            <FormGroup>
+                                                <Label>{cfg.label} <span className="text-danger">*</span></Label>
+                                                <select
+                                                    className={`form-select ${errors[cfg.key] ? 'is-invalid' : ''}`}
+                                                    value={form[cfg.key]}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        handleTextChange(cfg.key, val);
+                                                        setErrors(prev => ({ ...prev, [cfg.key]: !String(val || "").trim() }));
+                                                    }}
+                                                    onBlur={() => {
+                                                        if (!String(form[cfg.key] || "").trim()) {
+                                                            setErrors(prev => ({ ...prev, [cfg.key]: true }));
+                                                        }
+                                                    }}
+                                                >
+                                                    <option value="">{cfg.placeholder}</option>
+                                                    {cfg.options.map((opt, index) => (
+                                                        <option key={index} value={opt.value}>
+                                                            {opt.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                {errors[cfg.key] && <div className="invalid-feedback d-block">{cfg.errorMsg}</div>}
+                                            </FormGroup>
+                                        </Col>
+                                    ))}
                                 </Row>
 
                                 <hr className="my-4" />

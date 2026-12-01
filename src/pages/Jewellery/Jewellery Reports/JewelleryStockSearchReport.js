@@ -24,7 +24,7 @@ import { exportToExcel, loadExcelJS } from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat, truncateCaratNumber } from "../../../helpers/caratFormatDefaults";
 import useViewportTableHeight from "../../../helpers/useViewportTableHeight";
-import { getAddMountingStockData, getAllLotNoList, getJewelleryStockIds, getJewelleryStockSearchDropdowns, getJewelleryStockSearchReport, getJewPurity, getSettingData } from "../../../helpers/fakebackend_helper";
+import { getAddMountingStockData, getAllLotNoList, getJewelleryStockEmailSettings, getJewelleryStockIds, getJewelleryStockSearchDropdowns, getJewelleryStockSearchReport, getJewPurity, getSettingData, sendJewelleryStockEmail } from "../../../helpers/fakebackend_helper";
 import {
   checkGoogleDriveFileExists,
   collectDriveImageCandidates,
@@ -1046,6 +1046,16 @@ const JewelleryStockSearchReport = () => {
   const [stockSearchValue, setStockSearchValue] = useState("");
   const [printType, setPrintType] = useState("JewelleryStockList Print");
 
+  const [emailModal, setEmailModal] = useState(false);
+  const [emailFrom, setEmailFrom] = useState("");
+  const [emailTo, setEmailTo] = useState("");
+  const [emailCC, setEmailCC] = useState("");
+  const [emailBcc, setEmailBcc] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [emailFormat, setEmailFormat] = useState("JewelleryStockList Print");
+  const [sendingEmail, setSendingEmail] = useState(false);
+
   const [filters, setFilters] = useState({
     date: toDate,
     show: "Unsold",
@@ -1622,7 +1632,31 @@ ${hideCss} { display: none; }
     return resolveJewMediaUrl(raw) || raw;
   };
 
-  const exportBarcodeExcel = async (combinedList) => {
+  const prefetchExcelMedia = async (combinedList, { includeVideo = false } = {}) => {
+    const imageMap = new Map();
+    const videoMap = new Map();
+    const uniqueJews = [];
+    const seen = new Set();
+    for (const item of combinedList || []) {
+      const j = item?.Jewellery;
+      if (!j || seen.has(j)) continue;
+      seen.add(j);
+      uniqueJews.push(j);
+    }
+    await Promise.all(
+      uniqueJews.map(async (j) => {
+        const [img, vid] = await Promise.all([
+          getExcelImageBase64(j).catch(() => null),
+          includeVideo ? getExcelVideoUrl(j).catch(() => "") : Promise.resolve("")
+        ]);
+        if (img) imageMap.set(j, img);
+        if (vid) videoMap.set(j, vid);
+      })
+    );
+    return { imageMap, videoMap };
+  };
+
+  const exportBarcodeExcel = async (combinedList, { returnBuffer = false } = {}) => {
     const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet("Report");
@@ -1688,6 +1722,9 @@ ${hideCss} { display: none; }
     });
 
     const buffer = await workbook.xlsx.writeBuffer();
+    if (returnBuffer) {
+      return { buffer, fileName: "BarcodePrint.xlsx" };
+    }
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -1696,8 +1733,11 @@ ${hideCss} { display: none; }
     URL.revokeObjectURL(link.href);
   };
 
-  const exportRequiredColumnExcel = async (combinedList) => {
-    const ExcelJS = await loadExcelJS();
+  const exportRequiredColumnExcel = async (combinedList, { returnBuffer = false } = {}) => {
+    const [ExcelJS, { imageMap }] = await Promise.all([
+      loadExcelJS(),
+      prefetchExcelMedia(combinedList, { includeVideo: false })
+    ]);
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet("JewelleryRequiredReport");
 
@@ -1880,7 +1920,7 @@ ${hideCss} { display: none; }
           }
 
           if (i === 0) {
-            const imgBase64 = await getExcelImageBase64(j);
+            const imgBase64 = imageMap.get(j) || null;
             if (imgBase64) {
               try {
                 const imageId = workbook.addImage({
@@ -1997,6 +2037,9 @@ ${hideCss} { display: none; }
     ws.getColumn(2).width = 10;
 
     const buffer = await workbook.xlsx.writeBuffer();
+    if (returnBuffer) {
+      return { buffer, fileName: "JewelleryRequiredReport.xlsx" };
+    }
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -2005,8 +2048,11 @@ ${hideCss} { display: none; }
     URL.revokeObjectURL(link.href);
   };
 
-  const exportStockListExcel = async (combinedList) => {
-    const ExcelJS = await loadExcelJS();
+  const exportStockListExcel = async (combinedList, { returnBuffer = false } = {}) => {
+    const [ExcelJS, { imageMap, videoMap }] = await Promise.all([
+      loadExcelJS(),
+      prefetchExcelMedia(combinedList, { includeVideo: true })
+    ]);
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet("JewelleryStockReport");
 
@@ -2247,7 +2293,7 @@ ${hideCss} { display: none; }
             for (let c = 38; c <= 44; c++) excelRow.getCell(c).numFmt = "#,##0.00";
 
             // MVC Excel: Video cell = "Video" hyperlink (Drive preview or absolute path)
-            const videoUrl = await getExcelVideoUrl(j);
+            const videoUrl = videoMap.get(j) || "";
             if (videoUrl) {
               const videoCell = excelRow.getCell(2);
               videoCell.value = { text: "Video", hyperlink: videoUrl };
@@ -2266,7 +2312,7 @@ ${hideCss} { display: none; }
           }
 
           if (i === 0) {
-            const imgBase64 = await getExcelImageBase64(j);
+            const imgBase64 = imageMap.get(j) || null;
             if (imgBase64) {
               try {
                 const imageId = workbook.addImage({
@@ -2431,12 +2477,25 @@ ${hideCss} { display: none; }
     ws.getColumn(2).width = 10;
 
     const buffer = await workbook.xlsx.writeBuffer();
+    if (returnBuffer) {
+      return { buffer, fileName: "JewelleryStockReport.xlsx" };
+    }
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `JewelleryStockReport.xlsx`;
     link.click();
     URL.revokeObjectURL(link.href);
+  };
+
+  const arrayBufferToBase64 = (buffer) => {
+    const bytes = new Uint8Array(buffer);
+    const chunkSize = 0x8000;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return window.btoa(binary);
   };
 
   const handleExcelExport = async () => {
@@ -2460,6 +2519,123 @@ ${hideCss} { display: none; }
     } else {
       await exportStockListExcel(combinedList);
     }
+  };
+
+  const openEmailModal = async () => {
+    setEmailFormat(printType || "JewelleryStockList Print");
+    try {
+      const response = await getJewelleryStockEmailSettings();
+      if (response?.success || response?.Success) {
+        const data = response.data || response.Data || {};
+        setEmailFrom(data.fromEmail || data.FromEmail || "");
+        setEmailSubject(data.subject || data.Subject || "Jewellery Stock List as per Inquiry");
+        setEmailBody(data.body || data.Body || "");
+      }
+    } catch (err) {
+      toast.error("Error loading email settings.");
+    }
+    setEmailModal(true);
+  };
+
+  const handleSendEmail = async () => {
+    const emailRegex = /^\S+@\S+\.\S+$/;
+    const toEmails = String(emailTo || "").split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+    if (toEmails.length === 0) {
+      toast.error("Please enter a recipient email address.");
+      return;
+    }
+    for (const addr of toEmails) {
+      if (!emailRegex.test(addr)) {
+        toast.error(`Invalid TO email address: "${addr}"`);
+        return;
+      }
+    }
+
+    if (emailCC) {
+      const ccEmails = emailCC.split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+      for (const cc of ccEmails) {
+        if (!emailRegex.test(cc)) {
+          toast.error(`Invalid CC email address: "${cc}"`);
+          return;
+        }
+      }
+    }
+
+    if (emailBcc) {
+      const bccEmails = emailBcc.split(/[,;]/).map((e) => e.trim()).filter(Boolean);
+      for (const bcc of bccEmails) {
+        if (!emailRegex.test(bcc)) {
+          toast.error(`Invalid BCC email address: "${bcc}"`);
+          return;
+        }
+      }
+    }
+
+    setSendingEmail(true);
+    try {
+      let dataToEmail = reportData;
+      if (!dataToEmail || dataToEmail.length === 0) {
+        const res = await getJewelleryStockSearchReport(buildPayload());
+        const { success, data } = unwrapApiResponse(res);
+        if (success && Array.isArray(data)) {
+          dataToEmail = data;
+        }
+      }
+
+      if (!dataToEmail || dataToEmail.length === 0) {
+        toast.warning("No jewellery stock data found for the current filters to email.");
+        setSendingEmail(false);
+        return;
+      }
+
+      const combinedList = dataToEmail.map((item) => ({
+        Jewellery: getJewelleryRow(item),
+        DiamondDetails: item?.diamondDetails ?? item?.DiamondDetails ?? [],
+        StoneDetails: item?.stoneDetails ?? item?.StoneDetails ?? []
+      }));
+
+      let result;
+      if (emailFormat === "BarcodePrint") {
+        result = await exportBarcodeExcel(combinedList, { returnBuffer: true });
+      } else if (emailFormat === "JewelleryRequiredColumnPrint") {
+        result = await exportRequiredColumnExcel(combinedList, { returnBuffer: true });
+      } else {
+        result = await exportStockListExcel(combinedList, { returnBuffer: true });
+      }
+
+      if (!result?.buffer) {
+        toast.error("Failed to generate Excel attachment.");
+        setSendingEmail(false);
+        return;
+      }
+
+      const excelBase64 = arrayBufferToBase64(result.buffer);
+      const emailPayload = {
+        to: emailTo,
+        cc: emailCC,
+        bcc: emailBcc,
+        subject: emailSubject,
+        body: emailBody,
+        attachmentBase64: excelBase64,
+        attachmentFileName: result.fileName || "JewelleryStockReport.xlsx"
+      };
+
+      const res = await sendJewelleryStockEmail(emailPayload);
+      if (res?.success || res?.Success) {
+        toast.success("Email sent successfully!");
+        setEmailModal(false);
+        setEmailTo("");
+        setEmailCC("");
+        setEmailBcc("");
+      } else {
+        toast.error(res?.message || res?.Message || "Failed to send email.");
+      }
+    } catch (err) {
+      const apiErrorMessage = err.response?.data?.Message || err.response?.data?.message || err.message || "Error sending email.";
+      toast.error(apiErrorMessage);
+      console.error(err);
+    }
+    setSendingEmail(false);
   };
 
   const selectStyles = useMemo(() => ({
@@ -2528,6 +2704,10 @@ ${hideCss} { display: none; }
             <div className="d-flex flex-wrap gap-2 align-items-center">
               {!showReport ? (
                 <>
+                  <Button color="soft-primary" className="btn-sm rounded-2 px-3 py-1" onClick={openEmailModal}>
+                    <i className="ri-mail-send-line align-middle me-1" />
+                    {t("Email Stock List")}
+                  </Button>
                   <Button color="primary" className="btn-sm rounded-2 px-3 py-1" onClick={handleSearch} disabled={loading || loadingDropdowns}>
                     {loading ? t("Loading...") : t("Report")}
                   </Button>
@@ -2542,6 +2722,10 @@ ${hideCss} { display: none; }
                 </>
               ) : (
                 <>
+                  <Button color="soft-primary" className="btn-sm rounded-2 px-3 py-1" onClick={openEmailModal}>
+                    <i className="ri-mail-send-line align-middle me-1" />
+                    {t("Email Stock List")}
+                  </Button>
                   <Button color="primary" className="btn-sm rounded-2 px-3 py-1" onClick={() => setShowReport(false)}>
                     {t("New Search")}
                   </Button>
@@ -2849,6 +3033,100 @@ ${hideCss} { display: none; }
           )}
         </Container>
       </div>
+
+      <Modal isOpen={emailModal} toggle={() => !sendingEmail && setEmailModal(!emailModal)} centered size="lg">
+        <ModalHeader toggle={() => !sendingEmail && setEmailModal(!emailModal)}>
+          {t("Email Stock List")}
+        </ModalHeader>
+        <ModalBody>
+          <Row className="g-3">
+            <Col md={12}>
+              <Label className="form-label">{t("From")}</Label>
+              <Input type="text" value={emailFrom} readOnly disabled />
+            </Col>
+            <Col md={12}>
+              <Label className="form-label">{t("TO")}</Label>
+              <Input
+                type="text"
+                placeholder={t("TO")}
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+                disabled={sendingEmail}
+              />
+            </Col>
+            <Col md={6}>
+              <Label className="form-label">{t("CC")}</Label>
+              <Input
+                type="text"
+                placeholder={t("CC")}
+                value={emailCC}
+                onChange={(e) => setEmailCC(e.target.value)}
+                disabled={sendingEmail}
+              />
+            </Col>
+            <Col md={6}>
+              <Label className="form-label">{t("BCC")}</Label>
+              <Input
+                type="text"
+                placeholder={t("BCC")}
+                value={emailBcc}
+                onChange={(e) => setEmailBcc(e.target.value)}
+                disabled={sendingEmail}
+              />
+            </Col>
+            <Col md={6}>
+              <Label className="form-label">{t("Subject")}</Label>
+              <Input
+                type="text"
+                placeholder={t("Subject")}
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                disabled={sendingEmail}
+              />
+            </Col>
+            <Col md={6}>
+              <Label className="form-label">{t("Excel Format")}</Label>
+              <Input
+                type="select"
+                value={emailFormat}
+                onChange={(e) => setEmailFormat(e.target.value)}
+                disabled={sendingEmail}
+              >
+                <option value="JewelleryStockList Print">Jewellery Stock List Print</option>
+                <option value="BarcodePrint">Barcode Print</option>
+                <option value="JewelleryRequiredColumnPrint">Jewellery Required Column Print</option>
+              </Input>
+            </Col>
+            <Col md={12}>
+              <Label className="form-label">{t("Body")}</Label>
+              <Input
+                type="textarea"
+                rows="8"
+                placeholder={t("Body")}
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                disabled={sendingEmail}
+              />
+            </Col>
+            {reportData.length > 0 && (
+              <Col md={12}>
+                <small className="text-muted">
+                  <i className="ri-attachment-2 me-1" />
+                  {t(`Attachment: ${emailFormat === "BarcodePrint" ? "BarcodePrint.xlsx" : emailFormat === "JewelleryRequiredColumnPrint" ? "JewelleryRequiredReport.xlsx" : "JewelleryStockReport.xlsx"} (${reportData.length} item(s))`)}
+                </small>
+              </Col>
+            )}
+          </Row>
+        </ModalBody>
+        <ModalFooter>
+          <Button color="secondary" onClick={() => setEmailModal(false)} disabled={sendingEmail}>
+            {t("Close")}
+          </Button>
+          <Button color="primary" onClick={handleSendEmail} disabled={sendingEmail}>
+            {sendingEmail ? t("Sending...") : t("Send")}
+          </Button>
+        </ModalFooter>
+      </Modal>
 
       <style>{`
         .jew-report-shell {

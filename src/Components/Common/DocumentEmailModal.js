@@ -19,7 +19,7 @@ import {
 } from "../../helpers/fakebackend_helper";
 
 /**
- * Reusable Email Modal for Mix Memo Out & Mix Sale.
+ * Reusable Email Modal for Mix Memo Out, Mix Sale, Solitaire Memo Out & Solitaire Sale.
  * Auto-loads sender (Company Email Settings), Party email (Account Group Master),
  * default Subject & Body, and generates/attaches the document PDF on send.
  */

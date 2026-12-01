@@ -187,13 +187,19 @@ const SolitaireSaleList = () => {
   const statusBadge = (status, per) => {
     const s = String(status || "").trim().toUpperCase();
     if (s === "PAID") return <span className="badge bg-success-subtle text-success">{t("Fully Paid")}</span>;
+    if (s === "PAID_PARTIALRETURN") return <span className="badge bg-success-subtle text-success">{t("Paid & Partial Return")}</span>;
+    if (s === "RETURNED") return <span className="badge bg-secondary-subtle text-secondary">{t("Fully Returned")}</span>;
+    if (s === "RETURNED_PAID") return <span className="badge bg-primary-subtle text-primary">{t("Returned (Refund Due)")}</span>;
+    if (s === "PARTIALRETURN") return <span className="badge bg-warning-subtle text-warning">{t("Partial Return")}</span>;
     if (s === "UNPAID") return <span className="badge bg-danger-subtle text-danger">{t("UNPAID")}</span>;
     const pct = Math.floor(Number(per) || 0);
+    const label =
+      s === "PARTIALPAID_PARTIALRETURN"
+        ? `${t("Partial Paid")} (${pct}%) & ${t("Partial Return")}`
+        : `${t("Partially Paid")} (${pct}%)`;
     return (
       <div>
-        <span className="badge bg-warning-subtle text-warning">
-          {t("Partially Paid")} ({pct}%)
-        </span>
+        <span className="badge bg-warning-subtle text-warning">{label}</span>
         <div className="progress progress-sm mt-1" style={{ height: 4 }}>
           <div className="progress-bar bg-info" style={{ width: `${pct}%` }} />
         </div>
@@ -206,11 +212,15 @@ const SolitaireSaleList = () => {
     const code = getVal(row, "code");
     const s = String(getVal(row, "Status") || "").trim().toUpperCase();
     const cls =
-      s === "PAID"
+      s === "PAID" || s === "PAID_PARTIALRETURN"
         ? "bg-success-subtle text-success"
-        : s === "UNPAID"
-          ? "bg-danger-subtle text-danger"
-          : "bg-warning-subtle text-warning";
+        : s === "RETURNED"
+          ? "bg-secondary-subtle text-secondary"
+          : s === "RETURNED_PAID"
+            ? "bg-primary-subtle text-primary"
+            : s === "UNPAID"
+              ? "bg-danger-subtle text-danger"
+              : "bg-warning-subtle text-warning";
     return (
       <Link
         to={`/sale/edit-sale?Id=${code}&Mode=view`}
