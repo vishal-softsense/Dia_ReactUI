@@ -11,10 +11,13 @@ import {
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
 import { getVal, normalizeFormatName } from "../../../../printFormats/shared/printUtils";
+import PrintDocumentStyles from "../../../../printFormats/shared/PrintDocumentStyles";
 import { isLandscapePrintFormat, resolvePrintComponent } from "../../../../printFormats/registry";
 import MixMemoDualFormat from "../../../../printFormats/mixMemo/MixMemoDualFormat";
 import MixMemoUsaFormat from "../../../../printFormats/mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "../../../../printFormats/mixMemo/MixMemoStellaFormat";
+import MixMemoIndiaDualFormat from "../../../../printFormats/mixMemo/MixMemoIndiaDualFormat";
+import MixMemoIndiaSingleFormat from "../../../../printFormats/mixMemo/MixMemoIndiaSingleFormat";
 
 // MVC mix-memo/MixMemoOutPrintInv → MixMemoOutPrint_USA / Single / Dual
 const MixMemoOutPrintView = () => {
@@ -105,6 +108,15 @@ const MixMemoOutPrintView = () => {
       normalizeFormatName(memoFormat) === "MixMemoDual");
   const isUsaFormat = FormatComponent === MixMemoUsaFormat;
   const isStellaFormat = FormatComponent === MixMemoStellaFormat;
+  const isIndiaDual =
+    !isCurrentStatus &&
+    (FormatComponent === MixMemoIndiaDualFormat ||
+      normalizeFormatName(memoFormat) === "Mix Memo India_SideBySideDual Format");
+  const isIndiaSingle =
+    !isCurrentStatus &&
+    (FormatComponent === MixMemoIndiaSingleFormat ||
+      normalizeFormatName(memoFormat) === "Mix Memo India_Single Format");
+  const isIndiaFormat = isIndiaDual || isIndiaSingle;
   const isFullMemoFormat = isUsaFormat || isStellaFormat;
 
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
@@ -174,12 +186,12 @@ const MixMemoOutPrintView = () => {
 
           <div
             id="mix-memo-out-print-area"
-            className="mix-memo-out-print-sheet"
+            className={`mix-memo-out-print-sheet${isIndiaSingle ? " india-single-print-host" : ""}`}
             style={{
-              background: "#fff",
-              padding: 16,
-              border: "1px solid #dee2e6",
-              borderRadius: 8,
+              background: isIndiaFormat ? "transparent" : "#fff",
+              padding: isIndiaFormat ? 0 : 16,
+              border: isIndiaFormat ? "none" : "1px solid #dee2e6",
+              borderRadius: isIndiaFormat ? 0 : 8,
               width: "100%",
               maxWidth: isLandscape ? 1100 : 960,
               margin: "0 auto"
@@ -200,7 +212,39 @@ const MixMemoOutPrintView = () => {
           </div>
         </Container>
 
-        <style>{`
+        {isIndiaFormat ? (
+          <PrintDocumentStyles
+            printAreaId="mix-memo-out-print-area"
+            landscape={isLandscape}
+            pageSize="A4"
+            extraPrintCss={
+              isIndiaSingle
+                ? `
+              #mix-memo-out-print-area.india-single-print-host {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                overflow: visible !important;
+              }
+              #mix-memo-out-print-area .india-single-print-container,
+              #mix-memo-out-print-area .india-single-page,
+              #mix-memo-out-print-area .header-box {
+                overflow: visible !important;
+              }
+              #mix-memo-out-print-area .top-shree {
+                background: #fff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                z-index: 10 !important;
+              }
+            `
+                : ""
+            }
+          />
+        ) : (
+          <style>{`
           .page-break { page-break-after: always; break-after: page; }
           /* Screen: gap between page 1 and page 2 preview */
           .mix-memo-print-page-next {
@@ -475,6 +519,7 @@ const MixMemoOutPrintView = () => {
             }
           }
         `}</style>
+        )}
         <ToastContainer autoClose={2000} />
       </div>
     </React.Fragment>

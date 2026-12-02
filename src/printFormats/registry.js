@@ -21,13 +21,16 @@ import MixSalePrintUsaFormat from "./mixSale/MixSalePrintUsaFormat";
 import MixMemoUsaFormat from "./mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "./mixMemo/MixMemoStellaFormat";
 import MixMemoDualFormat from "./mixMemo/MixMemoDualFormat";
+import MixMemoIndiaDualFormat from "./mixMemo/MixMemoIndiaDualFormat";
+import MixMemoIndiaSingleFormat from "./mixMemo/MixMemoIndiaSingleFormat";
 import { PRINT_SETTING_NAMES, normalizeFormatName } from "./shared/printUtils";
 
 export { PRINT_SETTING_NAMES };
 
 const LANDSCAPE_FORMATS = new Set([
   "Solitaire Memo India_SideBySideDual Format",
-  "Parcel Memo India_SideBySideDual Format"
+  "Parcel Memo India_SideBySideDual Format",
+  "Mix Memo India_SideBySideDual Format"
 ]);
 
 const SOLITAIRE_MEMO_FORMATS = {
@@ -74,7 +77,9 @@ const MIX_SALE_FORMATS = {
 const MIX_MEMO_FORMATS = {
   MixMemoUSA_Stella: MixMemoStellaFormat,
   MixMemoUSA: MixMemoUsaFormat,
-  MixMemoDual: MixMemoDualFormat
+  MixMemoDual: MixMemoDualFormat,
+  "Mix Memo India_SideBySideDual Format": MixMemoIndiaDualFormat,
+  "Mix Memo India_Single Format": MixMemoIndiaSingleFormat
 };
 
 const MODULE_FORMATS = {

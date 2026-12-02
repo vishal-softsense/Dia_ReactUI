@@ -40,6 +40,9 @@ const PrintFormatPreview = () => {
     formatName === "Solitaire Memo USA_SiglePage Format" ||
     formatName === "Solitaire Memo";
   const printPageSize = isLetterMemoFormat ? "Letter" : "A4";
+  const isIndiaSingle =
+    formatName === "Solitaire Memo India_Single Format" ||
+    formatName === "Mix Memo India_Single Format";
   const isUsaSingle = formatName === "Solitaire Memo USA_SiglePage Format";
   const isClassic = formatName === "Solitaire Memo";
   const isClassicSinglePage = isClassic && sample.items.length >= 11;
@@ -70,13 +73,15 @@ const PrintFormatPreview = () => {
           <div
             id="print-format-preview-area"
             className={
-              isUsaSingle
-                ? "usa-single-print-host"
-                : isClassicSinglePage
-                  ? "single-page-print-host"
-                  : isClassicDual
-                    ? "classic-print-host"
-                    : undefined
+              isIndiaSingle
+                ? "india-single-print-host"
+                : isUsaSingle
+                  ? "usa-single-print-host"
+                  : isClassicSinglePage
+                    ? "single-page-print-host"
+                    : isClassicDual
+                      ? "classic-print-host"
+                      : undefined
             }
           >
             {FormatComponent ? (
@@ -99,7 +104,29 @@ const PrintFormatPreview = () => {
           landscape={isLandscape}
           pageSize={printPageSize}
           extraPrintCss={
-            isUsaSingle
+            isIndiaSingle
+              ? `
+            #print-format-preview-area.india-single-print-host {
+              width: 100% !important;
+              max-width: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #fff !important;
+              overflow: visible !important;
+            }
+            #print-format-preview-area .india-single-print-container,
+            #print-format-preview-area .india-single-page,
+            #print-format-preview-area .header-box {
+              overflow: visible !important;
+            }
+            #print-format-preview-area .top-shree {
+              background: #fff !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              z-index: 10 !important;
+            }
+          `
+              : isUsaSingle
               ? `
             #print-format-preview-area .invoice-top-table th,
             #print-format-preview-area .invoice-item-table th {
