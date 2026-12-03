@@ -284,7 +284,7 @@ const PrintDocumentStyles = ({
       }
       ${extraPrintCss}
     }
-    @media (max-width: 767px) {
+    @media screen and (max-width: 767px) {
       #${printAreaId} {
         overflow-x: auto !important;
         display: block !important;

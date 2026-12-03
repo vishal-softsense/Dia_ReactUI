@@ -171,7 +171,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                             margin: 0
                           }}
                         >
-                          <legend style={{ fontWeight: "bold", fontSize: 12, padding: "0 8px", width: "auto", marginBottom: 0 }}>
+                          <legend style={{ float: "none", lineHeight: 1.2, fontWeight: "bold", fontSize: 12, padding: "0 8px", width: "auto", marginLeft: 10, marginBottom: 0, background: "#fff", border: "none" }}>
                             {legend}
                           </legend>
                           <div style={{ fontSize: 12, lineHeight: 1.4 }}>{getVal(data, "PartyName", "partyName")}</div>

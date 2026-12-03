@@ -298,7 +298,17 @@ const MixConsignmentPrintView = () => {
               line-height: 1.25 !important;
               padding-top: 2px !important;
               padding-bottom: 2px !important;
+            }
+            #mix-cons-print-area .mix-pur-item-row td:not(.mix-pur-stock-cell) {
               font-size: 12px !important;
+            }
+            #mix-cons-print-area .mix-pur-item-row td.mix-pur-desc-cell,
+            #mix-cons-print-area .mix-pur-item-row td.mix-pur-stock-cell {
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+              word-break: normal !important;
+              overflow: visible !important;
+              text-overflow: clip !important;
             }
             #mix-cons-print-area .mix-pur-empty-row td {
               height: 18px !important;
