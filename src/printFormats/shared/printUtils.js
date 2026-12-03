@@ -446,3 +446,90 @@ export const getPrintAmountHeader = (data, company = {}) => {
   }
   return `Amount ${masterSymbol}`;
 };
+
+/**
+ * Shared Mix Memo transaction-currency and totals resolution (reuses MixPurchasePrint header logic):
+ * - Item Rate / Amount, Sub Total, Charges, Discount, and TOTAL are kept in the transaction currency.
+ * - Numeric cells display values only; currency is indicated by amountHeader / summaryCurrencyLabel.
+ */
+export const resolveTransactionPrintTotals = (data, items = [], company = {}) => {
+  const rawCurrency = String(getVal(data, "Currency", "currency") || "").trim();
+  const stockSymbol = String(
+    getVal(data, "StockSymbol", "stockSymbol") || company?.stockSymbol || "USD"
+  ).trim();
+  const masterSymbol = String(
+    getVal(data, "MasterSymbol", "masterSymbol") || company?.masterSymbol || "INR"
+  ).trim();
+  const effectiveCurrency = rawCurrency || stockSymbol;
+  const normalizedCurrency = effectiveCurrency.toUpperCase();
+
+  const isUsd =
+    normalizedCurrency === "USD" ||
+    normalizedCurrency === "$" ||
+    (stockSymbol &&
+      normalizedCurrency === stockSymbol.toUpperCase() &&
+      (stockSymbol.toUpperCase() === "USD" || stockSymbol === "$"));
+
+  const amountHeader = getPrintAmountHeader(
+    {
+      ...data,
+      Currency: effectiveCurrency,
+      StockSymbol: stockSymbol,
+      MasterSymbol: isUsd ? masterSymbol : effectiveCurrency
+    },
+    company
+  );
+
+  const getItemAmount = (item) => {
+    const txAmount = getVal(item, "Amount", "amount");
+    if (txAmount !== "" && txAmount !== null && txAmount !== undefined) {
+      return Number(txAmount) || 0;
+    }
+    const fallback = isUsd
+      ? getVal(item, "StockCurrencyAmount", "stockCurrencyAmount", "MasterCurrencyAmount", "masterCurrencyAmount")
+      : getVal(item, "MasterCurrencyAmount", "masterCurrencyAmount", "StockCurrencyAmount", "stockCurrencyAmount");
+    return Number(fallback) || 0;
+  };
+
+  const rawSubTotal = getVal(data, "SubTotal", "subTotal", "TotAmount", "totAmount");
+  const computedItemsTotal = (items || []).reduce((sum, item) => sum + getItemAmount(item), 0);
+  const subTotal =
+    rawSubTotal !== "" && rawSubTotal !== null && rawSubTotal !== undefined
+      ? Number(rawSubTotal) || 0
+      : computedItemsTotal;
+
+  const rawCharges = getVal(data, "Charges", "charges");
+  const rawDiscount = getVal(data, "Discount", "discount");
+  const plusMinusRaw = Number(getVal(data, "PlusMinusAmount", "plusMinusAmount") || 0) || 0;
+  const freightRaw = Number(getVal(data, "FreightCharges", "freightCharges") || 0) || 0;
+  const labRaw = Number(getVal(data, "LabCharges", "labCharges") || 0) || 0;
+
+  const chargesVal =
+    rawCharges !== "" && rawCharges !== null && rawCharges !== undefined
+      ? Number(rawCharges) || 0
+      : freightRaw + labRaw + (plusMinusRaw > 0 ? plusMinusRaw : 0);
+
+  const discountVal =
+    rawDiscount !== "" && rawDiscount !== null && rawDiscount !== undefined
+      ? Number(rawDiscount) || 0
+      : plusMinusRaw < 0
+        ? Math.abs(plusMinusRaw)
+        : 0;
+
+  const roundOffVal = chargesVal - discountVal;
+  const grandTotal = subTotal + roundOffVal;
+  const summaryCurrencyLabel = isUsd ? "US $ :" : `${effectiveCurrency} :`;
+
+  return {
+    effectiveCurrency,
+    isUsd,
+    amountHeader,
+    summaryCurrencyLabel,
+    getItemAmount,
+    subTotal,
+    chargesVal,
+    discountVal,
+    roundOffVal,
+    grandTotal
+  };
+};

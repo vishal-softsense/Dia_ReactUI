@@ -1,5 +1,14 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, fmt, fmtCarat, fmtDateMMM, getVal, paginateVariable } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  fmt,
+  fmtCarat,
+  fmtDateMMM,
+  fmtNum,
+  getVal,
+  paginateVariable,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 const th = { border: "2px solid #454545", padding: 4, background: "#c0c0c0", textAlign: "center" };
 const td = { border: "2px solid #454545", textAlign: "center" };
@@ -7,13 +16,70 @@ const td = { border: "2px solid #454545", textAlign: "center" };
 const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 15, first: 30, middle: 40, last: 20 });
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
-  const rate = Number(getVal(data, "MasterCurrencyRate")) || 1;
+  const {
+    effectiveCurrency,
+    isUsd,
+    getItemAmount,
+    subTotal,
+    chargesVal,
+    discountVal,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, items, company);
+
+  const stockSymbol = String(
+    getVal(data, "StockSymbol", "stockSymbol") || company?.stockSymbol || "USD"
+  ).trim();
+  const masterSymbol = String(
+    getVal(data, "MasterSymbol", "masterSymbol") || company?.masterSymbol || "INR"
+  ).trim();
+  const currencyLabel = isUsd ? "USD" : effectiveCurrency;
+
+  const rate = Number(getVal(data, "MasterCurrencyRate", "masterCurrencyRate", "BaseRate", "baseRate")) || 1;
   const taxAmt = (Number(getVal(data, "CGSTAmount")) || 0) + (Number(getVal(data, "SGSTAmount")) || 0) + (Number(getVal(data, "IGSTAmount")) || 0);
-  const finalTax = rate ? taxAmt / rate : 0;
-  const net = Number(getVal(data, "NetAmount")) || totals.amount;
-  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
-  const usdFinal = getVal(data, "StockCurrencyFinalAmount") || fmt(net, 2);
-  const aedFinal = getVal(data, "MasterCurrencyFinalAmount") || fmt(net * rate, 2);
+  const stockTax = rate ? taxAmt / rate : 0;
+  const masterTax = taxAmt;
+
+  const totalWt = Number(totals?.wt) || 0;
+  const avgPrice = totalWt > 0 ? subTotal / totalWt : 0;
+
+  const rawNet = Number(getVal(data, "NetAmount", "netAmount")) || 0;
+  const txNet = rawNet > 0 ? rawNet : subTotal;
+
+  const sumStockItems = (items || []).reduce((s, it) => {
+    const v = getVal(it, "StockCurrencyAmount", "stockCurrencyAmount");
+    return s + (v !== "" && v !== null && v !== undefined ? Number(v) || 0 : 0);
+  }, 0);
+  const sumMasterItems = (items || []).reduce((s, it) => {
+    const v = getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount");
+    return s + (v !== "" && v !== null && v !== undefined ? Number(v) || 0 : 0);
+  }, 0);
+
+  const stockGross = isUsd
+    ? txNet
+    : (sumStockItems > 0 ? sumStockItems : (rate ? txNet / rate : txNet));
+  const masterGross = !isUsd
+    ? txNet
+    : (sumMasterItems > 0 ? sumMasterItems : txNet * rate);
+
+  const rawFinal = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
+  const txFinal =
+    rawFinal > 0 && !(isUsd && rawFinal > (subTotal + chargesVal - discountVal) * 5)
+      ? rawFinal
+      : grandTotal;
+  const txAdj = chargesVal - discountVal;
+  const stockAdj = isUsd ? txAdj : (rate ? txAdj / rate : txAdj);
+  const masterAdj = !isUsd ? txAdj : txAdj * rate;
+
+  const rawStockFinal = getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount");
+  const rawMasterFinal = getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount");
+  const usdFinal =
+    rawStockFinal !== "" && rawStockFinal !== null && rawStockFinal !== undefined
+      ? fmtNum(rawStockFinal, 2)
+      : fmtNum(isUsd ? txFinal + stockTax : stockGross + stockAdj + stockTax, 2);
+  const aedFinal =
+    rawMasterFinal !== "" && rawMasterFinal !== null && rawMasterFinal !== undefined
+      ? fmtNum(rawMasterFinal, 2)
+      : fmtNum(!isUsd ? txFinal + masterTax : masterGross + masterAdj + masterTax, 2);
 
   return (
     <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
@@ -100,7 +166,7 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginTop: 15 }}>
               <thead>
                 <tr style={{ fontSize: 10 }}>
-                  {["Sr.No.", "Description", "RapPrice", "Discount", "Pkts", "Carats", "Price/Cts(US $)", "Amount(US $)"].map((h) => (
+                  {["Sr.No.", "Description", "RapPrice", "Discount", "Pkts", "Carats", `Price/Cts(${currencyLabel})`, `Amount(${currencyLabel})`].map((h) => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
@@ -113,9 +179,9 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
                     <td style={td}>{fmt(getVal(item, "MRP", "Rap", "rap"), 2)}</td>
                     <td style={td}>{fmt(getVal(item, "PMRPDown", "Back", "back"), 2)}</td>
                     <td style={td}>{fmt(getVal(item, "Pcs", "pcs"), 2)}</td>
-                    <td style={td}>{fmtCarat(getVal(item, "Carats"))}</td>
-                    <td style={td}>{fmt(getVal(item, "Rate"), 2)}</td>
-                    <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmt(getVal(item, "Amount"), 2)}</td>
+                    <td style={td}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
+                    <td style={td}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
+                    <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmtNum(getItemAmount(item), 2)}</td>
                   </tr>
                 ))}
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => {
@@ -139,27 +205,27 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
                       <td style={td}>{fmtCarat(totals.wt)}</td>
                       <td style={{ ...td, fontSize: 10 }}>
                         Total
-                        <div style={{ fontWeight: "normal" }}>Avg {fmt(avgPrice, 2)} / Ct</div>
+                        <div style={{ fontWeight: "normal" }}>Avg {fmtNum(avgPrice, 2)} / Ct</div>
                       </td>
-                      <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmt(totals.amount, 2)}</td>
+                      <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmtNum(subTotal, 2)}</td>
                     </tr>
                     <tr style={{ fontWeight: "bold", height: 25 }}>
                       <td style={td}></td><td style={td}></td><td style={td}></td>
-                      <td colSpan={3} style={{ ...td, textAlign: "right", paddingRight: 5 }}>1 USD = {fmt(rate, 2)} AED</td>
-                      <td style={{ ...td, fontSize: 10 }}>Total USD</td>
-                      <td style={{ ...td, fontSize: 10 }}>Total AED</td>
+                      <td colSpan={3} style={{ ...td, textAlign: "right", paddingRight: 5 }}>1 {stockSymbol} = {fmtNum(rate, 2)} {masterSymbol}</td>
+                      <td style={{ ...td, fontSize: 10 }}>Total {stockSymbol}</td>
+                      <td style={{ ...td, fontSize: 10 }}>Total {masterSymbol}</td>
                     </tr>
                     <tr>
-                      <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6 }}>Amount in Words : <b>AED {getVal(data, "AmountWords")}.</b></td>
+                      <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6 }}>Amount in Words : <b>{currencyLabel} {getVal(data, "AmountWords")}.</b></td>
                       <td colSpan={2} style={{ ...td, fontWeight: "bold" }}>Gross Amount</td>
-                      <td style={{ ...td, fontWeight: "bold" }}>{fmt(net, 2)}</td>
-                      <td style={{ ...td, fontWeight: "bold" }}>{fmt(net * rate, 2)}</td>
+                      <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(stockGross, 2)}</td>
+                      <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(masterGross, 2)}</td>
                     </tr>
                     <tr>
                       <td colSpan={4} style={{ border: "none", fontSize: 10 }}>Payment Details :</td>
                       <td colSpan={2} style={{ ...td, fontWeight: "bold" }}>Tax Amount</td>
-                      <td style={{ ...td, fontWeight: "bold" }}>{fmt(finalTax, 2)}</td>
-                      <td style={{ ...td, fontWeight: "bold" }}>{fmt(finalTax * rate, 2)}</td>
+                      <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(stockTax, 2)}</td>
+                      <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(masterTax, 2)}</td>
                     </tr>
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Company Name</b></td>

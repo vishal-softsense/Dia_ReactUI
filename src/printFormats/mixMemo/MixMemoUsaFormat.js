@@ -1,5 +1,14 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, FALLBACK_USA_MEMO_INFORMATION, fmtCaratNum, fmtDateSlash, fmtNum, getVal, paginateVariable } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  FALLBACK_USA_MEMO_INFORMATION,
+  fmtCaratNum,
+  fmtDateSlash,
+  fmtNum,
+  getVal,
+  paginateVariable,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 // MVC Views/GeneralMemo/MixMemoOutPrint_USA.cshtml — 20 records per Letter page
 const PAGE_SIZE = 20;
@@ -68,6 +77,14 @@ const MixMemoUsaFormat = ({
     company.memoConditions || company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const information =
     company.information || getVal(data, "Information") || FALLBACK_USA_MEMO_INFORMATION;
+  const {
+    amountHeader,
+    getItemAmount,
+    subTotal,
+    chargesVal,
+    discountVal,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, items, company);
 
   const cellBase = { ...td, height: rowH };
   const cellFull = { ...tdFull, height: rowH };
@@ -313,7 +330,7 @@ const MixMemoUsaFormat = ({
                   </>
                 ) : (
                   <tr style={{ fontSize: FS_ITEM_HDR }}>
-                    {["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", "Amount US $"].map((h, col) => (
+                    {["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader].map((h, col) => (
                       <th key={h} style={{ ...th, fontSize: FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
                         {h}
                       </th>
@@ -368,7 +385,7 @@ const MixMemoUsaFormat = ({
                         {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
                       </td>
                       <td style={{ ...cellRight, width: colW[6], fontSize: FS_ITEM }}>
-                        {fmtNum(getVal(item, "MasterCurrencyAmount", "Amount", "amount"), 2)}
+                        {fmtNum(getItemAmount(item), 2)}
                       </td>
                     </tr>
                   )
@@ -504,11 +521,13 @@ const MixMemoUsaFormat = ({
                           whiteSpace: "nowrap"
                         }}
                       >
-                        {fmtNum(totals.amount, 2)}
+                        {fmtNum(subTotal, 2)}
                         <br />
+                        {fmtNum(chargesVal, 2)}
                         <br />
+                        {fmtNum(discountVal, 2)}
                         <br />
-                        {fmtNum(totals.amount, 2)}
+                        {fmtNum(grandTotal, 2)}
                       </td>
                     </tr>
                   ))}
