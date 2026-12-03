@@ -1,5 +1,13 @@
 import React from "react";
-import { fmt, fmtCarat, fmtDate, fmtNum, getVal, paginateFixed } from "../shared/printUtils";
+import {
+  fmt,
+  fmtCarat,
+  fmtDate,
+  fmtNum,
+  getVal,
+  paginateFixed,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 import deltaQr from "../../assets/images/print/deltaqr.png";
 import deltaInstaQr from "../../assets/images/print/delta.png";
 
@@ -22,12 +30,14 @@ const thGray = {
  */
 const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentStatus }) => {
   const pages = paginateFixed(items, PAGE_SIZE);
-  const plusMinus =
-    (Number(getVal(data, "PlusMinusAmount", "plusMinusAmount")) || 0) *
-    (Number(getVal(data, "BaseRate", "baseRate")) || 0);
-  const finalRaw = getVal(data, "FinalAmount", "finalAmount");
-  const finalAmount =
-    finalRaw === "" || finalRaw == null ? totals.amount : Number(finalRaw) || totals.amount;
+  const {
+    amountHeader,
+    summaryCurrencyLabel,
+    getItemAmount,
+    subTotal,
+    roundOffVal,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, items, company);
 
   const renderCopy = (copyTitle, pageItems, pageIdx, isLastPage, isOffice) => {
     let srNo = pageIdx * PAGE_SIZE;
@@ -216,7 +226,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                 "Price / Carat",
                 "Return Cts",
                 "Kept Cts",
-                "Amount US $"
+                amountHeader
               ].map((h) => (
                 <th key={h} style={{ ...thGray, background: "#c0c0c0", whiteSpace: "nowrap" }}>
                   {h}
@@ -245,13 +255,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
               const pcs = getVal(item, "Qty", "qty", "Pcs", "pcs");
               const carats = getVal(item, "Weight", "weight", "Carats", "carats");
               const rate = getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate");
-              const amount = getVal(
-                item,
-                "MasterCurrencyAmount",
-                "masterCurrencyAmount",
-                "Amount",
-                "amount"
-              );
+              const amount = getItemAmount(item);
               const cell = {
                 border,
                 whiteSpace: "nowrap",
@@ -304,10 +308,10 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                     {fmtCarat(totals.wt)}
                   </td>
                   <td colSpan={3} style={{ border: "1px solid #999", textAlign: "right", paddingRight: 10 }}>
-                    US $ :
+                    {summaryCurrencyLabel}
                   </td>
                   <td style={{ border: "1px solid #999", textAlign: "right", paddingRight: 4 }}>
-                    {fmtNum(totals.amount, 2)}
+                    {fmtNum(subTotal, 2)}
                   </td>
                 </tr>
                 <tr>
@@ -315,7 +319,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   <td style={{ border: "1px solid #999", padding: "1px 3px", fontSize: 9 }}>
                     <div style={{ overflow: "hidden" }}>
                       <span style={{ float: "left" }}>Round Off</span>
-                      <span style={{ float: "right", fontWeight: "bold" }}>{fmtNum(plusMinus, 2)}</span>
+                      <span style={{ float: "right", fontWeight: "bold" }}>{fmtNum(roundOffVal, 2)}</span>
                     </div>
                   </td>
                 </tr>
@@ -328,7 +332,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                       paddingRight: 4
                     }}
                   >
-                    {fmtNum(finalAmount, 2)}
+                    {fmtNum(grandTotal, 2)}
                   </td>
                 </tr>
               </>
