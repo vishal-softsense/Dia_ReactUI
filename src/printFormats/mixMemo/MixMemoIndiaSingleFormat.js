@@ -1,5 +1,12 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, fmtCarat, fmtDate, fmtNum, getVal } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  fmtCarat,
+  fmtDate,
+  fmtNum,
+  getVal,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 /**
  * Mix Memo India_Single Format — mirrors MVC India_singleformat.cshtml.
@@ -23,8 +30,15 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
     });
   }
 
+  const {
+    effectiveCurrency,
+    isUsd,
+    getItemAmount,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, list, company);
+  const amtHeader = `Amt ${isUsd ? "USD" : effectiveCurrency}`;
   const totalCts = fmtCarat(totals?.wt);
-  const totalAmt = fmtNum(totals?.amount, 2);
+  const totalAmt = fmtNum(grandTotal, 2);
   const conditions = company?.memoConditions || FALLBACK_MEMO_CONDITIONS;
   const companyName = company?.companyName || "";
 
@@ -283,7 +297,7 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                             <th>Rate</th>
                             <th>Certi No</th>
                             <th style={{ textAlign: "left" }}>Disc</th>
-                            <th style={{ borderRight: "none" }}>Amt</th>
+                            <th style={{ borderRight: "none" }}>{amtHeader}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -335,10 +349,7 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                                 </td>
                                 <td style={{ textAlign: "center" }}>{disc}</td>
                                 <td style={{ borderRight: "none", textAlign: "center" }}>
-                                  {fmtNum(
-                                    getVal(item, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount"),
-                                    2
-                                  )}
+                                  {fmtNum(getItemAmount(item), 2)}
                                 </td>
                               </tr>
                             );

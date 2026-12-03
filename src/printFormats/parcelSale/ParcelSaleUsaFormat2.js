@@ -1,5 +1,13 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, fmt, fmtCarat, fmtDateSlash, getVal, paginateVariable } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  fmtCarat,
+  fmtDateSlash,
+  fmtNum,
+  getVal,
+  paginateVariable,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 const th = { background: "#BFBFBF", border: "1px solid #000", padding: "6px 0", textAlign: "center" };
 const td = { border: "1px solid #000", padding: "0 6px", textAlign: "center", height: 24 };
@@ -7,7 +15,22 @@ const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "8px 1
 
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
-  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
+  const {
+    amountHeader,
+    isUsd,
+    getItemAmount,
+    subTotal,
+    chargesVal,
+    discountVal,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, items, company);
+  const totalCarat = Number(totals?.wt) || 0;
+  const avgPrice = totalCarat > 0 ? subTotal / totalCarat : 0;
+  const rawFinal = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
+  const finalTotal =
+    rawFinal > 0 && !(isUsd && rawFinal > (subTotal + chargesVal - discountVal) * 5)
+      ? rawFinal
+      : grandTotal;
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const information = company.information || "";
 
@@ -81,7 +104,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ fontSize: 12 }}>
-                  {["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", "Amount US $"].map((h) => (
+                  {["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader].map((h) => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
@@ -93,10 +116,10 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                     <td style={td}>{getVal(item, "MemoNo", "memoNo")}</td>
                     <td style={td}>{getVal(item, "Lotno", "lotNo", "lotno")}</td>
                     <td style={td}>{getVal(item, "Pcs", "pcs")}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats"))}</td>
+                    <td style={{ ...td, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
                     <td style={td}>{getVal(item, "ItemName", "itemName")}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmt(getVal(item, "Rate"), 2)}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmt(getVal(item, "MasterCurrencyAmount", "Amount"), 2)}</td>
+                    <td style={{ ...td, textAlign: "right" }}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
+                    <td style={{ ...td, textAlign: "right" }}>{fmtNum(getItemAmount(item), 2)}</td>
                   </tr>
                 ))}
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => (
@@ -113,10 +136,18 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                     <td style={{ ...td, textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
                     <td style={{ ...td, fontWeight: "bold", fontSize: 10 }}>
                       Terms: Due upon receipt
-                      <div>Avg Price : {fmt(avgPrice, 2)} per Carat</div>
+                      <div>Avg Price : {fmtNum(avgPrice, 2)} per Carat</div>
                     </td>
                     <td style={{ ...td, textAlign: "left", lineHeight: 1.8 }}>Sub Total<br />Charges<br />Discount<br /><b style={{ fontSize: 15 }}>TOTAL</b></td>
-                    <td style={{ ...td, textAlign: "right", lineHeight: 1.8 }}>{fmt(totals.amount, 2)}<br /><br /><br />{fmt(totals.amount, 2)}</td>
+                    <td style={{ ...td, textAlign: "right", lineHeight: 1.8, whiteSpace: "nowrap" }}>
+                      {fmtNum(subTotal, 2)}
+                      <br />
+                      {fmtNum(chargesVal, 2)}
+                      <br />
+                      {fmtNum(discountVal, 2)}
+                      <br />
+                      {fmtNum(finalTotal, 2)}
+                    </td>
                   </tr>
                 )}
               </tbody>

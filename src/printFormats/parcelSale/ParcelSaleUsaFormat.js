@@ -1,5 +1,12 @@
 import React from "react";
-import { fmt, fmtCarat, fmtDateMMM, getVal, paginateVariable } from "../shared/printUtils";
+import {
+  fmtCarat,
+  fmtDateMMM,
+  fmtNum,
+  getVal,
+  paginateVariable,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 const th = { background: "#BFBFBF", border: "2px solid #A2A1A1", padding: "6px 0", textAlign: "center" };
 const td = { border: "2px solid #A2A1A1", padding: "0 6px", textAlign: "center", height: 24 };
@@ -8,10 +15,28 @@ const itemTd = { border: "1px solid #999", padding: "0 6px", textAlign: "center"
 
 const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 23, first: 34, middle: 34, last: 23 });
-  const avgPrice = Number(totals.wt) > 0 ? Number(totals.amount) / Number(totals.wt) : 0;
-  const plusMinus = (Number(getVal(data, "PlusMinusAmount", "plusMinusAmount")) || 0) *
-    (Number(getVal(data, "BaseRate", "baseRate")) || 0);
-  const finalAmount = Number(getVal(data, "FinalAmount", "finalAmount")) || totals.amount;
+  const {
+    amountHeader,
+    summaryCurrencyLabel,
+    isUsd,
+    getItemAmount,
+    subTotal,
+    roundOffVal,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, items, company);
+  const totalCarat = Number(totals?.wt) || 0;
+  const avgPrice = totalCarat > 0 ? subTotal / totalCarat : 0;
+  const rawFinal = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
+  const hasPlusMinusField = getVal(data, "PlusMinusAmount", "plusMinusAmount") !== "";
+  const finalAmount =
+    rawFinal > 0 && !(isUsd && rawFinal > (subTotal + roundOffVal) * 5)
+      ? rawFinal
+      : grandTotal;
+  const plusMinusDisplay = hasPlusMinusField
+    ? roundOffVal
+    : roundOffVal !== 0
+      ? roundOffVal
+      : finalAmount - subTotal;
 
   const renderHeader = () => (
     <>
@@ -119,7 +144,7 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
             <table className="ps-usa-items">
               <thead>
                 <tr style={{ height: 29 }}>
-                  {["Sr No", "Memo No", "ItemName", "PCS", "Carats/Qty", "Price/Carat", "Amount US $"].map((h) => (
+                  {["Sr No", "Memo No", "ItemName", "PCS", "Carats/Qty", "Price/Carat", amountHeader].map((h) => (
                     <th key={h} style={itemTh}>{h}</th>
                   ))}
                 </tr>
@@ -133,9 +158,9 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td style={itemTd}>{getVal(item, "MemoNo", "memoNo")}</td>
                       <td style={itemTd}>{getVal(item, "ItemName", "itemName")}</td>
                       <td style={itemTd}>{pcs === 0 ? "-" : pcs}</td>
-                      <td style={{ ...itemTd, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats"))}</td>
-                      <td style={{ ...itemTd, textAlign: "right" }}>{fmt(getVal(item, "Rate"), 2)}</td>
-                      <td style={{ ...itemTd, textAlign: "right" }}>{fmt(getVal(item, "MasterCurrencyAmount", "Amount"), 2)}</td>
+                      <td style={{ ...itemTd, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
+                      <td style={{ ...itemTd, textAlign: "right" }}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
+                      <td style={{ ...itemTd, textAlign: "right" }}>{fmtNum(getItemAmount(item), 2)}</td>
                     </tr>
                   );
                 })}
@@ -146,21 +171,21 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     </tr>
                     <tr>
                       <td colSpan={5} style={{ ...itemTd, fontWeight: "bold", textAlign: "left", paddingLeft: 10 }}>
-                        Total : {fmtCarat(totals.wt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                        Total : {fmtCarat(totals.wt)} Carats ; Avg Price : {fmtNum(avgPrice, 2)} per Carat
                       </td>
-                      <td style={{ ...itemTd, fontWeight: "bold", fontSize: 10 }}>US $ :</td>
-                      <td style={{ ...itemTd, fontWeight: "bold", textAlign: "right", fontSize: 14 }}>{fmt(totals.amount, 2)}</td>
+                      <td style={{ ...itemTd, fontWeight: "bold", fontSize: 10 }}>{summaryCurrencyLabel}</td>
+                      <td style={{ ...itemTd, fontWeight: "bold", textAlign: "right", fontSize: 14 }}>{fmtNum(subTotal, 2)}</td>
                     </tr>
                     <tr>
                       <td colSpan={6} style={{ border: "1px solid #999" }}></td>
                       <td style={{ ...itemTd, padding: 5 }}>
                         <span style={{ float: "left", fontSize: 8, fontWeight: "bold" }}>+/- Amt</span>
-                        <span style={{ float: "right", fontSize: 11, fontWeight: "bold" }}>{fmt(plusMinus, 2)}</span>
+                        <span style={{ float: "right", fontSize: 11, fontWeight: "bold" }}>{fmtNum(plusMinusDisplay, 2)}</span>
                       </td>
                     </tr>
                     <tr>
                       <td colSpan={6} style={{ border: "1px solid #999" }}></td>
-                      <td style={{ ...itemTd, fontWeight: "bold", fontSize: 13, textAlign: "right", padding: 5 }}>{fmt(finalAmount, 2)}</td>
+                      <td style={{ ...itemTd, fontWeight: "bold", fontSize: 13, textAlign: "right", padding: 5 }}>{fmtNum(finalAmount, 2)}</td>
                     </tr>
                   </>
                 )}

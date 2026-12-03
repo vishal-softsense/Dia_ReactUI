@@ -1,5 +1,12 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, fmtCarat, fmtDate, fmtNum, getVal } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  fmtCarat,
+  fmtDate,
+  fmtNum,
+  getVal,
+  resolveTransactionPrintTotals
+} from "../shared/printUtils";
 
 // MVC ParcelMemoIndia_SideBySideDualFormat.cshtml
 // One landscape sheet = left copy + right copy of the SAME page; next sheet = next 30 rows
@@ -23,6 +30,13 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
 
   const rapnetId = getVal(data, "RapUsername", "rapUsername") || company?.rapUsername || "";
   const skypeId = getVal(data, "CompanySkype", "companySkype") || company?.companySkype || "";
+  const {
+    effectiveCurrency,
+    isUsd,
+    getItemAmount,
+    grandTotal
+  } = resolveTransactionPrintTotals(data, list, company);
+  const amtHeader = `Amt ${isUsd ? "USD" : effectiveCurrency}`;
 
   const renderSingleCopy = (currentItems, startRowNumber, isLastPage) => {
     let rowNo = startRowNumber;
@@ -105,7 +119,7 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                   "Rate",
                   "Certi No",
                   "Disc",
-                  "Amt"
+                  amtHeader
                 ].map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -142,10 +156,7 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td style={cell}>{getVal(item, "CertificateNo", "certificateNo")}</td>
                     <td style={{ ...cell, textAlign: "right" }}>{disc}</td>
                     <td style={{ ...cell, textAlign: "right", fontWeight: "bold" }}>
-                      {fmtNum(
-                        getVal(item, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount"),
-                        2
-                      )}
+                      {fmtNum(getItemAmount(item), 2)}
                     </td>
                   </tr>
                 );
@@ -161,7 +172,7 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                   </td>
                   <td colSpan={8} style={cell} />
                   <td colSpan={3} style={{ ...cell, textAlign: "right", fontWeight: "bold", fontSize: 9.5 }}>
-                    {fmtNum(totals?.amount, 2)}
+                    {fmtNum(grandTotal, 2)}
                   </td>
                 </tr>
               ) : null}
