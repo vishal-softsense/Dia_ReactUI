@@ -234,11 +234,13 @@ const MixMemoOutList = () => {
                 type="button"
                 className="btn btn-soft-primary btn-sm p-1"
                 title={t("Print")}
-                onClick={() =>
-                  navigate(
-                    `/mix-memo/MixMemoOutPrintInv?ID=${encodeURIComponent(code)}&InvNo=${encodeURIComponent(inv)}`
-                  )
-                }
+                onClick={() => {
+                  if ((code == null || code === "") && !inv) return;
+                  window.open(
+                    `/mix-memo/MixMemoOutPrintInv?ID=${encodeURIComponent(code)}&InvNo=${encodeURIComponent(inv)}`,
+                    "_blank"
+                  );
+                }}
               >
                 <i className="ri-printer-line" />
               </button>

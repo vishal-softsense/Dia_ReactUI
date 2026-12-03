@@ -247,7 +247,10 @@ const SolitaireSaleList = () => {
                 type="button"
                 className="btn btn-soft-primary btn-sm p-1"
                 title={t("Print")}
-                onClick={() => navigate(`/sale/printinvview?InvNo=${encodeURIComponent(inv)}`)}
+                onClick={() => {
+                  if (!inv) return;
+                  window.open(`/sale/printinvview?InvNo=${encodeURIComponent(inv)}`, "_blank");
+                }}
               >
                 <i className="ri-printer-line" />
               </button>
