@@ -239,7 +239,14 @@ const MixPurchaseReturnPrintView = () => {
             #mix-pur-rtn-print-area th {
               box-sizing: border-box !important;
             }
-            #mix-pur-rtn-print-area .mix-pur-item-row td,
+            #mix-pur-rtn-print-area .mix-pur-item-row td {
+              height: auto !important;
+              min-height: 18px !important;
+              max-height: none !important;
+              line-height: 1.25 !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
+            }
             #mix-pur-rtn-print-area .mix-pur-empty-row td {
               height: 18px !important;
               max-height: 18px !important;
@@ -248,7 +255,8 @@ const MixPurchaseReturnPrintView = () => {
               padding-bottom: 0 !important;
             }
             #mix-pur-rtn-print-area .mix-pur-address-box {
-              height: 120px !important;
+              min-height: 120px !important;
+              height: auto !important;
             }
             #mix-pur-rtn-print-area .mix-pur-footer {
               margin-top: 24px !important;
@@ -272,8 +280,7 @@ const MixPurchaseReturnPrintView = () => {
           }
           @media (max-width: 767px) {
             .mix-pur-rtn-print-sheet {
-              overflow-x: auto !important;
-              display: block !important;
+              padding: 12px !important;
             }
           }
         `}</style>
