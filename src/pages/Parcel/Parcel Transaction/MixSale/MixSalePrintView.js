@@ -252,7 +252,7 @@ const MixSalePrintView = () => {
               padding: 0 !important;
             }
           }
-          @media (max-width: 767px) {
+          @media screen and (max-width: 767px) {
             .mix-sale-print-sheet {
               overflow-x: auto !important;
               display: block !important;

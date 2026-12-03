@@ -512,7 +512,7 @@ const MixMemoOutPrintView = () => {
               padding: 0 !important;
             }
           }
-          @media (max-width: 767px) {
+          @media screen and (max-width: 767px) {
             .mix-memo-out-print-sheet {
               overflow-x: auto !important;
               display: block !important;

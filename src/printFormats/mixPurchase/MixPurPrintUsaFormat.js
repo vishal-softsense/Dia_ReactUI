@@ -11,33 +11,77 @@ const ITEMS_PER_PAGE_CONSIGNMENT = 24;
 const LAST_PAGE_ITEMS_CONSIGNMENT = 20;
 const COL_COUNT = 7;
 
+const getItemStockNo = (item) =>
+  getVal(
+    item,
+    "StockNo",
+    "stockNo",
+    "Lotno",
+    "lotno",
+    "LotNo",
+    "lotNo",
+    "Stock_ID",
+    "Stock_Id",
+    "stock_ID",
+    "stockId",
+    "JewItem",
+    "jewItem"
+  );
+
+const getItemDescription = (item) =>
+  getVal(item, "Description", "description", "ItemName", "itemName");
+
+const countWrappedLines = (text, charsPerLine) => {
+  const raw = String(text ?? "").trim();
+  if (!raw) return 1;
+  return raw.split(/\r?\n/).reduce((sum, segment) => {
+    const trimmed = segment.trim();
+    return sum + Math.max(1, Math.ceil(trimmed.length / charsPerLine));
+  }, 0);
+};
+
+const estimateItemLineCount = (item, isNote) => {
+  const descLines = countWrappedLines(getItemDescription(item), isNote ? 24 : 26);
+  const stockText = String(getItemStockNo(item) ?? "").trim();
+  const stockCharsPerLine = stockText.length > 26 ? 25 : stockText.length > 18 ? 22 : 19;
+  const stockLines = countWrappedLines(stockText, stockCharsPerLine);
+  return Math.max(descLines, stockLines);
+};
+
 /**
  * Mix Purchase Note pagination:
- * - 25 data rows per page
- * - <= 25 items: single page with 25 rows (data + empty) + Totals + Signature + Footer
- * - > 25 items: multi-page with 25 rows on each page.
+ * - 25 line-height rows per page
+ * - <= 25 line units: single page with Totals + Signature + Footer
+ * - > 25 line units: splits cleanly across pages so wrapped rows don't push totals/footer off-page.
  */
 export const paginateMixPur = (items, fullPageCap = 25, lastPageCap = 25) => {
   const list = items || [];
   if (!list.length) return [[]];
-  if (list.length <= lastPageCap) {
+
+  const totalUnits = list.reduce((sum, item) => sum + estimateItemLineCount(item, true), 0);
+  if (totalUnits <= lastPageCap) {
     return [list];
   }
 
   const pages = [];
-  let start = 0;
-  while (start < list.length) {
-    const remaining = list.length - start;
-    if (remaining <= lastPageCap) {
-      pages.push(list.slice(start));
-      break;  
+  let currentPage = [];
+  let currentUnits = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    const itemUnits = estimateItemLineCount(item, true);
+    if (currentPage.length > 0 && currentUnits + itemUnits > fullPageCap) {
+      pages.push(currentPage);
+      currentPage = [item];
+      currentUnits = itemUnits;
+    } else {
+      currentPage.push(item);
+      currentUnits += itemUnits;
     }
-    let take = fullPageCap;
-    if (remaining - take < 1) {
-      take = Math.ceil(remaining / 2);
-    }
-    pages.push(list.slice(start, start + take));
-    start += take;
+  }
+
+  if (currentPage.length > 0) {
+    pages.push(currentPage);
   }
   return pages;
 };
@@ -58,7 +102,7 @@ const ROW_H = 20; // 20px row height for 25 data rows
 const th = {
   background: "#c0c0c0",
   border: "1px solid #000",
-  padding: "4px 0",
+  padding: "4px 2px",
   textAlign: "center",
   fontWeight: "bold",
   fontFamily: FONT_BODY,
@@ -67,10 +111,12 @@ const th = {
 
 const topCell = {
   border: "1px solid #000",
-  padding: "0 6px",
+  padding: "2px 6px",
   textAlign: "center",
   verticalAlign: "middle",
-  height: 20,
+  height: "auto",
+  minHeight: 22,
+  lineHeight: 1.25,
   fontFamily: FONT_BODY,
   fontSize: FS
 };
@@ -103,6 +149,7 @@ const WRAPPED_CELL_STYLE = {
   whiteSpace: "normal",
   overflowWrap: "anywhere",
   wordBreak: "normal",
+  textOverflow: "clip",
   overflow: "visible"
 };
 
@@ -116,9 +163,10 @@ const getNoteStockCellStyle = (stockNo) => {
     fontSize,
     padding: "2px 4px",
     lineHeight: 1.2,
-    whiteSpace: len > 20 ? "normal" : "nowrap",
+    whiteSpace: "normal",
     overflowWrap: "anywhere",
     wordBreak: "normal",
+    textOverflow: "clip",
     overflow: "visible"
   };
 };
@@ -192,7 +240,7 @@ const MixPurPrintUsaFormat = ({
     if (useNoteMeta) {
       const metaFont = { fontSize: 15, fontFamily: "Calibri, Verdana, Arial, sans-serif" };
       return (
-        <div className="mix-pur-table-wrap" style={{ margin: "15px 0" }}>
+        <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: "15px 0" }}>
           <table
             className="mix-pur-meta-table"
             style={{
@@ -240,7 +288,7 @@ const MixPurPrintUsaFormat = ({
     }
 
     return (
-      <div className="mix-pur-table-wrap" style={{ margin: "12px 0" }}>
+      <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: "12px 0" }}>
         <table
           className="mix-pur-meta-table"
           style={{
@@ -435,7 +483,7 @@ const MixPurPrintUsaFormat = ({
                   border: "1px solid #000",
                   borderRadius: 12,
                   padding: "8px 15px 12px 10px",
-                  minHeight: 135,
+                  minHeight: 125,
                   height: "auto",
                   boxSizing: "border-box",
                   margin: 0,
@@ -445,8 +493,10 @@ const MixPurPrintUsaFormat = ({
               >
                 <legend
                   style={{
+                    float: "none",
                     fontWeight: "bold",
                     fontSize: 13,
+                    lineHeight: 1.2,
                     padding: "0 10px",
                     width: "auto",
                     marginLeft: 10,
@@ -493,12 +543,25 @@ const MixPurPrintUsaFormat = ({
   return (
     <div className="mix-pur-format-root" style={{ fontFamily: FONT_BODY, fontSize: FS, color: "#000" }}>
       <style>{`
-        .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell {
+        .mix-pur-format-root .mix-pur-address-box legend {
+          float: none !important;
+          width: auto !important;
+          line-height: 1.2 !important;
+          font-weight: bold !important;
+          font-size: 13px !important;
+          padding: 0 10px !important;
+          margin-left: 10px !important;
+          margin-bottom: 2px !important;
+          background: #fff !important;
+          border: none !important;
+        }
+        .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell,
+        .mix-pur-format-root .mix-pur-item-row td.mix-pur-stock-cell {
           height: auto !important;
           min-height: ${ROW_H}px;
           white-space: normal !important;
-          overflow-wrap: anywhere;
-          word-break: normal;
+          overflow-wrap: anywhere !important;
+          word-break: normal !important;
           overflow: visible !important;
           text-overflow: clip !important;
         }
@@ -507,7 +570,7 @@ const MixPurPrintUsaFormat = ({
             white-space: nowrap;
           }
         }
-        @media (max-width: 767px) {
+        @media screen and (max-width: 767px) {
           .mix-pur-format-root .mix-pur-header-table > tbody > tr {
             display: flex;
             flex-wrap: wrap;
@@ -548,31 +611,52 @@ const MixPurPrintUsaFormat = ({
           .mix-pur-format-root .mix-pur-table-wrap {
             overflow: visible !important;
           }
+          .mix-pur-format-root .mix-pur-meta-table-wrap {
+            margin: 10px 0 !important;
+          }
           .mix-pur-format-root .mix-pur-meta-table,
           .mix-pur-format-root .mix-pur-item-table {
             min-width: 0 !important;
+            width: 100% !important;
           }
-          .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell {
+          .mix-pur-format-root .mix-pur-meta-table th,
+          .mix-pur-format-root .mix-pur-meta-table td {
+            height: auto !important;
+            min-height: 22px !important;
+            padding: 3px 6px !important;
+            line-height: 1.25 !important;
+            border: 1px solid #000 !important;
+          }
+          .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell,
+          .mix-pur-format-root .mix-pur-item-row td.mix-pur-stock-cell {
             height: auto !important;
             max-height: none !important;
             line-height: 1.25 !important;
             padding-top: 2px !important;
             padding-bottom: 2px !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
           }
         }
       `}</style>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
         const pageCapacity = getPageCapacity(pageIdx);
+        const usedLineUnits = pageItems.reduce(
+          (sum, item) => sum + estimateItemLineCount(item, isNote),
+          0
+        );
         const srNoStart = pages.slice(0, pageIdx).reduce((sum, page) => sum + page.length, 0) + 1;
         let srNo = srNoStart;
 
         return (
           <div
             key={pageIdx}
-            className={`mix-pur-print-page-block${isLastPage ? "" : " page-break"}${
-              pageIdx > 0 ? " mix-pur-print-page-next" : ""
-            }`}
+            className={`mix-pur-print-page-block${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-pur-print-page-next" : ""
+              }`}
             style={{
               fontFamily: FONT_BODY,
               fontSize: FS,
@@ -596,140 +680,127 @@ const MixPurPrintUsaFormat = ({
                   fontSize: FS_ITEM
                 }}
               >
-              <colgroup>
-                {colWidths.map((w, i) => (
-                  <col key={i} style={{ width: w }} />
-                ))}
-              </colgroup>
-              <thead>
-                <tr style={{ fontSize: FS_ITEM_HDR, fontFamily: FONT_BODY }}>
-                  {["Sr No", "Stock #", "DESCRIPTION", "QTY", "WT.", "Price/Carat", amountHeader].map(
-                    (h, col) => (
-                      <th
-                        key={`${h}-${col}`}
-                        style={{
-                          ...th,
-                          width: colWidths[col],
-                          ...(col === COL_COUNT - 1 ? { borderRight: "1px solid #000" } : {})
-                        }}
-                      >
-                        {h}
-                      </th>
-                    )
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {pageItems.map((item, idx) => {
-                  const stockNo = getVal(
-                    item,
-                    "StockNo",
-                    "stockNo",
-                    "Lotno",
-                    "lotno",
-                    "LotNo",
-                    "lotNo",
-                    "Stock_ID",
-                    "Stock_Id",
-                    "stock_ID",
-                    "stockId",
-                    "JewItem",
-                    "jewItem"
-                  );
+                <colgroup>
+                  {colWidths.map((w, i) => (
+                    <col key={i} style={{ width: w }} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr style={{ fontSize: FS_ITEM_HDR, fontFamily: FONT_BODY }}>
+                    {["Sr No", "Stock #", "DESCRIPTION", "QTY", "WT.", "Price/Carat", amountHeader].map(
+                      (h, col) => (
+                        <th
+                          key={`${h}-${col}`}
+                          style={{
+                            ...th,
+                            width: colWidths[col],
+                            ...(col === COL_COUNT - 1 ? { borderRight: "1px solid #000" } : {})
+                          }}
+                        >
+                          {h}
+                        </th>
+                      )
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((item, idx) => {
+                    const stockNo = getItemStockNo(item);
 
-                  return (
-                    <tr
-                      key={idx}
-                      className="mix-pur-item-row"
-                      style={{ fontSize: FS_ITEM, fontFamily: FONT_BODY }}
-                    >
-                      <td style={{ ...itemCell, width: colWidths[0], textAlign: "center" }}>
-                        {srNo++}
-                      </td>
-                      <td
-                        style={{
-                          ...itemCell,
-                          width: colWidths[1],
-                          textAlign: "left",
-                          ...(isNote
-                            ? { height: "auto", minHeight: ROW_H, ...getNoteStockCellStyle(stockNo) }
-                            : WRAPPED_CELL_STYLE)
-                        }}
+                    return (
+                      <tr
+                        key={idx}
+                        className="mix-pur-item-row"
+                        style={{ fontSize: FS_ITEM, fontFamily: FONT_BODY }}
                       >
-                        {stockNo}
-                      </td>
-                      <td
-                        className="mix-pur-desc-cell"
-                        style={{
-                          ...itemCell,
-                          width: colWidths[2],
-                          textAlign: "left",
-                          ...WRAPPED_CELL_STYLE
-                        }}
-                      >
-                        {getVal(item, "Description", "description", "ItemName", "itemName")}
-                      </td>
-                      <td style={{ ...itemCell, width: colWidths[3], textAlign: "right" }}>
-                        {getVal(item, "Qty", "qty", "Pcs", "pcs")}
-                      </td>
-                      <td style={{ ...itemCell, width: colWidths[4], textAlign: "right" }}>
-                        {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
-                      </td>
-                      <td style={{ ...itemCell, width: colWidths[5], textAlign: "right" }}>
-                        {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
-                      </td>
-                      <td style={{ ...itemCell, width: colWidths[6], textAlign: "right", borderRight: "1px solid #000" }}>
-                        {fmtNum(getVal(item, "Amount", "amount"), 2)}
-                      </td>
+                        <td style={{ ...itemCell, width: colWidths[0], textAlign: "center" }}>
+                          {srNo++}
+                        </td>
+                        <td
+                          className="mix-pur-stock-cell"
+                          style={{
+                            ...itemCell,
+                            width: colWidths[1],
+                            textAlign: "left",
+                            ...(isNote
+                              ? { height: "auto", minHeight: ROW_H, ...getNoteStockCellStyle(stockNo) }
+                              : WRAPPED_CELL_STYLE)
+                          }}
+                        >
+                          {stockNo}
+                        </td>
+                        <td
+                          className="mix-pur-desc-cell"
+                          style={{
+                            ...itemCell,
+                            width: colWidths[2],
+                            textAlign: "left",
+                            ...WRAPPED_CELL_STYLE
+                          }}
+                        >
+                          {getItemDescription(item)}
+                        </td>
+                        <td style={{ ...itemCell, width: colWidths[3], textAlign: "right" }}>
+                          {getVal(item, "Qty", "qty", "Pcs", "pcs")}
+                        </td>
+                        <td style={{ ...itemCell, width: colWidths[4], textAlign: "right" }}>
+                          {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
+                        </td>
+                        <td style={{ ...itemCell, width: colWidths[5], textAlign: "right" }}>
+                          {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
+                        </td>
+                        <td style={{ ...itemCell, width: colWidths[6], textAlign: "right", borderRight: "1px solid #000" }}>
+                          {fmtNum(getVal(item, "Amount", "amount"), 2)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {Array.from({ length: Math.max(0, pageCapacity - usedLineUnits) }).map((_, i) => (
+                    <tr key={`empty-${i}`} className="mix-pur-empty-row" style={{ fontFamily: FONT_BODY }}>
+                      {Array.from({ length: COL_COUNT }).map((__, col) => (
+                        <td
+                          key={col}
+                          style={{
+                            ...itemCell,
+                            width: colWidths[col],
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            borderTop: "none",
+                            borderBottom: "none"
+                          }}
+                        >
+                          &nbsp;
+                        </td>
+                      ))}
                     </tr>
-                  );
-                })}
+                  ))}
 
-                {Array.from({ length: Math.max(0, pageCapacity - pageItems.length) }).map((_, i) => (
-                  <tr key={`empty-${i}`} className="mix-pur-empty-row" style={{ fontFamily: FONT_BODY }}>
-                    {Array.from({ length: COL_COUNT }).map((__, col) => (
-                      <td
-                        key={col}
-                        style={{
-                          ...itemCell,
-                          width: colWidths[col],
-                          borderLeft: "1px solid #000",
-                          borderRight: "1px solid #000",
-                          borderTop: "none",
-                          borderBottom: "none"
-                        }}
-                      >
-                        &nbsp;
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                  {!isLastPage && (
+                    <tr style={{ height: 0 }}>
+                      {Array.from({ length: COL_COUNT }).map((_, col) => (
+                        <td
+                          key={col}
+                          style={{
+                            borderBottom: "1px solid #000",
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            width: colWidths[col],
+                            padding: 0,
+                            height: 0,
+                            lineHeight: 0
+                          }}
+                        />
+                      ))}
+                    </tr>
+                  )}
 
-                {!isLastPage && (
-                  <tr style={{ height: 0 }}>
-                    {Array.from({ length: COL_COUNT }).map((_, col) => (
-                      <td
-                        key={col}
-                        style={{
-                          borderBottom: "1px solid #000",
-                          borderLeft: "1px solid #000",
-                          borderRight: "1px solid #000",
-                          width: colWidths[col],
-                          padding: 0,
-                          height: 0,
-                          lineHeight: 0
-                        }}
-                      />
-                    ))}
-                  </tr>
-                )}
-
-                {isLastPage && renderTotals()}
-              </tbody>
+                  {isLastPage && renderTotals()}
+                </tbody>
               </table>
             </div>
 
-            <div style={{ marginTop: 6, fontFamily: FONT_BODY }}>
+            <div className="mix-pur-signature" style={{ marginTop: 6, fontFamily: FONT_BODY }}>
               <span style={{ fontSize: FS, fontFamily: FONT_BODY }}>Signature:</span>
               <span
                 style={{

@@ -367,8 +367,10 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                 >
                   <legend
                     style={{
+                      float: "none",
                       fontWeight: "bold",
                       fontSize: 13,
+                      lineHeight: 1.2,
                       padding: "0 10px",
                       width: "auto",
                       marginLeft: 10,

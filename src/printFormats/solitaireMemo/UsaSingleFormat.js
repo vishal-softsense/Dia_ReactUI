@@ -201,8 +201,10 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
           margin: 0;
         }
         .usa-single-print-container .address-box legend {
+          float: none;
           font-weight: bold;
           font-size: 13px;
+          line-height: 1.2;
           padding: 0 10px;
           width: auto;
           margin-left: 10px;

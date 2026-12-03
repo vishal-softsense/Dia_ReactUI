@@ -226,7 +226,7 @@ const SolitaireConsignmentInPrintView = () => {
               display: none !important;
             }
           }
-          @media (max-width: 767px) {
+          @media screen and (max-width: 767px) {
             .consignment-print-sheet {
               overflow-x: auto !important;
               display: block !important;
