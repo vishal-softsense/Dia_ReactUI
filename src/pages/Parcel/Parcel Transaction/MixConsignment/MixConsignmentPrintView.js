@@ -291,7 +291,15 @@ const MixConsignmentPrintView = () => {
               margin: 0 !important;
               padding: 8mm 0 0 0 !important;
             }
-            #mix-cons-print-area .mix-pur-item-row td,
+            #mix-cons-print-area .mix-pur-item-row td {
+              height: auto !important;
+              min-height: 18px !important;
+              max-height: none !important;
+              line-height: 1.25 !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
+              font-size: 12px !important;
+            }
             #mix-cons-print-area .mix-pur-empty-row td {
               height: 18px !important;
               max-height: 18px !important;

@@ -30,7 +30,7 @@ export const paginateMixPur = (items, fullPageCap = 25, lastPageCap = 25) => {
     const remaining = list.length - start;
     if (remaining <= lastPageCap) {
       pages.push(list.slice(start));
-      break;
+      break;  
     }
     let take = fullPageCap;
     if (remaining - take < 1) {
@@ -92,8 +92,19 @@ const itemCell = {
  * MVC MixPurchasePrint_USA column proportions:
  * Sr No (5%), Stock # (18%), DESCRIPTION (28%), QTY (5%), WT. (8%), Price/Carat (14%), Amount (22%)
  */
-const ITEM_COL_WIDTHS_DEFAULT = ["5%", "18%", "28%", "5%", "8%", "14%", "22%"];
-const ITEM_COL_WIDTHS_NOTE = ["4%", "25%", "27%", "5%", "8%", "12%", "19%"];
+const ITEM_COL_WIDTHS_DEFAULT = ["5%", "18%", "32%", "5%", "8%", "13%", "19%"];
+const ITEM_COL_WIDTHS_NOTE = ["4%", "21%", "32%", "5%", "8%", "12%", "18%"];
+
+const WRAPPED_CELL_STYLE = {
+  height: "auto",
+  minHeight: ROW_H,
+  padding: "3px 6px",
+  lineHeight: 1.25,
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+  wordBreak: "normal",
+  overflow: "visible"
+};
 
 const getNoteStockCellStyle = (stockNo) => {
   const len = String(stockNo ?? "").trim().length;
@@ -103,11 +114,11 @@ const getNoteStockCellStyle = (stockNo) => {
   else if (len > 18) fontSize = 10.5;
   return {
     fontSize,
-    padding: "1px 4px",
-    lineHeight: 1.15,
-    whiteSpace: len > 32 ? "normal" : "nowrap",
+    padding: "2px 4px",
+    lineHeight: 1.2,
+    whiteSpace: len > 20 ? "normal" : "nowrap",
     overflowWrap: "anywhere",
-    wordBreak: "break-word",
+    wordBreak: "normal",
     overflow: "visible"
   };
 };
@@ -162,8 +173,8 @@ const MixPurPrintUsaFormat = ({
   const receivedVia = "";
   const amountHeader = isNote ? getPrintAmountHeader(data, company) : "Amount US $";
   const titleSize = isNote ? FS_TITLE_NOTE : FS_TITLE_RETURN;
-  const companyColWidth = isNote || isConsignment ? "55%" : "53%";
-  const titleColWidth = isNote || isConsignment ? "32%" : "34%";
+  const companyColWidth = "53%";
+  const titleColWidth = "34%";
   const companyDetailSize = FS_ADDR;
   // MVC consignment: "Consigned To:"; purchase/return: "Purchase From:"
   const addressLegend = isConsignment ? "Consigned To:" : "Purchase From:";
@@ -181,7 +192,7 @@ const MixPurPrintUsaFormat = ({
     if (useNoteMeta) {
       const metaFont = { fontSize: 15, fontFamily: "Calibri, Verdana, Arial, sans-serif" };
       return (
-        <div style={{ margin: "15px 0" }}>
+        <div className="mix-pur-table-wrap" style={{ margin: "15px 0" }}>
           <table
             className="mix-pur-meta-table"
             style={{
@@ -229,7 +240,7 @@ const MixPurPrintUsaFormat = ({
     }
 
     return (
-      <div style={{ margin: "12px 0" }}>
+      <div className="mix-pur-table-wrap" style={{ margin: "12px 0" }}>
         <table
           className="mix-pur-meta-table"
           style={{
@@ -313,13 +324,13 @@ const MixPurPrintUsaFormat = ({
 
   const renderHeader = () => (
     <>
-      <table style={{ width: "100%", paddingBottom: 10, fontFamily: FONT_BODY, fontSize: FS }}>
+      <table className="mix-pur-header-table" style={{ width: "100%", paddingBottom: 10, fontFamily: FONT_BODY, fontSize: FS }}>
         <tbody>
           <tr>
-            <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+            <td className="mix-pur-logo-cell" style={{ width: "13%", verticalAlign: "top" }}>
+              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90, maxWidth: "100%", height: "auto" }} /> : null}
             </td>
-            <td style={{ width: companyColWidth, verticalAlign: "top", fontSize: companyDetailSize, fontFamily: FONT_BODY }}>
+            <td className="mix-pur-company-cell" style={{ width: companyColWidth, verticalAlign: "top", fontSize: companyDetailSize, fontFamily: FONT_BODY }}>
               <div
                 className="mix-pur-company-name"
                 style={{ fontWeight: "bold", fontSize: FS_COMPANY, fontFamily: FONT_BODY }}
@@ -342,7 +353,7 @@ const MixPurPrintUsaFormat = ({
                 <b>Email:</b>&nbsp;&nbsp;{company.companyEmail}
               </div>
             </td>
-            <td style={{ width: titleColWidth, verticalAlign: "top", fontFamily: FONT_BODY }}>
+            <td className="mix-pur-title-cell" style={{ width: titleColWidth, verticalAlign: "top", fontFamily: FONT_BODY }}>
               <div
                 className="mix-pur-title"
                 style={{
@@ -351,8 +362,7 @@ const MixPurPrintUsaFormat = ({
                   fontSize: titleSize,
                   paddingTop: 5,
                   lineHeight: 1.15,
-                  fontFamily: FONT_BODY,
-                  whiteSpace: "nowrap"
+                  fontFamily: FONT_BODY
                 }}
               >
                 {heading}
@@ -415,17 +425,18 @@ const MixPurPrintUsaFormat = ({
         </tbody>
       </table>
 
-      <table style={{ width: "100%", marginTop: 10, fontFamily: FONT_BODY, fontSize: FS }}>
+      <table className="mix-pur-address-table" style={{ width: "100%", marginTop: 10, fontFamily: FONT_BODY, fontSize: FS }}>
         <tbody>
           <tr>
-            <td style={{ width: "50%", paddingRight: 20 }}>
+            <td className="mix-pur-address-cell" style={{ width: "50%", paddingRight: 20 }}>
               <fieldset
                 className="mix-pur-address-box"
                 style={{
                   border: "1px solid #000",
                   borderRadius: 12,
                   padding: "8px 15px 12px 10px",
-                  height: 135,
+                  minHeight: 135,
+                  height: "auto",
                   boxSizing: "border-box",
                   margin: 0,
                   fontFamily: FONT_BODY,
@@ -470,7 +481,7 @@ const MixPurPrintUsaFormat = ({
                 </div>
               </fieldset>
             </td>
-            <td style={{ width: "50%", paddingLeft: 20 }} />
+            <td className="mix-pur-address-spacer" style={{ width: "50%", paddingLeft: 20 }} />
           </tr>
         </tbody>
       </table>
@@ -480,7 +491,76 @@ const MixPurPrintUsaFormat = ({
   );
 
   return (
-    <div style={{ fontFamily: FONT_BODY, fontSize: FS, color: "#000" }}>
+    <div className="mix-pur-format-root" style={{ fontFamily: FONT_BODY, fontSize: FS, color: "#000" }}>
+      <style>{`
+        .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell {
+          height: auto !important;
+          min-height: ${ROW_H}px;
+          white-space: normal !important;
+          overflow-wrap: anywhere;
+          word-break: normal;
+          overflow: visible !important;
+          text-overflow: clip !important;
+        }
+        @media (min-width: 768px), print {
+          .mix-pur-format-root .mix-pur-title {
+            white-space: nowrap;
+          }
+        }
+        @media (max-width: 767px) {
+          .mix-pur-format-root .mix-pur-header-table > tbody > tr {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+          }
+          .mix-pur-format-root .mix-pur-logo-cell {
+            width: auto !important;
+          }
+          .mix-pur-format-root .mix-pur-company-cell {
+            width: auto !important;
+            flex: 1 1 180px;
+          }
+          .mix-pur-format-root .mix-pur-title-cell {
+            width: 100% !important;
+          }
+          .mix-pur-format-root .mix-pur-address-cell {
+            width: 100% !important;
+            padding-right: 0 !important;
+          }
+          .mix-pur-format-root .mix-pur-address-spacer {
+            display: none !important;
+          }
+          .mix-pur-format-root .mix-pur-address-box {
+            height: auto !important;
+            min-height: 0 !important;
+          }
+          .mix-pur-format-root .mix-pur-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+          }
+          .mix-pur-format-root .mix-pur-meta-table,
+          .mix-pur-format-root .mix-pur-item-table {
+            min-width: 620px;
+          }
+        }
+        @media print {
+          .mix-pur-format-root .mix-pur-table-wrap {
+            overflow: visible !important;
+          }
+          .mix-pur-format-root .mix-pur-meta-table,
+          .mix-pur-format-root .mix-pur-item-table {
+            min-width: 0 !important;
+          }
+          .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell {
+            height: auto !important;
+            max-height: none !important;
+            line-height: 1.25 !important;
+            padding-top: 2px !important;
+            padding-bottom: 2px !important;
+          }
+        }
+      `}</style>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
         const pageCapacity = getPageCapacity(pageIdx);
@@ -502,19 +582,20 @@ const MixPurPrintUsaFormat = ({
           >
             {renderHeader()}
 
-            <table
-              className="mix-pur-item-table"
-              style={{
-                width: "calc(100% - 2px)",
-                borderCollapse: "collapse",
-                tableLayout: "fixed",
-                borderLeft: "1px solid #000",
-                borderRight: "1px solid #000",
-                borderBottom: "1px solid #000",
-                fontFamily: FONT_BODY,
-                fontSize: FS_ITEM
-              }}
-            >
+            <div className="mix-pur-table-wrap">
+              <table
+                className="mix-pur-item-table"
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  tableLayout: "fixed",
+                  borderLeft: "1px solid #000",
+                  borderRight: "1px solid #000",
+                  borderBottom: "1px solid #000",
+                  fontFamily: FONT_BODY,
+                  fontSize: FS_ITEM
+                }}
+              >
               <colgroup>
                 {colWidths.map((w, i) => (
                   <col key={i} style={{ width: w }} />
@@ -572,19 +653,18 @@ const MixPurPrintUsaFormat = ({
                           textAlign: "left",
                           ...(isNote
                             ? { height: "auto", minHeight: ROW_H, ...getNoteStockCellStyle(stockNo) }
-                            : { whiteSpace: "nowrap", overflow: "hidden" })
+                            : WRAPPED_CELL_STYLE)
                         }}
                       >
                         {stockNo}
                       </td>
                       <td
+                        className="mix-pur-desc-cell"
                         style={{
                           ...itemCell,
                           width: colWidths[2],
                           textAlign: "left",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis"
+                          ...WRAPPED_CELL_STYLE
                         }}
                       >
                         {getVal(item, "Description", "description", "ItemName", "itemName")}
@@ -646,7 +726,8 @@ const MixPurPrintUsaFormat = ({
 
                 {isLastPage && renderTotals()}
               </tbody>
-            </table>
+              </table>
+            </div>
 
             <div style={{ marginTop: 6, fontFamily: FONT_BODY }}>
               <span style={{ fontSize: FS, fontFamily: FONT_BODY }}>Signature:</span>
@@ -654,7 +735,8 @@ const MixPurPrintUsaFormat = ({
                 style={{
                   display: "inline-block",
                   borderBottom: "1px solid #000",
-                  width: 300,
+                  width: "min(300px, 65%)",
+                  maxWidth: 300,
                   marginLeft: 10,
                   verticalAlign: "baseline"
                 }}
