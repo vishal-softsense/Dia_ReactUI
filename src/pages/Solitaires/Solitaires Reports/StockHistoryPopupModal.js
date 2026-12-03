@@ -120,7 +120,8 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false }) =
           selectedTypes: ["ALL"],
           selectedTypesTrn: ["ALL"],
           SalpurAvg: true,
-          RadioValue: "sale-pur-avg-price"
+          RadioValue: "sale-pur-avg-price",
+          StkEff: true
         };
 
         let data = [];

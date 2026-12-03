@@ -43,6 +43,7 @@ import {
     sendParcelStockEmail
 } from "../../../helpers/fakebackend_helper";
 import { exportToExcel, getExcelBase64 } from "../../../helpers/excel_helper";
+import StockHistoryPopupModal from "../../Solitaires/Solitaires Reports/StockHistoryPopupModal";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
 
@@ -2767,7 +2768,12 @@ const ParcelStockSearchReport = () => {
                 </ModalBody>
             </Modal>
 
-
+            <StockHistoryPopupModal
+                isOpen={historyModal}
+                toggle={() => setHistoryModal(false)}
+                stockId={selectedRowDetail?.lotNo || selectedRowDetail?.LotNo || ""}
+                isParcel={true}
+            />
 
             {/* More Actions Modal */}
             <Modal isOpen={moreModal} toggle={() => setMoreModal(!moreModal)} centered>
