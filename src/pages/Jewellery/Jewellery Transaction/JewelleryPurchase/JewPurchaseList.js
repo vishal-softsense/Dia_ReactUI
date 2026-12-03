@@ -227,7 +227,10 @@ const JewPurchaseList = () => {
                 type="button"
                 className="btn btn-soft-primary btn-sm p-1"
                 title={t("View")}
-                onClick={() => navigate(`/jewpurchase/Jewprintinv?InvNo=${encodeURIComponent(inv)}`)}
+                onClick={() => {
+                  if (!inv) return;
+                  window.open(`/jewpurchase/Jewprintinv?InvNo=${encodeURIComponent(inv)}`, "_blank");
+                }}
               >
                 <i className="ri-eye-line" />
               </button>

@@ -219,7 +219,13 @@ const SolitaireMemoOutList = () => {
                 type="button"
                 className="btn btn-soft-primary btn-sm p-1"
                 title={t("Print")}
-                onClick={() => navigate(`/memo/printinvview?InvNo=${encodeURIComponent(inv)}`)}
+                onClick={() => {
+                  if (!inv) {
+                    toast.warning(t("Invoice number is required."));
+                    return;
+                  }
+                  window.open(`/memo/printinvview?InvNo=${encodeURIComponent(inv)}`, "_blank");
+                }}
               >
                 <i className="ri-printer-line" />
               </button>

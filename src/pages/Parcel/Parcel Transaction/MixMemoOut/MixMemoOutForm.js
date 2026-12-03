@@ -1221,7 +1221,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
       return;
     }
     const qs = `ID=${encodeURIComponent(header.code || "")}&InvNo=${encodeURIComponent(header.invNo || "")}`;
-    navigate(`/mix-memo/MixMemoOutPrintInv?${qs}`);
+    window.open(`/mix-memo/MixMemoOutPrintInv?${qs}`, "_blank");
   };
 
   /** MVC: PrintMemoParcelInvCurrent → mixmemoform/parcelmixprintinvcurrent */

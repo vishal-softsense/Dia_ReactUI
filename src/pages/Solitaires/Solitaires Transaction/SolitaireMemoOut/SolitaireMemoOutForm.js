@@ -1124,7 +1124,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       toast.warning(t("Invoice number is required."));
       return;
     }
-    navigate(`/memo/printinvview?InvNo=${encodeURIComponent(header.invNo)}`);
+    window.open(`/memo/printinvview?InvNo=${encodeURIComponent(header.invNo)}`, "_blank");
   };
 
   const title = isView ? t("View Memo Out") : isEdit ? t("Edit Memo Out") : t("Add Memo Out");
