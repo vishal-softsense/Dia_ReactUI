@@ -100,7 +100,7 @@ const writeLedgerPrintWindow = (printWin, printData, company) => {
         <table class="hdr-table">
             <tr>
                 <td class="hdr-logo">
-                    ${logo ? `<img src="${escapeHtml(logo)}" alt="" />` : ""}
+                    ${logo ? `<img src="${escapeHtml(logo)}" alt="" onerror="this.style.display='none'" />` : ""}
                 </td>
                 <td class="hdr-company">
                     <div class="co-name">${escapeHtml(companyName)}</div>
@@ -654,7 +654,7 @@ const buildCustomLedgerHtml = ({
         footer = "";
     }
 
-    const logo = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" style="max-height:90px;width:96px;object-fit:contain;" />` : "";
+    const logo = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" style="max-height:90px;width:96px;object-fit:contain;" onerror="this.style.display='none'" />` : "";
     return `
         <div id="company-header">
             <div class="row">
@@ -712,16 +712,22 @@ const writeStyledPrintWindow = (printWin, title, innerHtml) => {
     printWin.focus();
 };
 
-const openVTypeLink = (id, vtype) => {
-    if (!vtype || !id) return;
+const getVTypeHref = (id, vtype) => {
+    if (!vtype || !id) return "#!";
     const typeUpper = String(vtype).trim().toUpperCase();
     const entry = Object.entries(VTYPE_URL_MAP).find(
         ([k]) => k.toUpperCase() === typeUpper
     );
     const path = entry ? entry[1] : VTYPE_URL_MAP[vtype];
-    if (!path) return;
+    if (!path) return "#!";
     const sep = path.includes("?") ? "&" : "?";
-    window.open(`${path}${sep}Id=${encodeURIComponent(id)}&Mode=view`, "_blank");
+    return `${path}${sep}Id=${encodeURIComponent(id)}&Mode=view`;
+};
+
+const openVTypeLink = (id, vtype) => {
+    const targetUrl = getVTypeHref(id, vtype);
+    if (!targetUrl || targetUrl === "#!") return;
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
 };
 
 const isValidId = (val) => val !== null && val !== undefined && val !== "" && val !== 0 && val !== "0";
@@ -737,9 +743,10 @@ const VTypeLink = ({ vtype, gCode, vCode }) => {
     if (!linkId) {
         return <span>{vtype}</span>;
     }
+    const href = getVTypeHref(linkId, typeUpper);
     return (
         <a
-            href="#"
+            href={href}
             className="ledger-vtype-link"
             onClick={(e) => {
                 e.preventDefault();
@@ -1392,6 +1399,9 @@ ${printArea.innerHTML}
                             src={companyLogoUrl}
                             alt="Company Logo"
                             style={{ maxHeight: 90, width: 96, objectFit: "contain" }}
+                            onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                            }}
                         />
                     ) : null}
                     <div className="ledger-company-meta" style={{ fontSize: 13, lineHeight: 1.8, paddingLeft: 15 }}>
@@ -1460,30 +1470,38 @@ ${printArea.innerHTML}
                             </td>
                         </tr>
                     ) : (
-                        dualMappedRows.map((row, idx) => (
-                            <tr key={`dual-${idx}`}>
-                                <td className="text-center text-nowrap">{formatLedgerDate(row.date)}</td>
-                                <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate)}</td>
-                                <td className="text-center text-nowrap">
-                                    <VTypeLink vtype={row.vtype} gCode={row.gCode} vCode={row.vCode} />
-                                </td>
-                                <td className="text-start text-nowrap">{row.account}</td>
-                                <td className="text-end text-nowrap">{fmtCarats(row.carats)}</td>
-                                <td className="text-end text-nowrap">{fmtAmt(row.sDebit)}</td>
-                                <td className="text-end text-nowrap">{fmtAmt(row.mDebit)}</td>
-                                <td className="text-start">{row.invDesc}</td>
-                                <td className="text-center text-nowrap">{formatLedgerDate(row.date1)}</td>
-                                <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate1)}</td>
-                                <td className="text-center text-nowrap">
-                                    <VTypeLink vtype={row.vtype1} gCode={row.gCode1} vCode={row.vCode1} />
-                                </td>
-                                <td className="text-start text-nowrap">{row.account1}</td>
-                                <td className="text-end text-nowrap">{fmtCarats(row.carats1)}</td>
-                                <td className="text-end text-nowrap">{fmtAmt(row.sCredit)}</td>
-                                <td className="text-end text-nowrap">{fmtAmt(row.mCredit)}</td>
-                                <td className="text-start">{row.invDesc1}</td>
-                            </tr>
-                        ))
+                        dualMappedRows.map((row, idx) => {
+                            const hasLeftEntry = Boolean(
+                                row.date || row.dueDate || row.vtype || row.account || toNumber(row.sDebit) !== 0 || toNumber(row.mDebit) !== 0
+                            );
+                            const hasRightEntry = Boolean(
+                                row.date1 || row.dueDate1 || row.vtype1 || row.account1 || toNumber(row.sCredit) !== 0 || toNumber(row.mCredit) !== 0
+                            );
+                            return (
+                                <tr key={`dual-${idx}`}>
+                                    <td className="text-center text-nowrap">{formatLedgerDate(row.date)}</td>
+                                    <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate)}</td>
+                                    <td className="text-center text-nowrap">
+                                        <VTypeLink vtype={row.vtype} gCode={row.gCode} vCode={row.vCode} />
+                                    </td>
+                                    <td className="text-start text-nowrap">{row.account}</td>
+                                    <td className="text-end text-nowrap">{fmtCarats(row.carats)}</td>
+                                    <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.sDebit) : ""}</td>
+                                    <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.mDebit) : ""}</td>
+                                    <td className="text-start">{row.invDesc}</td>
+                                    <td className="text-center text-nowrap">{formatLedgerDate(row.date1)}</td>
+                                    <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate1)}</td>
+                                    <td className="text-center text-nowrap">
+                                        <VTypeLink vtype={row.vtype1} gCode={row.gCode1} vCode={row.vCode1} />
+                                    </td>
+                                    <td className="text-start text-nowrap">{row.account1}</td>
+                                    <td className="text-end text-nowrap">{fmtCarats(row.carats1)}</td>
+                                    <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.sCredit) : ""}</td>
+                                    <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.mCredit) : ""}</td>
+                                    <td className="text-start">{row.invDesc1}</td>
+                                </tr>
+                            );
+                        })
                     )}
                 </tbody>
                 {dualMappedRows.length > 0 ? (
@@ -1506,36 +1524,35 @@ ${printArea.innerHTML}
                         </tr>
                         <tr id="closing-bal-row">
                             {Array.from({ length: 16 }).map((_, i) => {
-                                // MVC LedgerReport.cshtml footerCallback indices
                                 const closingTdStyle = {
                                     fontWeight: "bold",
                                     textAlign: "right"
                                 };
-                                if (i === 2) {
+                                if (i === 4) {
                                     return (
                                         <td key={i} style={{ fontWeight: "bold", textAlign: "right" }}>
                                             {t("Closing Bal.")}
                                         </td>
                                     );
                                 }
-                                if (i === 6 && dualTotals.sDebit > dualTotals.sCredit) {
+                                if (i === 5 && dualTotals.sDebit > dualTotals.sCredit) {
                                     return (
                                         <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
                                             {(dualTotals.sDebit - dualTotals.sCredit).toFixed(2)}
                                         </td>
                                     );
                                 }
-                                if (i === 11 && dualTotals.sCredit > dualTotals.sDebit) {
-                                    return (
-                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
-                                            {(dualTotals.sCredit - dualTotals.sDebit).toFixed(2)}
-                                        </td>
-                                    );
-                                }
-                                if (i === 5 && dualTotals.mDebit > dualTotals.mCredit) {
+                                if (i === 6 && dualTotals.mDebit > dualTotals.mCredit) {
                                     return (
                                         <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
                                             {(dualTotals.mDebit - dualTotals.mCredit).toFixed(2)}
+                                        </td>
+                                    );
+                                }
+                                if (i === 13 && dualTotals.sCredit > dualTotals.sDebit) {
+                                    return (
+                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
+                                            {(dualTotals.sCredit - dualTotals.sDebit).toFixed(2)}
                                         </td>
                                     );
                                 }

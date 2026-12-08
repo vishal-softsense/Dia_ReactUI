@@ -31,20 +31,18 @@ const SUM_COLUMNS = ["DMBalAmt", "DSBalAmt", "CMBalAmt", "CSBalAmt"];
 
 const isZero = (value) => value === "0" || value === "0.00";
 
-const blankOnlyDoubleZeroRows = (tableElement) => {
-    if (!tableElement) return;
-
-    tableElement.querySelectorAll("tr").forEach((row) => {
-        const cells = row.querySelectorAll("td");
-        for (let i = 0; i < cells.length - 1; i += 1) {
-            const v1 = cells[i].textContent.trim();
-            const v2 = cells[i + 1].textContent.trim();
-            if (isZero(v1) && isZero(v2)) {
-                cells[i].textContent = "";
-                cells[i + 1].textContent = "";
-            }
-        }
-    });
+const formatAsOnDate = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = String(dateStr).split("T")[0].split("-");
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+    if (!year || !month || !day) return String(dateStr);
+    const localDate = new Date(year, month - 1, day);
+    if (Number.isNaN(localDate.getTime())) return String(dateStr);
+    return `${String(localDate.getDate()).padStart(2, "0")}/${localDate.toLocaleString("en-US", {
+        month: "short"
+    })}/${localDate.getFullYear()}`;
 };
 
 const escapeHtml = (value) => {
@@ -104,7 +102,7 @@ const buildProfitLossPrintHtml = ({
         .join("");
 
     const logoBlock = logoUrl
-        ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" style="max-height:90px;width:96px;object-fit:contain;" />`
+        ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" style="max-height:90px;width:96px;object-fit:contain;" onerror="this.style.display='none'" />`
         : "";
 
     return `<!DOCTYPE html>
@@ -347,12 +345,6 @@ const ProfitLossReport = () => {
         checkPermission();
     }, [loadSymbols, t]);
 
-    useEffect(() => {
-        if (showReport && hideZeroBalance && tableRef.current) {
-            blankOnlyDoubleZeroRows(tableRef.current);
-        }
-    }, [showReport, hideZeroBalance, reportData]);
-
     const grandTotal = useMemo(() => {
         const totals = {};
         SUM_COLUMNS.forEach((col) => {
@@ -392,11 +384,8 @@ const ProfitLossReport = () => {
             setShowReport(true);
             setShowFilters(false);
 
-            const today = new Date();
-            const formattedDate = `${today.getDate().toString().padStart(2, "0")}/${today.toLocaleString("en-US", {
-                month: "short"
-            })}/${today.getFullYear()}`;
-            setReportDate(`As on  ${formattedDate}`);
+            const formattedDate = formatAsOnDate(toDate);
+            setReportDate(formattedDate ? `As on  ${formattedDate}` : "");
         } catch (err) {
             console.error(err);
             const status = err?.response?.status || err?.status;
@@ -725,7 +714,10 @@ const ProfitLossReport = () => {
                                                     <img
                                                         src={logoUrl}
                                                         alt="Company Logo"
-                                                        style={{ maxHeight: 90, width: 96 }}
+                                                        style={{ maxHeight: 90, width: 96, objectFit: "contain" }}
+                                                        onError={(e) => {
+                                                            e.currentTarget.style.display = "none";
+                                                        }}
                                                     />
                                                 ) : null}
                                             </div>
@@ -816,28 +808,37 @@ const ProfitLossReport = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {reportData.map((item, index) => (
-                                                        <tr key={`${item.DAccGrpName}-${item.CAccGrpName}-${index}`}>
-                                                            {columns.map((col) => {
-                                                                const val = item[col.key];
-                                                                const num = parseFloat(val);
+                                                    {reportData.map((item, index) => {
+                                                        const [dMaster, dStock] = getAmountPairDisplay(item, "DMBalAmt", "DSBalAmt", hideZeroBalance);
+                                                        const [cMaster, cStock] = getAmountPairDisplay(item, "CMBalAmt", "CSBalAmt", hideZeroBalance);
+                                                        const cellValues = {
+                                                            DAccGrpName: item.DAccGrpName ?? "",
+                                                            DMBalAmt: dMaster,
+                                                            DSBalAmt: dStock,
+                                                            CAccGrpName: item.CAccGrpName ?? "",
+                                                            CMBalAmt: cMaster,
+                                                            CSBalAmt: cStock
+                                                        };
+                                                        return (
+                                                            <tr key={`${item.DAccGrpName}-${item.CAccGrpName}-${index}`}>
+                                                                {columns.map((col) => {
+                                                                    if (SUM_COLUMNS.includes(col.key)) {
+                                                                        return (
+                                                                            <td key={col.key} className="profit-loss-amount-cell">
+                                                                                {cellValues[col.key]}
+                                                                            </td>
+                                                                        );
+                                                                    }
 
-                                                                if (SUM_COLUMNS.includes(col.key)) {
                                                                     return (
-                                                                        <td key={col.key} className="profit-loss-amount-cell">
-                                                                            {!Number.isNaN(num) ? num.toFixed(2) : ""}
+                                                                        <td key={col.key} className="profit-loss-name-cell">
+                                                                            {cellValues[col.key]}
                                                                         </td>
                                                                     );
-                                                                }
-
-                                                                return (
-                                                                    <td key={col.key} className="profit-loss-name-cell">
-                                                                        {val ?? ""}
-                                                                    </td>
-                                                                );
-                                                            })}
-                                                        </tr>
-                                                    ))}
+                                                                })}
+                                                            </tr>
+                                                        );
+                                                    })}
                                                     <tr className="profit-loss-total-row">
                                                         {columns.map((col) => {
                                                             if (SUM_COLUMNS.includes(col.key)) {

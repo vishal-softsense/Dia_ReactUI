@@ -83,9 +83,24 @@ const formatDate = (value) => {
         const d = new Date(parseInt(match[1], 10));
         return Number.isNaN(d.getTime()) ? str : d.toLocaleDateString();
     }
+    const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str.trim());
+    if (ymdMatch) {
+        const localDate = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]));
+        if (!Number.isNaN(localDate.getTime())) return localDate.toLocaleDateString();
+    }
     const d = new Date(value);
     if (!Number.isNaN(d.getTime())) return d.toLocaleDateString();
     return str;
+};
+
+const formatFilterDisplayDate = (dateStr) => {
+    if (!dateStr) return "";
+    const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr).trim());
+    const d = ymdMatch
+        ? new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]))
+        : new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
+    return `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en-IN", { month: "short" })}-${d.getFullYear()}`;
 };
 
 const fmtFixed = (value) => {
@@ -370,12 +385,10 @@ const InvoiceLedgerReport = () => {
             setHasSearched(true);
             setPartyInfo(selectedParty?.label || "");
 
-            const today = new Date().toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric"
-            });
-            setReportDate(`Date: ${today}`);
+            const fromLbl = formatFilterDisplayDate(filters.fromDate);
+            const toLbl = formatFilterDisplayDate(filters.toDate);
+            const rangeLbl = fromLbl && toLbl && fromLbl !== toLbl ? `${fromLbl} to ${toLbl}` : (toLbl || fromLbl);
+            setReportDate(rangeLbl ? `Date: ${rangeLbl}` : "");
         } catch (err) {
             console.error(err);
             const status = err?.response?.status || err?.status;
