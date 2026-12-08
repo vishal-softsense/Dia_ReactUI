@@ -28,12 +28,22 @@ import {
   deletePaymentJv,
   editPaymentJv,
   getAccGrpMasters,
+  getCurrencyMasters,
   getCurrencyRates,
   getPaymentJvDetail,
   getPaymentJvEntries,
   getPaymentPageData,
   getPaymentPendingInv
 } from "../../../../helpers/fakebackend_helper";
+import {
+  attachExtraAmountsToPendingRow,
+  getActivePaymentMode,
+  getExtraCurrencies,
+  getExtraInvoiceAmt,
+  getExtraRateForRow,
+  normalizeCurrencyDetails,
+  recalcPendingRowCurrencies
+} from "./paymentCurrencyUtils";
 import {
   getCachedReportCompany,
   getReportCompanySettings,
@@ -163,6 +173,7 @@ const PaymentForm = ({ mode }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [currencyOpts, setCurrencyOpts] = useState([]);
+  const [currencyDetails, setCurrencyDetails] = useState([]);
   const [masterSymbol, setMasterSymbol] = useState("");
   const [stockSymbol, setStockSymbol] = useState("");
   const [mOp, setMOp] = useState("*");
@@ -312,6 +323,14 @@ const PaymentForm = ({ mode }) => {
         const data = res.Data || res.data || {};
         const currencies = mapCurrency(data.CurrencyList || data.currencyList || []);
         setCurrencyOpts(currencies);
+        let rawDetails = data.CurrencyDetails || data.currencyDetails || [];
+        if (!rawDetails.length) {
+          const cmRes = await getCurrencyMasters().catch(() => null);
+          rawDetails = cmRes?.data || cmRes?.Data || [];
+        }
+        setCurrencyDetails(
+          normalizeCurrencyDetails(rawDetails, data.MCurId ?? data.mCurId, data.SCurId ?? data.sCurId)
+        );
         const defCode = String(data.DefaultCurrencyCode || data.defaultCurrencyCode || currencies[0]?.value || "");
         setForm((prev) => ({
           ...prev,
@@ -423,14 +442,19 @@ const PaymentForm = ({ mode }) => {
         Mode: modeName
       });
       if (res?.success || res?.Success) {
-        const rows = (res.Data || res.data || []).map((r) => ({
-          ...r,
-          AdUSDAmount: 0,
-          AdINRCurAmt: 0,
-          PayINRRate: 0,
-          RemUSDAmount: toNum(getVal(r, "RemUSDAmount", "remUSDAmount", "SCurAmt", "sCurAmt")),
-          RemINRCurAmt: toNum(getVal(r, "RemINRCurAmt", "remINRCurAmt", "MCurAmt", "mCurAmt"))
-        }));
+        const rows = (res.Data || res.data || []).map((r) =>
+          attachExtraAmountsToPendingRow(
+            {
+              ...r,
+              AdUSDAmount: 0,
+              AdINRCurAmt: 0,
+              PayINRRate: 0,
+              RemUSDAmount: toNum(getVal(r, "RemUSDAmount", "remUSDAmount", "SCurAmt", "sCurAmt")),
+              RemINRCurAmt: toNum(getVal(r, "RemINRCurAmt", "remINRCurAmt", "MCurAmt", "mCurAmt"))
+            },
+            extraCurrencies
+          )
+        );
         setPendingRows(rows);
       } else {
         toast.warning(res?.Data || res?.data || t("No pending invoices."));
@@ -444,48 +468,39 @@ const PaymentForm = ({ mode }) => {
     }
   };
 
-  const applyPendingRowValue = (idx, field, num) => {
+  const extraCurrencies = useMemo(() => getExtraCurrencies(currencyDetails), [currencyDetails]);
+  const activePayMode = useMemo(
+    () => getActivePaymentMode(form.currency, currencyDetails, form.mBaseRate, form.sBaseRate),
+    [form.currency, currencyDetails, form.mBaseRate, form.sBaseRate]
+  );
+
+  const applyPendingRowValue = (idx, field, num, extraCurId = null) => {
     setPendingRows((prev) => {
       const next = [...prev];
-      const row = { ...next[idx] };
-      const sCur = toNum(getVal(row, "SCurAmt", "sCurAmt"));
-      const mCur = toNum(getVal(row, "MCurAmt", "mCurAmt"));
-      // MVC AdjustUsd/AdjustInr: conversion rate = invoice row BaseRate (#baserate), not header INR rate
-      const base = toNum(getVal(row, "BaseRate", "baseRate")) || 1;
-      row.PayINRRate = base;
-
-      if (field === "AdUSDAmount") {
-        row.AdUSDAmount = num;
-        row.AdINRCurAmt = Number((num * base).toFixed(2));
-        row.RemUSDAmount = Number((sCur - num).toFixed(2));
-        row.RemINRCurAmt = Number((mCur - row.AdINRCurAmt).toFixed(2));
-      } else if (field === "AdINRCurAmt") {
-        row.AdINRCurAmt = num;
-        row.AdUSDAmount = base ? Number((num / base).toFixed(2)) : 0;
-        row.RemINRCurAmt = Number((mCur - num).toFixed(2));
-        row.RemUSDAmount = Number((sCur - row.AdUSDAmount).toFixed(2));
-      } else {
-        row[field] = num;
-      }
-      next[idx] = row;
+      const row = next[idx];
+      if (!row) return prev;
+      next[idx] = recalcPendingRowCurrencies(row, field, num, extraCurrencies, extraCurId);
       return next;
     });
   };
 
   /** MVC ValidateRowAmount: confirm when entered Adj > invoice amount */
-  const updatePendingRow = (idx, field, value) => {
+  const updatePendingRow = (idx, field, value, extraCurId = null) => {
     const num = toNum(value);
     const row = pendingRows[idx];
     if (!row) return;
 
-    const actual =
-      field === "AdUSDAmount"
-        ? toNum(getVal(row, "SCurAmt", "sCurAmt"))
-        : field === "AdINRCurAmt"
-          ? toNum(getVal(row, "MCurAmt", "mCurAmt"))
-          : 0;
+    let actual = 0;
+    if (field === "AdUSDAmount") {
+      actual = toNum(getVal(row, "SCurAmt", "sCurAmt"));
+    } else if (field === "AdINRCurAmt") {
+      actual = toNum(getVal(row, "MCurAmt", "mCurAmt"));
+    } else if (field === "AdExtraAmt" && extraCurId) {
+      const targetCur = extraCurrencies.find((c) => String(c.id) === String(extraCurId));
+      actual = targetCur ? getExtraInvoiceAmt(row, targetCur) : 0;
+    }
 
-    if ((field === "AdUSDAmount" || field === "AdINRCurAmt") && num > actual + 0.0001) {
+    if ((field === "AdUSDAmount" || field === "AdINRCurAmt" || field === "AdExtraAmt") && num > actual + 0.0001) {
       Swal.fire({
         title: t("Confirmation"),
         text: t("Entered amount is greater than actual. Are you sure you want to continue?"),
@@ -496,62 +511,56 @@ const PaymentForm = ({ mode }) => {
         allowOutsideClick: false
       }).then((result) => {
         if (result.isConfirmed) {
-          applyPendingRowValue(idx, field, num);
+          applyPendingRowValue(idx, field, num, extraCurId);
         } else {
-          applyPendingRowValue(idx, field, actual);
+          applyPendingRowValue(idx, field, actual, extraCurId);
         }
       });
       return;
     }
 
-    applyPendingRowValue(idx, field, num);
+    applyPendingRowValue(idx, field, num, extraCurId);
   };
 
-  const autoFillRow = (idx, field) => {
+  const autoFillRow = (idx, field, extraCurId = null) => {
     if (!form.autoAdjust) return;
 
     setPendingRows((prev) => {
       const row = prev[idx];
       if (!row) return prev;
-      const currentVal = toNum(row[field]);
+      const currentVal =
+        field === "AdExtraAmt" && extraCurId
+          ? toNum(row.AdExtraAmts?.[extraCurId])
+          : toNum(row[field]);
       if (currentVal > 0) return prev;
 
       const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
       if (totalPayment <= 0) return prev;
 
-      const isUsdField = field === "AdUSDAmount";
-      const currentAdjusted = prev.reduce(
-        (s, r) => s + toNum(isUsdField ? r.AdUSDAmount : r.AdINRCurAmt),
-        0
-      );
+      const currentAdjusted = prev.reduce((s, r) => {
+        if (field === "AdUSDAmount") return s + toNum(r.AdUSDAmount);
+        if (field === "AdINRCurAmt") return s + toNum(r.AdINRCurAmt);
+        if (field === "AdExtraAmt" && extraCurId) return s + toNum(r.AdExtraAmts?.[extraCurId]);
+        return s;
+      }, 0);
       const remaining = Number((totalPayment - currentAdjusted).toFixed(2));
       if (remaining <= 0) return prev;
 
-      const invoiceMax = isUsdField
-        ? toNum(getVal(row, "SCurAmt", "sCurAmt"))
-        : toNum(getVal(row, "MCurAmt", "mCurAmt"));
+      let invoiceMax = 0;
+      if (field === "AdUSDAmount") {
+        invoiceMax = toNum(getVal(row, "SCurAmt", "sCurAmt"));
+      } else if (field === "AdINRCurAmt") {
+        invoiceMax = toNum(getVal(row, "MCurAmt", "mCurAmt"));
+      } else if (field === "AdExtraAmt" && extraCurId) {
+        const targetCur = extraCurrencies.find((c) => String(c.id) === String(extraCurId));
+        invoiceMax = targetCur ? getExtraInvoiceAmt(row, targetCur) : 0;
+      }
+
       const fillAmt = Math.min(remaining, invoiceMax);
       if (fillAmt <= 0) return prev;
 
       const next = [...prev];
-      const updated = { ...row };
-      const sCur = toNum(getVal(updated, "SCurAmt", "sCurAmt"));
-      const mCur = toNum(getVal(updated, "MCurAmt", "mCurAmt"));
-      // MVC: PayINRRate / conversion uses invoice BaseRate
-      const base = toNum(getVal(updated, "BaseRate", "baseRate")) || 1;
-      updated.PayINRRate = base;
-      if (isUsdField) {
-        updated.AdUSDAmount = fillAmt;
-        updated.AdINRCurAmt = Number((fillAmt * base).toFixed(2));
-        updated.RemUSDAmount = Number((sCur - fillAmt).toFixed(2));
-        updated.RemINRCurAmt = Number((mCur - updated.AdINRCurAmt).toFixed(2));
-      } else {
-        updated.AdINRCurAmt = fillAmt;
-        updated.AdUSDAmount = base ? Number((fillAmt / base).toFixed(2)) : 0;
-        updated.RemINRCurAmt = Number((mCur - fillAmt).toFixed(2));
-        updated.RemUSDAmount = Number((sCur - updated.AdUSDAmount).toFixed(2));
-      }
-      next[idx] = updated;
+      next[idx] = recalcPendingRowCurrencies(row, field, fillAmt, extraCurrencies, extraCurId);
       return next;
     });
   };
@@ -575,14 +584,25 @@ const PaymentForm = ({ mode }) => {
     PayType: form.payType || "Payment",
     isJVMode,
     Lines: pendingRows
-      .filter((r) => toNum(r.AdUSDAmount) > 0 || toNum(r.AdINRCurAmt) > 0)
+      .filter(
+        (r) =>
+          toNum(r.AdUSDAmount) > 0 ||
+          toNum(r.AdINRCurAmt) > 0 ||
+          Object.values(r.AdExtraAmts || {}).some((v) => toNum(v) > 0)
+      )
       .map((r) => ({
         PDate: getVal(r, "Date", "date"),
         InvNo: getVal(r, "InvNo", "invNo"),
         InvCode: getVal(r, "InvCode", "invCode"),
         BaseRate: toNum(r.PayINRRate || r.BaseRate),
         AdMCurAmt: toNum(r.AdINRCurAmt),
-        AdSCurAmt: toNum(r.AdUSDAmount)
+        AdSCurAmt: toNum(r.AdUSDAmount),
+        AdPayAmt:
+          activePayMode.kind === "extra" && activePayMode.extraCur
+            ? toNum(r.AdExtraAmts?.[activePayMode.extraCur.id])
+            : activePayMode.kind === "master"
+              ? toNum(r.AdINRCurAmt)
+              : toNum(r.AdUSDAmount)
       }))
   });
 
@@ -640,17 +660,21 @@ const PaymentForm = ({ mode }) => {
 
     // MVC SavePayment: header vs entry validation only for On Invoice / Adat / Brokerage
     if (gridMode) {
-      const currencyText = (
-        currencyOpts.find((c) => String(c.value) === String(form.currency))?.label || ""
-      ).toUpperCase();
       const totalAmount = Number(
         ((toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid))).toFixed(2)
       );
-      const totalAdjusted = pendingRows.reduce((s, r) => s + toNum(r.AdUSDAmount), 0);
-      const totalAdjustedM = pendingRows.reduce((s, r) => s + toNum(r.AdINRCurAmt), 0);
-      const entryTotal = Number(
-        (currencyText === "INR" ? totalAdjustedM : totalAdjusted).toFixed(2)
-      );
+      let appliedRaw = 0;
+      if (activePayMode.kind === "extra" && activePayMode.extraCur) {
+        appliedRaw = pendingRows.reduce(
+          (s, r) => s + toNum(r.AdExtraAmts?.[activePayMode.extraCur.id]),
+          0
+        );
+      } else if (activePayMode.kind === "master") {
+        appliedRaw = pendingRows.reduce((s, r) => s + toNum(r.AdINRCurAmt), 0);
+      } else {
+        appliedRaw = pendingRows.reduce((s, r) => s + toNum(r.AdUSDAmount), 0);
+      }
+      const entryTotal = Number(appliedRaw.toFixed(2));
 
       if (entryTotal > totalAmount) {
         await Swal.fire({
@@ -910,8 +934,6 @@ const PaymentForm = ({ mode }) => {
     isDisabled: !!isDisabled
   });
 
-  const curLabel = (currencyOpts.find((c) => c.value === String(form.currency))?.label || "").toUpperCase();
-
   const totals = useMemo(() => {
     const carats = pendingRows.reduce((s, r) => s + toNum(getVal(r, "TotCts", "totCts")), 0);
     const usd = pendingRows.reduce((s, r) => s + toNum(getVal(r, "SCurAmt", "sCurAmt")), 0);
@@ -920,10 +942,29 @@ const PaymentForm = ({ mode }) => {
     const adjInr = pendingRows.reduce((s, r) => s + toNum(r.AdINRCurAmt), 0);
     const remUsd = pendingRows.reduce((s, r) => s + toNum(r.RemUSDAmount), 0);
     const remInr = pendingRows.reduce((s, r) => s + toNum(r.RemINRCurAmt), 0);
+
+    const extra = {};
+    for (const cur of extraCurrencies) {
+      const amt = pendingRows.reduce((s, r) => s + getExtraInvoiceAmt(r, cur), 0);
+      const adj = pendingRows.reduce((s, r) => s + toNum(r.AdExtraAmts?.[cur.id]), 0);
+      const rem = pendingRows.reduce(
+        (s, r) => s + (r.RemExtraAmts?.[cur.id] !== undefined ? toNum(r.RemExtraAmts[cur.id]) : getExtraInvoiceAmt(r, cur) - toNum(r.AdExtraAmts?.[cur.id])),
+        0
+      );
+      const rate = cur.sRate > 0 ? cur.sRate : cur.mRate;
+      extra[cur.id] = { amt, adj, rem, rate };
+    }
+
     const pay = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
-    const unapplied = Number((pay - (toNum(form.sBaseRate) === 1 ? adjUsd : adjInr)).toFixed(2));
-    return { carats, usd, inr, adjUsd, adjInr, remUsd, remInr, unapplied };
-  }, [pendingRows, form.rec, form.paid, form.sBaseRate]);
+    const applied =
+      activePayMode.kind === "extra" && activePayMode.extraCur
+        ? extra[activePayMode.extraCur.id]?.adj ?? 0
+        : activePayMode.kind === "master"
+          ? adjInr
+          : adjUsd;
+    const unapplied = Number((pay - applied).toFixed(2));
+    return { carats, usd, inr, adjUsd, adjInr, remUsd, remInr, extra, unapplied };
+  }, [pendingRows, extraCurrencies, activePayMode, form.rec, form.paid]);
 
   const pageTitle = jvEditMode || isEditRoute ? t("Edit Payment & Receipt") : t("Add Payment & Receipt");
   document.title = `${pageTitle} | ${t("Admin")}`;
@@ -1209,6 +1250,26 @@ const PaymentForm = ({ mode }) => {
                             readOnly
                           />
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <React.Fragment key={`tot-inv-${c.id}`}>
+                            <th>
+                              <Input
+                                className="form-control-sm text-end"
+                                style={{ color: "cornflowerblue", ...fieldH }}
+                                value={fmtNum(totals.extra[c.id]?.rate || 0)}
+                                readOnly
+                              />
+                            </th>
+                            <th>
+                              <Input
+                                className="form-control-sm text-end"
+                                style={{ color: "cornflowerblue", ...fieldH }}
+                                value={fmtNum(totals.extra[c.id]?.amt || 0)}
+                                readOnly
+                              />
+                            </th>
+                          </React.Fragment>
+                        ))}
                         <th>
                           <Input
                             className="form-control-sm text-end"
@@ -1237,6 +1298,16 @@ const PaymentForm = ({ mode }) => {
                             readOnly
                           />
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <th key={`tot-adj-${c.id}`}>
+                            <Input
+                              className="form-control-sm text-end"
+                              style={{ color: "cornflowerblue", ...fieldH }}
+                              value={fmtNum(totals.extra[c.id]?.adj || 0)}
+                              readOnly
+                            />
+                          </th>
+                        ))}
                         <th>
                           <Input
                             className="form-control-sm text-end"
@@ -1253,6 +1324,16 @@ const PaymentForm = ({ mode }) => {
                             readOnly
                           />
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <th key={`tot-rem-${c.id}`}>
+                            <Input
+                              className="form-control-sm text-end"
+                              style={{ color: "cornflowerblue", ...fieldH }}
+                              value={fmtNum(totals.extra[c.id]?.rem || 0)}
+                              readOnly
+                            />
+                          </th>
+                        ))}
                         <th>
                           <Input
                             className="form-control-sm text-end"
@@ -1277,6 +1358,16 @@ const PaymentForm = ({ mode }) => {
                         <th className="text-end">
                           {masterSymbol} {t("Amount")}
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <React.Fragment key={`hdr-inv-${c.id}`}>
+                            <th className="text-end text-nowrap">
+                              {c.symbol} {t("Rate")}
+                            </th>
+                            <th className="text-end text-nowrap">
+                              {c.symbol} {t("Amount")}
+                            </th>
+                          </React.Fragment>
+                        ))}
                         <th className="text-end">
                           {t("Adj")} {stockSymbol} {t("Amt")}
                         </th>
@@ -1286,12 +1377,22 @@ const PaymentForm = ({ mode }) => {
                         <th className="text-end">
                           {t("Adj")} {masterSymbol} {t("Amt")}
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <th key={`hdr-adj-${c.id}`} className="text-end text-nowrap">
+                            {t("Adj")} {c.symbol} {t("Amt")}
+                          </th>
+                        ))}
                         <th className="text-end">
                           {t("Rem")} {stockSymbol} {t("Amt")}
                         </th>
                         <th className="text-end">
                           {t("Rem")} {masterSymbol} {t("Amt")}
                         </th>
+                        {extraCurrencies.map((c) => (
+                          <th key={`hdr-rem-${c.id}`} className="text-end text-nowrap">
+                            {t("Rem")} {c.symbol} {t("Amt")}
+                          </th>
+                        ))}
                         <th>{t("TrnType")}</th>
                         <th>{t("InvCode")}</th>
                       </tr>
@@ -1299,7 +1400,7 @@ const PaymentForm = ({ mode }) => {
                     <tbody>
                       {pendingRows.length === 0 ? (
                         <tr>
-                          <td colSpan={16} className="text-center text-muted py-3">
+                          <td colSpan={16 + extraCurrencies.length * 4} className="text-center text-muted py-3">
                             {t("No data available in table")}
                           </td>
                         </tr>
@@ -1318,7 +1419,7 @@ const PaymentForm = ({ mode }) => {
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.sBaseRate) === 1 ? "#fed49c" : undefined
+                                  backgroundColor: activePayMode.kind === "stock" ? "#fed49c" : undefined
                                 }}
                                 value={fmtNum(getVal(row, "SCurAmt", "sCurAmt"))}
                                 readOnly
@@ -1331,23 +1432,44 @@ const PaymentForm = ({ mode }) => {
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.mBaseRate) === 1 ? "#fed49c" : undefined
+                                  backgroundColor: activePayMode.kind === "master" ? "#fed49c" : undefined
                                 }}
                                 value={fmtNum(getVal(row, "MCurAmt", "mCurAmt"))}
                                 readOnly
                               />
                             </td>
+                            {extraCurrencies.map((c) => {
+                              const isActiveExtra =
+                                activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
+                              return (
+                                <React.Fragment key={`row-inv-${c.id}`}>
+                                  <td className="text-end text-nowrap">{fmtNum(getExtraRateForRow(c, row))}</td>
+                                  <td>
+                                    <Input
+                                      type="text"
+                                      className="form-control-sm text-end"
+                                      style={{
+                                        ...fieldH,
+                                        backgroundColor: isActiveExtra ? "#fed49c" : undefined
+                                      }}
+                                      value={fmtNum(getExtraInvoiceAmt(row, c))}
+                                      readOnly
+                                    />
+                                  </td>
+                                </React.Fragment>
+                              );
+                            })}
                             <td>
                               <Input
                                 type="number"
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.sBaseRate) === 1 ? "#98ecc2" : undefined
+                                  backgroundColor: activePayMode.kind === "stock" ? "#98ecc2" : undefined
                                 }}
                                 value={row.AdUSDAmount ?? 0}
-                                readOnly={curLabel === "INR"}
-                                onClick={() => autoFillRow(idx, "AdUSDAmount")}
+                                readOnly={activePayMode.kind !== "stock"}
+                                onClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount")}
                                 onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                               />
                             </td>
@@ -1358,21 +1480,41 @@ const PaymentForm = ({ mode }) => {
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.mBaseRate) === 1 ? "#98ecc2" : undefined
+                                  backgroundColor: activePayMode.kind === "master" ? "#98ecc2" : undefined
                                 }}
                                 value={row.AdINRCurAmt ?? 0}
-                                readOnly={curLabel === "USD"}
-                                onClick={() => autoFillRow(idx, "AdINRCurAmt")}
+                                readOnly={activePayMode.kind !== "master"}
+                                onClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt")}
                                 onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
                               />
                             </td>
+                            {extraCurrencies.map((c) => {
+                              const isActiveExtra =
+                                activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
+                              return (
+                                <td key={`row-adj-${c.id}`}>
+                                  <Input
+                                    type="number"
+                                    className="form-control-sm text-end"
+                                    style={{
+                                      ...fieldH,
+                                      backgroundColor: isActiveExtra ? "#98ecc2" : undefined
+                                    }}
+                                    value={row.AdExtraAmts?.[c.id] ?? 0}
+                                    readOnly={!isActiveExtra}
+                                    onClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id)}
+                                    onChange={(e) => updatePendingRow(idx, "AdExtraAmt", e.target.value, c.id)}
+                                  />
+                                </td>
+                              );
+                            })}
                             <td>
                               <Input
                                 type="text"
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.sBaseRate) === 1 ? "#FFCCCB" : undefined
+                                  backgroundColor: activePayMode.kind === "stock" ? "#FFCCCB" : undefined
                                 }}
                                 value={fmtNum(row.RemUSDAmount)}
                                 readOnly
@@ -1384,12 +1526,34 @@ const PaymentForm = ({ mode }) => {
                                 className="form-control-sm text-end"
                                 style={{
                                   ...fieldH,
-                                  backgroundColor: toNum(form.mBaseRate) === 1 ? "#FFCCCB" : undefined
+                                  backgroundColor: activePayMode.kind === "master" ? "#FFCCCB" : undefined
                                 }}
                                 value={fmtNum(row.RemINRCurAmt)}
                                 readOnly
                               />
                             </td>
+                            {extraCurrencies.map((c) => {
+                              const isActiveExtra =
+                                activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
+                              const remVal =
+                                row.RemExtraAmts?.[c.id] !== undefined
+                                  ? row.RemExtraAmts[c.id]
+                                  : getExtraInvoiceAmt(row, c) - toNum(row.AdExtraAmts?.[c.id]);
+                              return (
+                                <td key={`row-rem-${c.id}`}>
+                                  <Input
+                                    type="text"
+                                    className="form-control-sm text-end"
+                                    style={{
+                                      ...fieldH,
+                                      backgroundColor: isActiveExtra ? "#FFCCCB" : undefined
+                                    }}
+                                    value={fmtNum(remVal)}
+                                    readOnly
+                                  />
+                                </td>
+                              );
+                            })}
                             <td>{getVal(row, "TrnType", "trnType")}</td>
                             <td>{getVal(row, "InvCode", "invCode")}</td>
                           </tr>
