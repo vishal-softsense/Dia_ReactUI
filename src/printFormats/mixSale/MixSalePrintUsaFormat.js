@@ -260,17 +260,21 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const isMaster =
     !isUsd &&
     (rawCurrency.toUpperCase() === "INR" ||
-     rawCurrency === "₹" ||
-     (rawCurrency && masterSymbol && rawCurrency.toUpperCase() === masterSymbol.toUpperCase()) ||
-     curCode === "1");
+      rawCurrency === "₹" ||
+      (rawCurrency && masterSymbol && rawCurrency.toUpperCase() === masterSymbol.toUpperCase()) ||
+      curCode === "1");
+  const isMasterInr =
+    isMaster && (masterSymbol.toUpperCase() === "INR" || rawCurrency.toUpperCase() === "INR" || rawCurrency === "₹");
 
   const currencySymbol =
     getVal(data, "CurrencySymbol", "currencySymbol") ||
-    (isUsd ? "$" : (isMaster ? "₹" : (rawCurrency || "$")));
+    (isUsd ? "$" : (isMasterInr ? "₹" : (rawCurrency || masterSymbol || "$")));
 
   const amountHeader = isUsd
     ? "Amount US $"
-    : (isMaster ? "Amount INR (₹)" : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
+    : (isMasterInr
+        ? "Amount INR (₹)"
+        : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
 
   const totalAmount = Number(totals.amount) || 0;
   const totalCarat = Number(totals.wt) || 0;
@@ -416,7 +420,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
             textAlign: "justify",
             margin: "7px 0",
             fontFamily: "Segoe UI"
-            
+
           }}
         >
           {company.information}

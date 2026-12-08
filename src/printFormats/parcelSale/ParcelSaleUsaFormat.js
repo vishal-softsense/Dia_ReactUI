@@ -3,6 +3,7 @@ import {
   fmtCarat,
   fmtDateMMM,
   fmtNum,
+  getPrintExtraCurrencyTotals,
   getVal,
   paginateVariable,
   resolveTransactionPrintTotals
@@ -16,6 +17,7 @@ const itemTd = { border: "1px solid #999", padding: "0 6px", textAlign: "center"
 const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 23, first: 34, middle: 34, last: 23 });
   const {
+    effectiveCurrency,
     amountHeader,
     summaryCurrencyLabel,
     isUsd,
@@ -37,6 +39,14 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     : roundOffVal !== 0
       ? roundOffVal
       : finalAmount - subTotal;
+  const extraCurrencyTotals = getPrintExtraCurrencyTotals({
+    data,
+    items,
+    company,
+    finalTotal: finalAmount,
+    isUsd,
+    currentCurrency: effectiveCurrency
+  });
 
   const renderHeader = () => (
     <>
@@ -187,6 +197,12 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td colSpan={6} style={{ border: "1px solid #999" }}></td>
                       <td style={{ ...itemTd, fontWeight: "bold", fontSize: 13, textAlign: "right", padding: 5 }}>{fmtNum(finalAmount, 2)}</td>
                     </tr>
+                    {extraCurrencyTotals.map((ex) => (
+                      <tr key={ex.symbol}>
+                        <td colSpan={6} style={{ ...itemTd, fontWeight: "bold", fontSize: 12, textAlign: "right", padding: 5 }}>{`TOTAL ${ex.symbol}`}</td>
+                        <td style={{ ...itemTd, fontWeight: "bold", fontSize: 13, textAlign: "right", padding: 5 }}>{fmtNum(ex.amount, 2)}</td>
+                      </tr>
+                    ))}
                   </>
                 )}
               </tbody>
