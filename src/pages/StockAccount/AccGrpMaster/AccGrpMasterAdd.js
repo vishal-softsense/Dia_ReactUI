@@ -253,7 +253,7 @@ const AccGrpMasterAdd = () => {
         if (!form.accGrpName.trim()) currentErrors.accGrpName = true;
         if (!form.underGroup) currentErrors.underGroup = true;
         if (!form.accType) currentErrors.accType = true;
-        
+
         setErrors(currentErrors);
 
         if (nameExists) {
@@ -261,9 +261,16 @@ const AccGrpMasterAdd = () => {
             toggleTab("1");
             return;
         }
-        
+
         if (Object.keys(currentErrors).length > 0) {
             toast.error(t("Please fill all required fields"));
+            toggleTab("1");
+            return;
+        }
+
+        const isLeafAccount = !form.ag || String(form.ag).trim().toUpperCase() === "A";
+        if (isLeafAccount && !String(form.accEffCode || "").trim()) {
+            toast.error(t("Selected Account Type has no Effect Code (AccEffCode). Please pick a mapped Account Type."));
             toggleTab("1");
             return;
         }

@@ -51,14 +51,25 @@ const isZeroValue = (value) => {
     return !Number.isNaN(num) && num === 0;
 };
 
-/** MVC blankOnlyDoubleZeroRows — replace zero amounts with "-" */
-const blankZeroAmountCells = (tableElement) => {
-    if (!tableElement) return;
-    tableElement.querySelectorAll("td.trial-balance-amount-cell").forEach((cell) => {
-        if (isZeroValue(cell.textContent)) {
-            cell.textContent = "-";
-        }
-    });
+const parseLocalDateParts = (dateStr) => {
+    if (!dateStr) return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr).trim());
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (!year || !month || !day) return null;
+    return { year, month, day };
+};
+
+const formatAsOnDate = (dateStr) => {
+    if (!dateStr) return "";
+    const parts = parseLocalDateParts(dateStr);
+    const d = parts ? new Date(parts.year, parts.month - 1, parts.day) : new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
+    return `${String(d.getDate()).padStart(2, "0")}/${d.toLocaleString("en-US", {
+        month: "short"
+    })}/${d.getFullYear()}`;
 };
 
 const escapeHtml = (value) => {
@@ -80,6 +91,10 @@ const formatAmountCell = (value, hideZeroBalance) => {
 
 const formatLedgerDate = (dateStr) => {
     if (!dateStr) return "";
+    const parts = parseLocalDateParts(dateStr);
+    if (parts) {
+        return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+    }
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) return String(dateStr);
     const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -90,7 +105,8 @@ const formatLedgerDate = (dateStr) => {
 /** MVC openLedgerModal: FromDate = ToDate minus 1 year */
 const getLedgerFromDate = (toDateYmd) => {
     if (!toDateYmd) return "";
-    const d = new Date(toDateYmd);
+    const parts = parseLocalDateParts(toDateYmd);
+    const d = parts ? new Date(parts.year, parts.month - 1, parts.day) : new Date(toDateYmd);
     if (Number.isNaN(d.getTime())) return "";
     d.setFullYear(d.getFullYear() - 1);
     const dd = String(d.getDate()).padStart(2, "0");
@@ -153,7 +169,7 @@ const buildTrialBalancePrintHtml = ({
         .join("");
 
     const logoBlock = logoUrl
-        ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" style="max-height:90px;width:96px;object-fit:contain;" />`
+        ? `<img src="${escapeHtml(logoUrl)}" alt="Company Logo" style="max-height:90px;width:96px;object-fit:contain;" onerror="this.style.display='none'" />`
         : "";
 
     return `<!DOCTYPE html>
@@ -394,12 +410,6 @@ const TrialBalanceSheetReport = () => {
         checkPermission();
     }, [loadSymbols, t]);
 
-    useEffect(() => {
-        if (showReport && hideZeroBalance && tableRef.current) {
-            blankZeroAmountCells(tableRef.current);
-        }
-    }, [showReport, hideZeroBalance, reportData]);
-
     const grandTotal = useMemo(() => {
         const totals = {};
         SUM_COLUMNS.forEach((col) => {
@@ -438,11 +448,8 @@ const TrialBalanceSheetReport = () => {
             setShowReport(true);
             setShowFilters(false);
 
-            const today = new Date();
-            const formattedDate = `${today.getDate().toString().padStart(2, "0")}/${today.toLocaleString("en-US", {
-                month: "short"
-            })}/${today.getFullYear()}`;
-            setReportDate(`As on  ${formattedDate}`);
+            const formattedDate = formatAsOnDate(toDate);
+            setReportDate(formattedDate ? `As on  ${formattedDate}` : "");
         } catch (err) {
             console.error(err);
             const status = err?.response?.status || err?.status;
@@ -884,7 +891,10 @@ const TrialBalanceSheetReport = () => {
                                                     <img
                                                         src={logoUrl}
                                                         alt="Company Logo"
-                                                        style={{ maxHeight: 90, width: 96 }}
+                                                        style={{ maxHeight: 90, width: 96, objectFit: "contain" }}
+                                                        onError={(e) => {
+                                                            e.currentTarget.style.display = "none";
+                                                        }}
                                                     />
                                                 ) : null}
                                             </div>
@@ -973,7 +983,7 @@ const TrialBalanceSheetReport = () => {
                                                         <tr key={`${item.MainAccountName}-${item.Type}-${index}`}>
                                                             {columns.map((col) => {
                                                                 if (SUM_COLUMNS.includes(col.key)) {
-                                                                    const text = formatAmountCell(item[col.key], false);
+                                                                    const text = formatAmountCell(item[col.key], hideZeroBalance);
                                                                     return (
                                                                         <td key={col.key} className="trial-balance-amount-cell">
                                                                             {text}
@@ -1055,7 +1065,10 @@ const TrialBalanceSheetReport = () => {
                                     <img
                                         src={logoUrl}
                                         alt="Company Logo"
-                                        style={{ maxHeight: 90, width: 96 }}
+                                        style={{ maxHeight: 90, width: 96, objectFit: "contain" }}
+                                        onError={(e) => {
+                                            e.currentTarget.style.display = "none";
+                                        }}
                                     />
                                 ) : null}
                             </div>
