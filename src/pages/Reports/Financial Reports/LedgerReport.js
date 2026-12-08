@@ -450,6 +450,49 @@ const formatRunningDate = (value) => {
  * Right side uses Date1 / DueDate1 / VType1 / Account1 / Carats1
  * (API renames duplicate SP columns the same way MVC DataTable.Load does).
  */
+const normalizeExtraCurrencies = (list = []) => {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : [])
+        .map((c) => ({
+            id: Number(c?.id ?? c?.ID ?? 0),
+            symbol: String(c?.symbol ?? c?.Symbol ?? c?.name ?? c?.Name ?? "").trim(),
+            name: String(c?.name ?? c?.Name ?? "").trim(),
+            stockCurrencyOperator:
+                String(c?.stockCurrencyOperator ?? c?.StockCurrencyOperator ?? "*").trim() || "*",
+            stockCurrencyRate: Number(c?.stockCurrencyRate ?? c?.StockCurrencyRate ?? 0),
+            masterCurrencyOperator:
+                String(c?.masterCurrencyOperator ?? c?.MasterCurrencyOperator ?? "*").trim() || "*",
+            masterCurrencyRate: Number(c?.masterCurrencyRate ?? c?.MasterCurrencyRate ?? 0)
+        }))
+        .filter((c) => {
+            if (!c.symbol || c.masterCurrencyRate === 1 || c.stockCurrencyRate === 1) return false;
+            const k = c.symbol.toUpperCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+        });
+};
+
+const convertStockToExtra = (stockAmt, cur) => {
+    const amt = toNumber(stockAmt);
+    const rate = Number(cur?.stockCurrencyRate ?? 0);
+    if (amt === 0 || rate <= 0) return 0;
+    return cur?.stockCurrencyOperator === "/" ? amt * rate : amt / rate;
+};
+
+const getExtraAmtFromMap = (extraMap, stockAmt, cur) => {
+    const sym = cur?.symbol || "";
+    if (extraMap && typeof extraMap === "object") {
+        const matchKey = Object.keys(extraMap).find(
+            (k) => k.toLowerCase() === sym.toLowerCase()
+        );
+        if (matchKey !== undefined && extraMap[matchKey] !== null && extraMap[matchKey] !== undefined) {
+            return toNumber(extraMap[matchKey]);
+        }
+    }
+    return convertStockToExtra(stockAmt, cur);
+};
+
 const mapDualLedgerRow = (row) => ({
     date: getRowVal(row, "Date", "date", "TrnDate", "trnDate"),
     dueDate: getRowVal(row, "DueDate", "dueDate"),
@@ -458,6 +501,7 @@ const mapDualLedgerRow = (row) => ({
     carats: getRowVal(row, "Carats", "carats"),
     sDebit: getRowVal(row, "SDebitAmount", "sDebitAmount", "SDebit", "sDebit"),
     mDebit: getRowVal(row, "MDebitAmount", "mDebitAmount", "MDebit", "mDebit"),
+    extraDebit: getRowVal(row, "ExtraDebitAmounts", "extraDebitAmounts") || {},
     invDesc: safeText(getRowVal(row, "InvDescription", "invDescription", "Description")),
     date1: getRowVal(row, "Date1", "date1", "TrnDate1", "trnDate1"),
     dueDate1: getRowVal(row, "DueDate1", "dueDate1"),
@@ -466,6 +510,7 @@ const mapDualLedgerRow = (row) => ({
     carats1: getRowVal(row, "Carats1", "carats1"),
     sCredit: getRowVal(row, "SCreditAmount", "sCreditAmount", "SCredit", "sCredit"),
     mCredit: getRowVal(row, "MCreditAmount", "mCreditAmount", "MCredit", "mCredit"),
+    extraCredit: getRowVal(row, "ExtraCreditAmounts", "extraCreditAmounts") || {},
     invDesc1: safeText(getRowVal(row, "InvDescription1", "invDescription1", "Description1")),
     gCode: getRowVal(row, "GCode", "gCode", "GCODE", "gcode", "JvCode", "jvCode"),
     vCode: getRowVal(row, "VCode", "vCode", "Vcode", "vcode", "VCODE", "InvCode", "invCode"),
@@ -485,10 +530,16 @@ const fmtAmt = (value) => {
     return num.toFixed(2);
 };
 
-const ledgerPrintFields = (mode, stockSymbol, masterSymbol) => {
+const ledgerPrintFields = (mode, stockSymbol, masterSymbol, extraCurrencies = []) => {
     const stock = stockSymbol || "Stock";
     const master = masterSymbol || "Master";
+    const extras = normalizeExtraCurrencies(extraCurrencies);
     if (mode === "running") {
+        const extraFields = extras.flatMap((c) => [
+            { key: `extraDebit:${c.symbol}`, symbol: c.symbol, label: `debit ${c.symbol}`, checked: true },
+            { key: `extraCredit:${c.symbol}`, symbol: c.symbol, label: `credit ${c.symbol}`, checked: true },
+            { key: `extraBal:${c.symbol}`, symbol: c.symbol, label: `${c.symbol} balance`, checked: true }
+        ]);
         return [
             { key: "jvdate", label: "jvdate", checked: true },
             { key: "vtype", label: "type", checked: false },
@@ -498,7 +549,8 @@ const ledgerPrintFields = (mode, stockSymbol, masterSymbol) => {
             { key: "clBalance", label: "cL balance", checked: true },
             { key: "masterDebit", label: `debit ${master}`, checked: true },
             { key: "masterCredit", label: `credit ${master}`, checked: true },
-            { key: "cBalance", label: "c balance", checked: true }
+            { key: "cBalance", label: "c balance", checked: true },
+            ...extraFields
         ];
     }
     return [
@@ -509,11 +561,17 @@ const ledgerPrintFields = (mode, stockSymbol, masterSymbol) => {
         { key: "carats", label: "Carats", checked: true },
         { key: "stockAmt", label: `${stock} Amt`, checked: true },
         { key: "masterAmt", label: `${master} Amt`, checked: true },
+        ...extras.map((c) => ({
+            key: `extraAmt:${c.symbol}`,
+            symbol: c.symbol,
+            label: `${c.symbol} Amt`,
+            checked: true
+        })),
         { key: "description", label: "Description", checked: false }
     ];
 };
 
-const dualPrintCell = (row, key, side) => {
+const dualPrintCell = (row, key, side, extraCurrencies = []) => {
     const credit = side === "credit";
     if (key === "date") return escapeHtml(formatLedgerDate(credit ? row.date1 : row.date));
     if (key === "dueDate") return escapeHtml(formatLedgerDate(credit ? row.dueDate1 : row.dueDate));
@@ -522,11 +580,19 @@ const dualPrintCell = (row, key, side) => {
     if (key === "carats") return escapeHtml(fmtCarats(credit ? row.carats1 : row.carats));
     if (key === "stockAmt") return escapeHtml(fmtAmt(credit ? row.sCredit : row.sDebit));
     if (key === "masterAmt") return escapeHtml(fmtAmt(credit ? row.mCredit : row.mDebit));
+    if (key.startsWith("extraAmt:")) {
+        const sym = key.slice("extraAmt:".length);
+        const cur = extraCurrencies.find((c) => c.symbol.toLowerCase() === sym.toLowerCase()) || { symbol: sym };
+        const val = credit
+            ? getExtraAmtFromMap(row.extraCredit, row.sCredit, cur)
+            : getExtraAmtFromMap(row.extraDebit, row.sDebit, cur);
+        return escapeHtml(fmtAmt(val));
+    }
     if (key === "description") return escapeHtml(credit ? row.invDesc1 : row.invDesc);
     return "";
 };
 
-const runningPrintCell = (row, key) => {
+const runningPrintCell = (row, key, extraCurrencies = []) => {
     if (key === "jvdate") {
         return escapeHtml(formatRunningDate(getRowVal(row, "JVDate", "jvDate", "FormattedJvDate")));
     }
@@ -538,11 +604,33 @@ const runningPrintCell = (row, key) => {
     if (key === "masterDebit") return escapeHtml(fmtAmt(getRowVal(row, "MasterDebit", "masterDebit")));
     if (key === "masterCredit") return escapeHtml(fmtAmt(getRowVal(row, "MasterCredit", "masterCredit")));
     if (key === "cBalance") return escapeHtml(fmtAmt(getRowVal(row, "MasterFinalAmount", "masterFinalAmount")));
+    if (key.startsWith("extraDebit:")) {
+        const sym = key.slice("extraDebit:".length);
+        const cur = extraCurrencies.find((c) => c.symbol.toLowerCase() === sym.toLowerCase()) || { symbol: sym };
+        const map = getRowVal(row, "ExtraDebitAmounts", "extraDebitAmounts");
+        return escapeHtml(fmtAmt(getExtraAmtFromMap(map, getRowVal(row, "StockDebit", "stockDebit"), cur)));
+    }
+    if (key.startsWith("extraCredit:")) {
+        const sym = key.slice("extraCredit:".length);
+        const cur = extraCurrencies.find((c) => c.symbol.toLowerCase() === sym.toLowerCase()) || { symbol: sym };
+        const map = getRowVal(row, "ExtraCreditAmounts", "extraCreditAmounts");
+        return escapeHtml(fmtAmt(getExtraAmtFromMap(map, getRowVal(row, "StockCredit", "stockCredit"), cur)));
+    }
+    if (key.startsWith("extraBal:")) {
+        const sym = key.slice("extraBal:".length);
+        const cur = extraCurrencies.find((c) => c.symbol.toLowerCase() === sym.toLowerCase()) || { symbol: sym };
+        const map = getRowVal(row, "ExtraFinalAmounts", "extraFinalAmounts");
+        return escapeHtml(fmtAmt(getExtraAmtFromMap(map, getRowVal(row, "StockFinalAmount", "stockFinalAmount"), cur)));
+    }
     return "";
 };
 
 const amountAlign = (key) =>
-    ["carats", "stockAmt", "masterAmt", "stockDebit", "stockCredit", "clBalance", "masterDebit", "masterCredit", "cBalance"].includes(key)
+    ["carats", "stockAmt", "masterAmt", "stockDebit", "stockCredit", "clBalance", "masterDebit", "masterCredit", "cBalance"].includes(key) ||
+    key.startsWith("extraAmt:") ||
+    key.startsWith("extraDebit:") ||
+    key.startsWith("extraCredit:") ||
+    key.startsWith("extraBal:")
         ? "text-end"
         : "text-center";
 
@@ -555,8 +643,10 @@ const buildCustomLedgerHtml = ({
     logoUrl,
     partyTitle,
     fromDate,
-    toDate
+    toDate,
+    extraCurrencies = []
 }) => {
+    const extras = normalizeExtraCurrencies(extraCurrencies);
     const selected = fields.filter((field) => field.checked);
     const headerCells = (prefix) =>
         selected
@@ -580,14 +670,26 @@ const buildCustomLedgerHtml = ({
     let body = "";
     let footer = "";
     if (mode === "running") {
-        const totals = { stockDebit: 0, stockCredit: 0, masterDebit: 0, masterCredit: 0 };
+        const totals = { stockDebit: 0, stockCredit: 0, masterDebit: 0, masterCredit: 0, extraDebit: {}, extraCredit: {} };
+        extras.forEach((c) => {
+            totals.extraDebit[c.symbol] = 0;
+            totals.extraCredit[c.symbol] = 0;
+        });
         (runningRows || []).forEach((row) => {
-            totals.stockDebit += toNumber(getRowVal(row, "StockDebit", "stockDebit"));
-            totals.stockCredit += toNumber(getRowVal(row, "StockCredit", "stockCredit"));
+            const sD = toNumber(getRowVal(row, "StockDebit", "stockDebit"));
+            const sC = toNumber(getRowVal(row, "StockCredit", "stockCredit"));
+            totals.stockDebit += sD;
+            totals.stockCredit += sC;
             totals.masterDebit += toNumber(getRowVal(row, "MasterDebit", "masterDebit"));
             totals.masterCredit += toNumber(getRowVal(row, "MasterCredit", "masterCredit"));
+            const exD = getRowVal(row, "ExtraDebitAmounts", "extraDebitAmounts");
+            const exC = getRowVal(row, "ExtraCreditAmounts", "extraCreditAmounts");
+            extras.forEach((c) => {
+                totals.extraDebit[c.symbol] += getExtraAmtFromMap(exD, sD, c);
+                totals.extraCredit[c.symbol] += getExtraAmtFromMap(exC, sC, c);
+            });
             body += `<tr>${selected
-                .map((field) => `<td class="${amountAlign(field.key)}">${runningPrintCell(row, field.key)}</td>`)
+                .map((field) => `<td class="${amountAlign(field.key)}">${runningPrintCell(row, field.key, extras)}</td>`)
                 .join("")}</tr>`;
         });
         footer = `<tr>${selected
@@ -597,19 +699,35 @@ const buildCustomLedgerHtml = ({
                 if (field.key === "stockCredit") return `<td class="text-end"><strong>${totals.stockCredit.toFixed(2)}</strong></td>`;
                 if (field.key === "masterDebit") return `<td class="text-end"><strong>${totals.masterDebit.toFixed(2)}</strong></td>`;
                 if (field.key === "masterCredit") return `<td class="text-end"><strong>${totals.masterCredit.toFixed(2)}</strong></td>`;
+                if (field.key.startsWith("extraDebit:")) {
+                    const sym = field.key.slice("extraDebit:".length);
+                    return `<td class="text-end"><strong>${(totals.extraDebit[sym] || 0).toFixed(2)}</strong></td>`;
+                }
+                if (field.key.startsWith("extraCredit:")) {
+                    const sym = field.key.slice("extraCredit:".length);
+                    return `<td class="text-end"><strong>${(totals.extraCredit[sym] || 0).toFixed(2)}</strong></td>`;
+                }
                 return "<td></td>";
             })
             .join("")}</tr>`;
     } else {
-        const totals = { sDebit: 0, mDebit: 0, sCredit: 0, mCredit: 0 };
+        const totals = { sDebit: 0, mDebit: 0, sCredit: 0, mCredit: 0, extraDebit: {}, extraCredit: {} };
+        extras.forEach((c) => {
+            totals.extraDebit[c.symbol] = 0;
+            totals.extraCredit[c.symbol] = 0;
+        });
         (dualRows || []).forEach((row) => {
             totals.sDebit += toNumber(row.sDebit);
             totals.mDebit += toNumber(row.mDebit);
             totals.sCredit += toNumber(row.sCredit);
             totals.mCredit += toNumber(row.mCredit);
+            extras.forEach((c) => {
+                totals.extraDebit[c.symbol] += getExtraAmtFromMap(row.extraDebit, row.sDebit, c);
+                totals.extraCredit[c.symbol] += getExtraAmtFromMap(row.extraCredit, row.sCredit, c);
+            });
             const cells = (side) =>
                 selected
-                    .map((field) => `<td class="${amountAlign(field.key)}">${dualPrintCell(row, field.key, side)}</td>`)
+                    .map((field) => `<td class="${amountAlign(field.key)}">${dualPrintCell(row, field.key, side, extras)}</td>`)
                     .join("");
             body += `<tr>${cells("debit")}${cells("credit")}</tr>`;
         });
@@ -621,6 +739,11 @@ const buildCustomLedgerHtml = ({
             }
             if (field.key === "masterAmt") {
                 const value = side === "credit" ? totals.mCredit : totals.mDebit;
+                return `<td class="text-end"><strong>${value.toFixed(2)}</strong></td>`;
+            }
+            if (field.key.startsWith("extraAmt:")) {
+                const sym = field.key.slice("extraAmt:".length);
+                const value = side === "credit" ? (totals.extraCredit[sym] || 0) : (totals.extraDebit[sym] || 0);
                 return `<td class="text-end"><strong>${value.toFixed(2)}</strong></td>`;
             }
             return "<td></td>";
@@ -638,6 +761,17 @@ const buildCustomLedgerHtml = ({
             }
             if (field.key === "masterAmt" && side === "credit" && totals.mCredit > totals.mDebit) {
                 return `<td class="text-end"><strong>${(totals.mCredit - totals.mDebit).toFixed(2)}</strong></td>`;
+            }
+            if (field.key.startsWith("extraAmt:")) {
+                const sym = field.key.slice("extraAmt:".length);
+                const exD = totals.extraDebit[sym] || 0;
+                const exC = totals.extraCredit[sym] || 0;
+                if (side === "debit" && exD > exC) {
+                    return `<td class="text-end"><strong>${(exD - exC).toFixed(2)}</strong></td>`;
+                }
+                if (side === "credit" && exC > exD) {
+                    return `<td class="text-end"><strong>${(exC - exD).toFixed(2)}</strong></td>`;
+                }
             }
             return "<td></td>";
         };
@@ -872,6 +1006,9 @@ const LedgerReport = () => {
     const [companyInfo, setCompanyInfo] = useState(() => getCachedReportCompany());
     const [stockSymbol, setStockSymbol] = useState(() => getCachedReportCompany().stockSymbol || "");
     const [masterSymbol, setMasterSymbol] = useState(() => getCachedReportCompany().masterSymbol || "");
+    const [extraCurrencies, setExtraCurrencies] = useState(() =>
+        normalizeExtraCurrencies(getCachedReportCompany().extraCurrencies)
+    );
     const tableMaxHeight = useViewportTableHeight(tableScrollRef, {
         enabled: hasSearched && !!reportMode,
         deps: [hasSearched, reportMode, dualRows.length, runningRows.length],
@@ -883,6 +1020,7 @@ const LedgerReport = () => {
         const cached = getCachedReportCompany();
         setStockSymbol(company?.stockSymbol || cached.stockSymbol || "");
         setMasterSymbol(company?.masterSymbol || cached.masterSymbol || "");
+        setExtraCurrencies(normalizeExtraCurrencies(company?.extraCurrencies || cached.extraCurrencies));
     }, []);
 
     useEffect(() => {
@@ -986,6 +1124,10 @@ const LedgerReport = () => {
             if (filters.reportStyle === "Dual Ledger") {
                 const response = await getLedgerReportLists(payload);
                 const list = response?.data || response?.Data || [];
+                const respExtra = response?.extraCurrencies || response?.ExtraCurrencies;
+                if (Array.isArray(respExtra)) {
+                    setExtraCurrencies(normalizeExtraCurrencies(respExtra));
+                }
                 setDualRows(Array.isArray(list) ? list : []);
                 setRunningRows([]);
                 setReportMode("dual");
@@ -998,6 +1140,10 @@ const LedgerReport = () => {
                     return;
                 }
                 const list = response?.Data || response?.data || [];
+                const respExtra = response?.extraCurrencies || response?.ExtraCurrencies;
+                if (Array.isArray(respExtra)) {
+                    setExtraCurrencies(normalizeExtraCurrencies(respExtra));
+                }
                 setRunningRows(Array.isArray(list) ? list : []);
                 setDualRows([]);
                 setReportMode("running");
@@ -1108,7 +1254,8 @@ const LedgerReport = () => {
                     printWin.close();
                     return;
                 }
-                const fields = ledgerPrintFields(loaded.mode, stockSymbol, masterSymbol).map((field) => ({
+                const activeExtra = loaded.extraCurrencies || extraCurrencies;
+                const fields = ledgerPrintFields(loaded.mode, stockSymbol, masterSymbol, activeExtra).map((field) => ({
                     ...field,
                     checked: true
                 }));
@@ -1125,7 +1272,8 @@ const LedgerReport = () => {
                         logoUrl: resolveCompanyLogoUrl((loaded.company || companyInfo)?.companyLogo),
                         partyTitle: selectedParty?.accGrpName || selectedParty?.label || "",
                         fromDate: filters.fromDate,
-                        toDate: filters.toDate
+                        toDate: filters.toDate,
+                        extraCurrencies: activeExtra
                     })
                 );
             } catch (err) {
@@ -1270,11 +1418,16 @@ ${printArea.innerHTML}
             const response = await getLedgerReportLists(payload);
             const list = response?.data || response?.Data || [];
             const rows = Array.isArray(list) ? list : [];
+            const respExtra = response?.extraCurrencies || response?.ExtraCurrencies;
+            const resolvedExtra = Array.isArray(respExtra)
+                ? normalizeExtraCurrencies(respExtra)
+                : extraCurrencies;
+            if (Array.isArray(respExtra)) setExtraCurrencies(resolvedExtra);
             setDualRows(rows);
             setRunningRows([]);
             setReportMode("dual");
             setHasSearched(true);
-            return { mode: "dual", dual: rows.map(mapDualLedgerRow), running: [], company: company || companyInfo };
+            return { mode: "dual", dual: rows.map(mapDualLedgerRow), running: [], company: company || companyInfo, extraCurrencies: resolvedExtra };
         }
         const response = await getLedgerReportList1(payload);
         if (response?.success === false) {
@@ -1283,11 +1436,16 @@ ${printArea.innerHTML}
         }
         const list = response?.Data || response?.data || [];
         const rows = Array.isArray(list) ? list : [];
+        const respExtra = response?.extraCurrencies || response?.ExtraCurrencies;
+        const resolvedExtra = Array.isArray(respExtra)
+            ? normalizeExtraCurrencies(respExtra)
+            : extraCurrencies;
+        if (Array.isArray(respExtra)) setExtraCurrencies(resolvedExtra);
         setRunningRows(rows);
         setDualRows([]);
         setReportMode("running");
         setHasSearched(true);
-        return { mode: "running", dual: [], running: rows, company: company || companyInfo };
+        return { mode: "running", dual: [], running: rows, company: company || companyInfo, extraCurrencies: resolvedExtra };
     };
 
     const openCustomPrint = () => {
@@ -1299,7 +1457,7 @@ ${printArea.innerHTML}
             ? (filters.reportStyle === "Running Balance Ledger" ? "running" : "dual")
             : reportMode;
         setCustomPrintMode(mode);
-        setCustomFields(ledgerPrintFields(mode, stockSymbol, masterSymbol));
+        setCustomFields(ledgerPrintFields(mode, stockSymbol, masterSymbol, extraCurrencies));
         setCustomPrintOpen(true);
     };
 
@@ -1320,6 +1478,7 @@ ${printArea.innerHTML}
             let dual = dualMappedRows;
             let running = runningRows;
             let company = companyInfo;
+            let activeExtra = extraCurrencies;
             if (!hasSearched || reportMode !== mode) {
                 const loaded = await collectLedger();
                 if (!loaded) {
@@ -1329,6 +1488,7 @@ ${printArea.innerHTML}
                 dual = loaded.dual;
                 running = loaded.running;
                 company = loaded.company || companyInfo;
+                activeExtra = loaded.extraCurrencies || extraCurrencies;
             }
             const title = mode === "dual" ? "Dual Ledger Report" : "Running Balance Ledger Report";
             writeStyledPrintWindow(
@@ -1343,7 +1503,8 @@ ${printArea.innerHTML}
                     logoUrl: resolveCompanyLogoUrl((company || companyInfo)?.companyLogo),
                     partyTitle: selectedParty?.accGrpName || selectedParty?.label || "",
                     fromDate: filters.fromDate,
-                    toDate: filters.toDate
+                    toDate: filters.toDate,
+                    extraCurrencies: activeExtra
                 })
             );
         } catch (err) {
@@ -1362,30 +1523,54 @@ ${printArea.innerHTML}
         let mDebit = 0;
         let sCredit = 0;
         let mCredit = 0;
+        const extraDebit = {};
+        const extraCredit = {};
+        extraCurrencies.forEach((c) => {
+            extraDebit[c.symbol] = 0;
+            extraCredit[c.symbol] = 0;
+        });
         dualMappedRows.forEach((row) => {
             sDebit += toNumber(row.sDebit);
             mDebit += toNumber(row.mDebit);
             sCredit += toNumber(row.sCredit);
             mCredit += toNumber(row.mCredit);
+            extraCurrencies.forEach((c) => {
+                extraDebit[c.symbol] += getExtraAmtFromMap(row.extraDebit, row.sDebit, c);
+                extraCredit[c.symbol] += getExtraAmtFromMap(row.extraCredit, row.sCredit, c);
+            });
         });
-        return { sDebit, mDebit, sCredit, mCredit };
-    }, [dualMappedRows]);
+        return { sDebit, mDebit, sCredit, mCredit, extraDebit, extraCredit };
+    }, [dualMappedRows, extraCurrencies]);
 
     const runningTotals = useMemo(() => {
         const totals = {
             StockDebit: 0,
             StockCredit: 0,
             MasterDebit: 0,
-            MasterCredit: 0
+            MasterCredit: 0,
+            extraDebit: {},
+            extraCredit: {}
         };
+        extraCurrencies.forEach((c) => {
+            totals.extraDebit[c.symbol] = 0;
+            totals.extraCredit[c.symbol] = 0;
+        });
         runningRows.forEach((row) => {
-            totals.StockDebit += toNumber(getRowVal(row, "StockDebit", "stockDebit"));
-            totals.StockCredit += toNumber(getRowVal(row, "StockCredit", "stockCredit"));
+            const sD = toNumber(getRowVal(row, "StockDebit", "stockDebit"));
+            const sC = toNumber(getRowVal(row, "StockCredit", "stockCredit"));
+            totals.StockDebit += sD;
+            totals.StockCredit += sC;
             totals.MasterDebit += toNumber(getRowVal(row, "MasterDebit", "masterDebit"));
             totals.MasterCredit += toNumber(getRowVal(row, "MasterCredit", "masterCredit"));
+            const exD = getRowVal(row, "ExtraDebitAmounts", "extraDebitAmounts");
+            const exC = getRowVal(row, "ExtraCreditAmounts", "extraCreditAmounts");
+            extraCurrencies.forEach((c) => {
+                totals.extraDebit[c.symbol] += getExtraAmtFromMap(exD, sD, c);
+                totals.extraCredit[c.symbol] += getExtraAmtFromMap(exC, sC, c);
+            });
         });
         return totals;
-    }, [runningRows]);
+    }, [runningRows, extraCurrencies]);
 
     const companyLogoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
     const partyTitle = selectedParty?.accGrpName || selectedParty?.label || "";
@@ -1430,147 +1615,185 @@ ${printArea.innerHTML}
         </div>
     );
 
-    const renderDualTable = () => (
-        <div
-            ref={tableScrollRef}
-            className="table-responsive viewport-table-scroll"
-            style={{ maxHeight: tableMaxHeight }}
-        >
-            <Table
-                id="ledgerTable"
-                bordered
-                className="align-middle mb-0 ledger-report-table"
-                style={{ fontSize: "0.8rem", textAlign: "center" }}
+    const renderDualTable = () => {
+        const closingTdStyle = { fontWeight: "bold", textAlign: "right" };
+        const dualColCount = 16 + extraCurrencies.length * 2;
+        return (
+            <div
+                ref={tableScrollRef}
+                className="table-responsive viewport-table-scroll"
+                style={{ maxHeight: tableMaxHeight }}
             >
-                <thead>
-                    <tr className="text-center ledger-thead-row">
-                        <th>{t("Date")}</th>
-                        <th>{t("Due Date")}</th>
-                        <th>{t("VType")}</th>
-                        <th>{t("Debit Account")}</th>
-                        <th>{t("Carats")}</th>
-                        <th>{stockSymbol ? `${stockSymbol} Amt` : t("Stock Amt")}</th>
-                        <th>{masterSymbol ? `${masterSymbol} Amt` : t("Master Amt")}</th>
-                        <th>{t("Description")}</th>
-                        <th>{t("Date")}</th>
-                        <th>{t("Due Date")}</th>
-                        <th>{t("VType")}</th>
-                        <th>{t("Credit Account")}</th>
-                        <th>{t("Carats")}</th>
-                        <th>{stockSymbol ? `${stockSymbol} Amt` : t("Stock Amt")}</th>
-                        <th>{masterSymbol ? `${masterSymbol} Amt` : t("Master Amt")}</th>
-                        <th>{t("Description")}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {dualMappedRows.length === 0 ? (
-                        <tr>
-                            <td colSpan={16} className="text-center text-muted py-4">
-                                {t("No data found.")}
-                            </td>
+                <Table
+                    id="ledgerTable"
+                    bordered
+                    className="align-middle mb-0 ledger-report-table"
+                    style={{ fontSize: "0.8rem", textAlign: "center" }}
+                >
+                    <thead>
+                        <tr className="text-center ledger-thead-row">
+                            <th>{t("Date")}</th>
+                            <th>{t("Due Date")}</th>
+                            <th>{t("VType")}</th>
+                            <th>{t("Debit Account")}</th>
+                            <th>{t("Carats")}</th>
+                            <th>{stockSymbol ? `${stockSymbol} Amt` : t("Stock Amt")}</th>
+                            <th>{masterSymbol ? `${masterSymbol} Amt` : t("Master Amt")}</th>
+                            {extraCurrencies.map((c) => (
+                                <th key={`dh-${c.symbol}`}>{`${c.symbol} Amt`}</th>
+                            ))}
+                            <th>{t("Description")}</th>
+                            <th>{t("Date")}</th>
+                            <th>{t("Due Date")}</th>
+                            <th>{t("VType")}</th>
+                            <th>{t("Credit Account")}</th>
+                            <th>{t("Carats")}</th>
+                            <th>{stockSymbol ? `${stockSymbol} Amt` : t("Stock Amt")}</th>
+                            <th>{masterSymbol ? `${masterSymbol} Amt` : t("Master Amt")}</th>
+                            {extraCurrencies.map((c) => (
+                                <th key={`ch-${c.symbol}`}>{`${c.symbol} Amt`}</th>
+                            ))}
+                            <th>{t("Description")}</th>
                         </tr>
-                    ) : (
-                        dualMappedRows.map((row, idx) => {
-                            const hasLeftEntry = Boolean(
-                                row.date || row.dueDate || row.vtype || row.account || toNumber(row.sDebit) !== 0 || toNumber(row.mDebit) !== 0
-                            );
-                            const hasRightEntry = Boolean(
-                                row.date1 || row.dueDate1 || row.vtype1 || row.account1 || toNumber(row.sCredit) !== 0 || toNumber(row.mCredit) !== 0
-                            );
-                            return (
-                                <tr key={`dual-${idx}`}>
-                                    <td className="text-center text-nowrap">{formatLedgerDate(row.date)}</td>
-                                    <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate)}</td>
-                                    <td className="text-center text-nowrap">
-                                        <VTypeLink vtype={row.vtype} gCode={row.gCode} vCode={row.vCode} />
+                    </thead>
+                    <tbody>
+                        {dualMappedRows.length === 0 ? (
+                            <tr>
+                                <td colSpan={dualColCount} className="text-center text-muted py-4">
+                                    {t("No data found.")}
+                                </td>
+                            </tr>
+                        ) : (
+                            dualMappedRows.map((row, idx) => {
+                                const hasLeftEntry = Boolean(
+                                    row.date || row.dueDate || row.vtype || row.account || toNumber(row.sDebit) !== 0 || toNumber(row.mDebit) !== 0
+                                );
+                                const hasRightEntry = Boolean(
+                                    row.date1 || row.dueDate1 || row.vtype1 || row.account1 || toNumber(row.sCredit) !== 0 || toNumber(row.mCredit) !== 0
+                                );
+                                return (
+                                    <tr key={`dual-${idx}`}>
+                                        <td className="text-center text-nowrap">{formatLedgerDate(row.date)}</td>
+                                        <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate)}</td>
+                                        <td className="text-center text-nowrap">
+                                            <VTypeLink vtype={row.vtype} gCode={row.gCode} vCode={row.vCode} />
+                                        </td>
+                                        <td className="text-start text-nowrap">{row.account}</td>
+                                        <td className="text-end text-nowrap">{fmtCarats(row.carats)}</td>
+                                        <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.sDebit) : ""}</td>
+                                        <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.mDebit) : ""}</td>
+                                        {extraCurrencies.map((c) => (
+                                            <td key={`dc-${idx}-${c.symbol}`} className="text-end text-nowrap">
+                                                {hasLeftEntry ? fmtAmt(getExtraAmtFromMap(row.extraDebit, row.sDebit, c)) : ""}
+                                            </td>
+                                        ))}
+                                        <td className="text-start">{row.invDesc}</td>
+                                        <td className="text-center text-nowrap">{formatLedgerDate(row.date1)}</td>
+                                        <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate1)}</td>
+                                        <td className="text-center text-nowrap">
+                                            <VTypeLink vtype={row.vtype1} gCode={row.gCode1} vCode={row.vCode1} />
+                                        </td>
+                                        <td className="text-start text-nowrap">{row.account1}</td>
+                                        <td className="text-end text-nowrap">{fmtCarats(row.carats1)}</td>
+                                        <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.sCredit) : ""}</td>
+                                        <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.mCredit) : ""}</td>
+                                        {extraCurrencies.map((c) => (
+                                            <td key={`cc-${idx}-${c.symbol}`} className="text-end text-nowrap">
+                                                {hasRightEntry ? fmtAmt(getExtraAmtFromMap(row.extraCredit, row.sCredit, c)) : ""}
+                                            </td>
+                                        ))}
+                                        <td className="text-start">{row.invDesc1}</td>
+                                    </tr>
+                                );
+                            })
+                        )}
+                    </tbody>
+                    {dualMappedRows.length > 0 ? (
+                        <tfoot>
+                            <tr className="ledger-total-row">
+                                <td colSpan={5} className="text-end">
+                                    {t("Total")}:
+                                </td>
+                                <td className="text-end">{dualTotals.sDebit.toFixed(2)}</td>
+                                <td className="text-end">{dualTotals.mDebit.toFixed(2)}</td>
+                                {extraCurrencies.map((c) => (
+                                    <td key={`dt-${c.symbol}`} className="text-end">
+                                        {(dualTotals.extraDebit[c.symbol] || 0).toFixed(2)}
                                     </td>
-                                    <td className="text-start text-nowrap">{row.account}</td>
-                                    <td className="text-end text-nowrap">{fmtCarats(row.carats)}</td>
-                                    <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.sDebit) : ""}</td>
-                                    <td className="text-end text-nowrap">{hasLeftEntry ? fmtAmt(row.mDebit) : ""}</td>
-                                    <td className="text-start">{row.invDesc}</td>
-                                    <td className="text-center text-nowrap">{formatLedgerDate(row.date1)}</td>
-                                    <td className="text-center text-nowrap">{formatLedgerDate(row.dueDate1)}</td>
-                                    <td className="text-center text-nowrap">
-                                        <VTypeLink vtype={row.vtype1} gCode={row.gCode1} vCode={row.vCode1} />
+                                ))}
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td className="text-end">{dualTotals.sCredit.toFixed(2)}</td>
+                                <td className="text-end">{dualTotals.mCredit.toFixed(2)}</td>
+                                {extraCurrencies.map((c) => (
+                                    <td key={`ct-${c.symbol}`} className="text-end">
+                                        {(dualTotals.extraCredit[c.symbol] || 0).toFixed(2)}
                                     </td>
-                                    <td className="text-start text-nowrap">{row.account1}</td>
-                                    <td className="text-end text-nowrap">{fmtCarats(row.carats1)}</td>
-                                    <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.sCredit) : ""}</td>
-                                    <td className="text-end text-nowrap">{hasRightEntry ? fmtAmt(row.mCredit) : ""}</td>
-                                    <td className="text-start">{row.invDesc1}</td>
-                                </tr>
-                            );
-                        })
-                    )}
-                </tbody>
-                {dualMappedRows.length > 0 ? (
-                    <tfoot>
-                        <tr className="ledger-total-row">
-                            <td colSpan={5} className="text-end">
-                                {t("Total")}:
-                            </td>
-                            <td className="text-end">{dualTotals.sDebit.toFixed(2)}</td>
-                            <td className="text-end">{dualTotals.mDebit.toFixed(2)}</td>
-                            <td />
-                            <td />
-                            <td />
-                            <td />
-                            <td />
-                            <td />
-                            <td className="text-end">{dualTotals.sCredit.toFixed(2)}</td>
-                            <td className="text-end">{dualTotals.mCredit.toFixed(2)}</td>
-                            <td />
-                        </tr>
-                        <tr id="closing-bal-row">
-                            {Array.from({ length: 16 }).map((_, i) => {
-                                const closingTdStyle = {
-                                    fontWeight: "bold",
-                                    textAlign: "right"
-                                };
-                                if (i === 4) {
+                                ))}
+                                <td />
+                            </tr>
+                            <tr id="closing-bal-row">
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td style={closingTdStyle}>{t("Closing Bal.")}</td>
+                                <td className={dualTotals.sDebit > dualTotals.sCredit ? "ledger-closing-amt" : undefined} style={dualTotals.sDebit > dualTotals.sCredit ? closingTdStyle : undefined}>
+                                    {dualTotals.sDebit > dualTotals.sCredit ? (dualTotals.sDebit - dualTotals.sCredit).toFixed(2) : ""}
+                                </td>
+                                <td className={dualTotals.mDebit > dualTotals.mCredit ? "ledger-closing-amt" : undefined} style={dualTotals.mDebit > dualTotals.mCredit ? closingTdStyle : undefined}>
+                                    {dualTotals.mDebit > dualTotals.mCredit ? (dualTotals.mDebit - dualTotals.mCredit).toFixed(2) : ""}
+                                </td>
+                                {extraCurrencies.map((c) => {
+                                    const exD = dualTotals.extraDebit[c.symbol] || 0;
+                                    const exC = dualTotals.extraCredit[c.symbol] || 0;
                                     return (
-                                        <td key={i} style={{ fontWeight: "bold", textAlign: "right" }}>
-                                            {t("Closing Bal.")}
+                                        <td
+                                            key={`dcb-${c.symbol}`}
+                                            className={exD > exC ? "ledger-closing-amt" : undefined}
+                                            style={exD > exC ? closingTdStyle : undefined}
+                                        >
+                                            {exD > exC ? (exD - exC).toFixed(2) : ""}
                                         </td>
                                     );
-                                }
-                                if (i === 5 && dualTotals.sDebit > dualTotals.sCredit) {
+                                })}
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td />
+                                <td className={dualTotals.sCredit > dualTotals.sDebit ? "ledger-closing-amt" : undefined} style={dualTotals.sCredit > dualTotals.sDebit ? closingTdStyle : undefined}>
+                                    {dualTotals.sCredit > dualTotals.sDebit ? (dualTotals.sCredit - dualTotals.sDebit).toFixed(2) : ""}
+                                </td>
+                                <td className={dualTotals.mCredit > dualTotals.mDebit ? "ledger-closing-amt" : undefined} style={dualTotals.mCredit > dualTotals.mDebit ? closingTdStyle : undefined}>
+                                    {dualTotals.mCredit > dualTotals.mDebit ? (dualTotals.mCredit - dualTotals.mDebit).toFixed(2) : ""}
+                                </td>
+                                {extraCurrencies.map((c) => {
+                                    const exD = dualTotals.extraDebit[c.symbol] || 0;
+                                    const exC = dualTotals.extraCredit[c.symbol] || 0;
                                     return (
-                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
-                                            {(dualTotals.sDebit - dualTotals.sCredit).toFixed(2)}
+                                        <td
+                                            key={`ccb-${c.symbol}`}
+                                            className={exC > exD ? "ledger-closing-amt" : undefined}
+                                            style={exC > exD ? closingTdStyle : undefined}
+                                        >
+                                            {exC > exD ? (exC - exD).toFixed(2) : ""}
                                         </td>
                                     );
-                                }
-                                if (i === 6 && dualTotals.mDebit > dualTotals.mCredit) {
-                                    return (
-                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
-                                            {(dualTotals.mDebit - dualTotals.mCredit).toFixed(2)}
-                                        </td>
-                                    );
-                                }
-                                if (i === 13 && dualTotals.sCredit > dualTotals.sDebit) {
-                                    return (
-                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
-                                            {(dualTotals.sCredit - dualTotals.sDebit).toFixed(2)}
-                                        </td>
-                                    );
-                                }
-                                if (i === 14 && dualTotals.mCredit > dualTotals.mDebit) {
-                                    return (
-                                        <td key={i} className="ledger-closing-amt" style={closingTdStyle}>
-                                            {(dualTotals.mCredit - dualTotals.mDebit).toFixed(2)}
-                                        </td>
-                                    );
-                                }
-                                return <td key={i} />;
-                            })}
-                        </tr>
-                    </tfoot>
-                ) : null}
-            </Table>
-        </div>
-    );
+                                })}
+                                <td />
+                            </tr>
+                        </tfoot>
+                    ) : null}
+                </Table>
+            </div>
+        );
+    };
 
     const renderRunningTable = () => (
         <div
@@ -1595,12 +1818,19 @@ ${printArea.innerHTML}
                         <th>{`debit ${masterSymbol || "Master"} `}</th>
                         <th>{`credit ${masterSymbol || "Master"} `}</th>
                         <th>{t("c balance")}</th>
+                        {extraCurrencies.map((c) => (
+                            <React.Fragment key={`rh-${c.symbol}`}>
+                                <th>{`debit ${c.symbol} `}</th>
+                                <th>{`credit ${c.symbol} `}</th>
+                                <th>{`${c.symbol} balance`}</th>
+                            </React.Fragment>
+                        ))}
                     </tr>
                 </thead>
                 <tbody>
                     {runningRows.length === 0 ? (
                         <tr>
-                            <td colSpan={9} className="text-center text-muted py-4">
+                            <td colSpan={9 + extraCurrencies.length * 3} className="text-center text-muted py-4">
                                 {t("No data found.")}
                             </td>
                         </tr>
@@ -1609,6 +1839,12 @@ ${printArea.innerHTML}
                             const vtype = safeText(getRowVal(row, "VType", "vType"));
                             const gCode = getRowVal(row, "GCode", "gCode", "gcode", "GCODE");
                             const vCode = getRowVal(row, "vcode", "Vcode", "VCode", "vCode", "VCODE");
+                            const sD = getRowVal(row, "StockDebit", "stockDebit");
+                            const sC = getRowVal(row, "StockCredit", "stockCredit");
+                            const sBal = getRowVal(row, "StockFinalAmount", "stockFinalAmount");
+                            const exD = getRowVal(row, "ExtraDebitAmounts", "extraDebitAmounts");
+                            const exC = getRowVal(row, "ExtraCreditAmounts", "extraCreditAmounts");
+                            const exBal = getRowVal(row, "ExtraFinalAmounts", "extraFinalAmounts");
                             return (
                                 <tr key={`run-${idx}`}>
                                     <td className="text-nowrap">
@@ -1620,15 +1856,9 @@ ${printArea.innerHTML}
                                     <td style={{ whiteSpace: "pre", minWidth: 242 }}>
                                         {safeText(getRowVal(row, "Account", "account"))}
                                     </td>
-                                    <td className="text-end">
-                                        {fmtAmt(getRowVal(row, "StockDebit", "stockDebit"))}
-                                    </td>
-                                    <td className="text-end">
-                                        {fmtAmt(getRowVal(row, "StockCredit", "stockCredit"))}
-                                    </td>
-                                    <td className="text-end">
-                                        {fmtAmt(getRowVal(row, "StockFinalAmount", "stockFinalAmount"))}
-                                    </td>
+                                    <td className="text-end">{fmtAmt(sD)}</td>
+                                    <td className="text-end">{fmtAmt(sC)}</td>
+                                    <td className="text-end">{fmtAmt(sBal)}</td>
                                     <td className="text-end">
                                         {fmtAmt(getRowVal(row, "MasterDebit", "masterDebit"))}
                                     </td>
@@ -1638,6 +1868,13 @@ ${printArea.innerHTML}
                                     <td className="text-end">
                                         {fmtAmt(getRowVal(row, "MasterFinalAmount", "masterFinalAmount"))}
                                     </td>
+                                    {extraCurrencies.map((c) => (
+                                        <React.Fragment key={`rc-${idx}-${c.symbol}`}>
+                                            <td className="text-end">{fmtAmt(getExtraAmtFromMap(exD, sD, c))}</td>
+                                            <td className="text-end">{fmtAmt(getExtraAmtFromMap(exC, sC, c))}</td>
+                                            <td className="text-end">{fmtAmt(getExtraAmtFromMap(exBal, sBal, c))}</td>
+                                        </React.Fragment>
+                                    ))}
                                 </tr>
                             );
                         })
@@ -1655,6 +1892,13 @@ ${printArea.innerHTML}
                             <td className="text-end">{runningTotals.MasterDebit.toFixed(2)}</td>
                             <td className="text-end">{runningTotals.MasterCredit.toFixed(2)}</td>
                             <td />
+                            {extraCurrencies.map((c) => (
+                                <React.Fragment key={`rt-${c.symbol}`}>
+                                    <td className="text-end">{(runningTotals.extraDebit[c.symbol] || 0).toFixed(2)}</td>
+                                    <td className="text-end">{(runningTotals.extraCredit[c.symbol] || 0).toFixed(2)}</td>
+                                    <td />
+                                </React.Fragment>
+                            ))}
                         </tr>
                     </tfoot>
                 ) : null}

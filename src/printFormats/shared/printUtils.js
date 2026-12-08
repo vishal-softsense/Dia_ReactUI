@@ -533,3 +533,81 @@ export const resolveTransactionPrintTotals = (data, items = [], company = {}) =>
     grandTotal
   };
 };
+
+/**
+ * Computes converted grand totals for any company extra currencies (e.g. AED in a
+ * 3-currency INR/USD/AED TabCurrencyMaster setup, or Master=AED in a 2-currency Dubai setup).
+ */
+export const getPrintExtraCurrencyTotals = ({
+  data,
+  items = [],
+  company = {},
+  finalTotal = 0,
+  isUsd = true,
+  isMaster = false,
+  currentCurrency = ""
+}) => {
+  const extras = Array.isArray(company?.extraCurrencies) ? company.extraCurrencies : [];
+  const masterSym = String(
+    getVal(data, "MasterSymbol", "masterSymbol") || company?.masterSymbol || ""
+  ).trim();
+  const activeCur = String(
+    currentCurrency || getVal(data, "Currency", "currency", "Symbol", "symbol") || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  const rawStockFinal = Number(getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount")) || 0;
+  const rawMasterFinal = Number(getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount")) || 0;
+  const stockRateHeader = Number(getVal(data, "StockCurrencyRate", "stockCurrencyRate")) || 0;
+  const masterRateHeader =
+    Number(getVal(data, "MasterCurrencyRate", "masterCurrencyRate", "BaseRate", "baseRate")) || 1;
+
+  const itemsStockSum = (items || []).reduce((sum, it) => {
+    const v = Number(getVal(it, "StockCurrencyAmount", "stockCurrencyAmount")) || 0;
+    return sum + v;
+  }, 0);
+
+  let stockTotal = 0;
+  if (isUsd) {
+    stockTotal = Number(finalTotal) || rawStockFinal || itemsStockSum;
+  } else if (rawStockFinal > 0) {
+    stockTotal = rawStockFinal;
+  } else if (itemsStockSum > 0) {
+    stockTotal = itemsStockSum;
+  } else {
+    const convRate = stockRateHeader > 1 ? stockRateHeader : masterRateHeader;
+    stockTotal = convRate > 0 ? (Number(finalTotal) || 0) / convRate : 0;
+  }
+
+  const results = [];
+  const seen = new Set();
+
+  extras.forEach((cur) => {
+    const sym = String(cur?.symbol || cur?.Symbol || "").trim();
+    if (!sym) return;
+    const upper = sym.toUpperCase();
+    if (seen.has(upper) || (activeCur && upper === activeCur)) return;
+
+    const rate = Number(cur?.stockCurrencyRate ?? cur?.StockCurrencyRate ?? 0);
+    if (rate <= 0) return;
+    const op = String(cur?.stockCurrencyOperator ?? cur?.StockCurrencyOperator ?? "*").trim();
+    const amount = op === "/" ? stockTotal * rate : stockTotal / rate;
+    seen.add(upper);
+    results.push({ symbol: sym, rate, amount });
+  });
+
+  if (
+    masterSym &&
+    masterSym.toUpperCase() === "AED" &&
+    !isMaster &&
+    !seen.has("AED") &&
+    activeCur !== "AED"
+  ) {
+    const masterTotal =
+      rawMasterFinal > 0 ? rawMasterFinal : stockTotal * (masterRateHeader > 0 ? masterRateHeader : 1);
+    results.push({ symbol: masterSym, rate: masterRateHeader, amount: masterTotal });
+  }
+
+  return results;
+};

@@ -11,6 +11,7 @@ import {
   fmtNum,
   getItemImageCandidates,
   getPrintAmountHeader,
+  getPrintExtraCurrencyTotals,
   getVal,
   paginateVariable,
   resolveImageFullPath
@@ -269,7 +270,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
 
   const amountHeader = isUsd
     ? "Amount US $"
-    : (isMaster ? "Amount INR (₹)" : getPrintAmountHeader(data, company));
+    : (isMaster ? "Amount INR (₹)" : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
 
   const totalAmount = Number(totals.amount) || 0;
   const totalCarat = Number(totals.wt) || 0;
@@ -282,6 +283,16 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     rawFinal > 0 && !(isUsd && rawFinal > (totalAmount + chargesVal - discountVal) * 5)
       ? rawFinal
       : totalAmount + chargesVal - discountVal;
+
+  const extraCurrencyTotals = getPrintExtraCurrencyTotals({
+    data,
+    items,
+    company,
+    finalTotal,
+    isUsd,
+    isMaster,
+    currentCurrency: rawCurrency || (isUsd ? stockSymbol : (isMaster ? masterSymbol : ""))
+  });
 
   const printedOn =
     fmtDateSlash(getVal(data, "RoundDate", "roundDate")) || fmtDateSlash(new Date().toISOString());
@@ -615,6 +626,12 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       Discount
                       <br />
                       <b style={{ fontSize: 15 }}>TOTAL</b>
+                      {extraCurrencyTotals.map((ex) => (
+                        <React.Fragment key={ex.symbol}>
+                          <br />
+                          <b style={{ fontSize: 13 }}>{`TOTAL ${ex.symbol}`}</b>
+                        </React.Fragment>
+                      ))}
                     </td>
                     <td
                       style={{
@@ -635,6 +652,12 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       {discountVal > 0 ? fmtNum(discountVal, 2) : ""}
                       <br />
                       <b>{fmtNum(finalTotal, 2)}</b>
+                      {extraCurrencyTotals.map((ex) => (
+                        <React.Fragment key={ex.symbol}>
+                          <br />
+                          <b>{fmtNum(ex.amount, 2)}</b>
+                        </React.Fragment>
+                      ))}
                     </td>
                   </tr>
                 )}
