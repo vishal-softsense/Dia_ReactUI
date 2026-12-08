@@ -15,6 +15,7 @@ const STORAGE_KEYS = {
   companyLogo: "companyLoginLogo",
   stockSymbol: "reportStockSymbol",
   masterSymbol: "reportMasterSymbol",
+  extraCurrencies: "reportExtraCurrencies",
   companyGSTNo: "reportCompanyGSTNo",
   companyHSNCode: "reportCompanyHSNCode",
   memoConditions: "reportMemoConditions",
@@ -41,6 +42,7 @@ const DEFAULT_COMPANY = {
   companyLogo: "",
   stockSymbol: "",
   masterSymbol: "",
+  extraCurrencies: [],
   companyGSTNo: "",
   companyHSNCode: "",
   memoConditions: "",
@@ -93,6 +95,39 @@ function extractCurrencySymbols(currencies) {
   };
 }
 
+function extractExtraCurrencies(currencies) {
+  const list = Array.isArray(currencies) ? currencies : [];
+  return list
+    .filter((item) => {
+      const mRate = Number(item?.masterCurrencyRate ?? item?.MasterCurrencyRate);
+      const sRate = Number(item?.stockCurrencyRate ?? item?.StockCurrencyRate);
+      const sym = String(item?.symbol ?? item?.Symbol ?? item?.name ?? item?.Name ?? "").trim();
+      return Boolean(sym) && mRate !== 1 && sRate !== 1;
+    })
+    .map((item) => ({
+      id: Number(item?.id ?? item?.ID ?? 0),
+      symbol: String(item?.symbol ?? item?.Symbol ?? item?.name ?? item?.Name ?? "").trim(),
+      name: String(item?.name ?? item?.Name ?? "").trim(),
+      masterCurrencyOperator:
+        String(item?.masterCurrencyOperator ?? item?.MasterCurrencyOperator ?? "*").trim() || "*",
+      stockCurrencyOperator:
+        String(item?.stockCurrencyOperator ?? item?.StockCurrencyOperator ?? "*").trim() || "*",
+      masterCurrencyRate: Number(item?.masterCurrencyRate ?? item?.MasterCurrencyRate ?? 0),
+      stockCurrencyRate: Number(item?.stockCurrencyRate ?? item?.StockCurrencyRate ?? 0)
+    }));
+}
+
+function parseStoredExtraCurrencies() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.extraCurrencies);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function getAuthCurrencySymbols() {
   try {
     const raw = sessionStorage.getItem("authUser") || localStorage.getItem("authUser") || "{}";
@@ -126,6 +161,7 @@ export function getCachedReportCompany() {
     companyLogo: localStorage.getItem(STORAGE_KEYS.companyLogo) || DEFAULT_COMPANY.companyLogo,
     stockSymbol: localStorage.getItem(STORAGE_KEYS.stockSymbol) || DEFAULT_COMPANY.stockSymbol,
     masterSymbol: localStorage.getItem(STORAGE_KEYS.masterSymbol) || DEFAULT_COMPANY.masterSymbol,
+    extraCurrencies: parseStoredExtraCurrencies(),
     companyGSTNo: localStorage.getItem(STORAGE_KEYS.companyGSTNo) || DEFAULT_COMPANY.companyGSTNo,
     companyHSNCode: localStorage.getItem(STORAGE_KEYS.companyHSNCode) || DEFAULT_COMPANY.companyHSNCode,
     memoConditions: localStorage.getItem(STORAGE_KEYS.memoConditions) || DEFAULT_COMPANY.memoConditions,
@@ -154,6 +190,10 @@ export function setCachedReportCompany(company, { dispatchEvent = true } = {}) {
   localStorage.setItem(STORAGE_KEYS.companyLogo, merged.companyLogo || "");
   localStorage.setItem(STORAGE_KEYS.stockSymbol, merged.stockSymbol || "");
   localStorage.setItem(STORAGE_KEYS.masterSymbol, merged.masterSymbol || "");
+  localStorage.setItem(
+    STORAGE_KEYS.extraCurrencies,
+    JSON.stringify(Array.isArray(merged.extraCurrencies) ? merged.extraCurrencies : [])
+  );
   localStorage.setItem(STORAGE_KEYS.companyGSTNo, merged.companyGSTNo || "");
   localStorage.setItem(STORAGE_KEYS.companyHSNCode, merged.companyHSNCode || "");
   localStorage.setItem(STORAGE_KEYS.memoConditions, merged.memoConditions || "");
@@ -188,6 +228,7 @@ export async function getReportCompanySettings({ forceRefresh = true, persist = 
     let rows = response?.data || response?.Data || [];
     const currencyRows = currencyRes?.data || currencyRes?.Data || [];
     const currencySymbols = extractCurrencySymbols(currencyRows);
+    const extraCurrencies = extractExtraCurrencies(currencyRows);
     const authSymbols = getAuthCurrencySymbols();
 
     try {
@@ -237,6 +278,7 @@ export async function getReportCompanySettings({ forceRefresh = true, persist = 
         pickSettingValue(rows, "MSymbol") ||
         authSymbols.masterSymbol ||
         fallback.masterSymbol,
+      extraCurrencies,
       companyGSTNo: pickSettingValue(rows, "CompanyGSTNo") || fallback.companyGSTNo,
       companyHSNCode: pickSettingValue(rows, "CompanyHSNCode") || fallback.companyHSNCode,
       memoConditions: pickSettingValue(rows, "MemoConditions") || fallback.memoConditions,
