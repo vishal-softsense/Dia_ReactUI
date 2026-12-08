@@ -536,7 +536,7 @@ export const resolveTransactionPrintTotals = (data, items = [], company = {}) =>
 
 /**
  * Computes converted grand totals for any company extra currencies (e.g. AED in a
- * 3-currency INR/USD/AED TabCurrencyMaster setup, or Master=AED in a 2-currency Dubai setup).
+ * 3-currency INR/USD/AED TabCurrencyMaster setup, or non-INR local Master=THB/AED in a 2-currency setup).
  */
 export const getPrintExtraCurrencyTotals = ({
   data,
@@ -549,13 +549,15 @@ export const getPrintExtraCurrencyTotals = ({
 }) => {
   const extras = Array.isArray(company?.extraCurrencies) ? company.extraCurrencies : [];
   const masterSym = String(
-    getVal(data, "MasterSymbol", "masterSymbol") || company?.masterSymbol || ""
+    company?.masterSymbol || getVal(data, "MasterSymbol", "masterSymbol") || ""
   ).trim();
   const activeCur = String(
     currentCurrency || getVal(data, "Currency", "currency", "Symbol", "symbol") || ""
   )
     .trim()
     .toUpperCase();
+  const masterUpper = masterSym.toUpperCase();
+  const effectiveIsMaster = Boolean(isMaster) || (Boolean(masterUpper) && activeCur === masterUpper);
 
   const rawStockFinal = Number(getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount")) || 0;
   const rawMasterFinal = Number(getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount")) || 0;
@@ -597,12 +599,13 @@ export const getPrintExtraCurrencyTotals = ({
     results.push({ symbol: sym, rate, amount });
   });
 
+  const isDefaultInr = masterUpper === "INR" || masterUpper === "₹" || masterUpper === "RS";
   if (
     masterSym &&
-    masterSym.toUpperCase() === "AED" &&
-    !isMaster &&
-    !seen.has("AED") &&
-    activeCur !== "AED"
+    !isDefaultInr &&
+    !effectiveIsMaster &&
+    !seen.has(masterUpper) &&
+    activeCur !== masterUpper
   ) {
     const masterTotal =
       rawMasterFinal > 0 ? rawMasterFinal : stockTotal * (masterRateHeader > 0 ? masterRateHeader : 1);

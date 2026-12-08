@@ -4,6 +4,7 @@ import {
   fmtCarat,
   fmtDateSlash,
   fmtNum,
+  getPrintExtraCurrencyTotals,
   getVal,
   paginateVariable,
   resolveTransactionPrintTotals
@@ -16,6 +17,7 @@ const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "8px 1
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
   const {
+    effectiveCurrency,
     amountHeader,
     isUsd,
     getItemAmount,
@@ -31,6 +33,14 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
     rawFinal > 0 && !(isUsd && rawFinal > (subTotal + chargesVal - discountVal) * 5)
       ? rawFinal
       : grandTotal;
+  const extraCurrencyTotals = getPrintExtraCurrencyTotals({
+    data,
+    items,
+    company,
+    finalTotal,
+    isUsd,
+    currentCurrency: effectiveCurrency
+  });
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const information = company.information || "";
 
@@ -138,7 +148,21 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                       Terms: Due upon receipt
                       <div>Avg Price : {fmtNum(avgPrice, 2)} per Carat</div>
                     </td>
-                    <td style={{ ...td, textAlign: "left", lineHeight: 1.8 }}>Sub Total<br />Charges<br />Discount<br /><b style={{ fontSize: 15 }}>TOTAL</b></td>
+                    <td style={{ ...td, textAlign: "left", lineHeight: 1.8 }}>
+                      Sub Total
+                      <br />
+                      Charges
+                      <br />
+                      Discount
+                      <br />
+                      <b style={{ fontSize: 15 }}>TOTAL</b>
+                      {extraCurrencyTotals.map((ex) => (
+                        <React.Fragment key={ex.symbol}>
+                          <br />
+                          <b style={{ fontSize: 13 }}>{`TOTAL ${ex.symbol}`}</b>
+                        </React.Fragment>
+                      ))}
+                    </td>
                     <td style={{ ...td, textAlign: "right", lineHeight: 1.8, whiteSpace: "nowrap" }}>
                       {fmtNum(subTotal, 2)}
                       <br />
@@ -146,7 +170,13 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                       <br />
                       {fmtNum(discountVal, 2)}
                       <br />
-                      {fmtNum(finalTotal, 2)}
+                      <b>{fmtNum(finalTotal, 2)}</b>
+                      {extraCurrencyTotals.map((ex) => (
+                        <React.Fragment key={ex.symbol}>
+                          <br />
+                          <b>{fmtNum(ex.amount, 2)}</b>
+                        </React.Fragment>
+                      ))}
                     </td>
                   </tr>
                 )}
