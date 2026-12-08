@@ -7,12 +7,60 @@ import {
   postSocialLogin,
 } from "../../../helpers/fakebackend_helper";
 
-import { loginSuccess, logoutUserSuccess, apiError, reset_login_flag } from './reducer';
+import {
+  loginStart,
+  loginSuccess,
+  showSubscriptionModal,
+  clearSubscriptionModal,
+  logoutUserSuccess,
+  apiError,
+  reset_login_flag
+} from './reducer';
 import { clearCachedReportCompany } from "../../../helpers/reportCompanyDefaults";
 import { clearCachedCaratFormat, setCachedCaratFormats } from "../../../helpers/caratFormatDefaults";
 
+const persistAndCompleteLogin = (rawData, credentials, rememberMe, dispatch, history) => {
+  clearCachedReportCompany({ dispatchEvent: false });
+  const loginUserObj = rawData.user || rawData.User || {};
+  const loginDefaultFormat = loginUserObj.caratFormatNew || loginUserObj.CaratFormatNew;
+  const loginSolitaireFormat =
+    loginUserObj.solitaireCaratFormat || loginUserObj.SolitaireCaratFormat || loginDefaultFormat;
+  const loginParcelFormat =
+    loginUserObj.parcelCaratFormat || loginUserObj.ParcelCaratFormat || loginDefaultFormat;
+  clearCachedCaratFormat({ dispatchEvent: false });
+  if (loginDefaultFormat || loginSolitaireFormat || loginParcelFormat) {
+    setCachedCaratFormats(
+      {
+        defaultFormat: loginDefaultFormat || loginParcelFormat || loginSolitaireFormat,
+        solitaire: loginSolitaireFormat,
+        parcel: loginParcelFormat,
+      },
+      { dispatchEvent: false }
+    );
+  }
+  const normalizedData = {
+    ...rawData,
+    token: rawData.token || rawData.Token,
+    user: loginUserObj,
+  };
+  if (rememberMe) {
+    localStorage.setItem("authUser", JSON.stringify(normalizedData));
+    localStorage.setItem("rememberedUser", JSON.stringify({
+      companyid: credentials.companyid,
+      username: credentials.username
+    }));
+  } else {
+    sessionStorage.setItem("authUser", JSON.stringify(normalizedData));
+    localStorage.setItem("authUser", JSON.stringify(normalizedData));
+    localStorage.removeItem("rememberedUser");
+  }
+  dispatch(loginSuccess(normalizedData));
+  history('/welcome');
+};
+
 export const loginUser = (user, history, rememberMe) => async (dispatch) => {
   try {
+    dispatch(loginStart());
     let response = postApiLogin({
       CompanyId: user.companyid,
       Username: user.username,
@@ -22,44 +70,84 @@ export const loginUser = (user, history, rememberMe) => async (dispatch) => {
     var data = await response;
 
     if (data) {
-      clearCachedReportCompany({ dispatchEvent: false });
-      const loginUserObj = data.user || data.User || {};
-      const loginDefaultFormat = loginUserObj.caratFormatNew || loginUserObj.CaratFormatNew;
-      const loginSolitaireFormat = loginUserObj.solitaireCaratFormat || loginUserObj.SolitaireCaratFormat || loginDefaultFormat;
-      const loginParcelFormat = loginUserObj.parcelCaratFormat || loginUserObj.ParcelCaratFormat || loginDefaultFormat;
-      clearCachedCaratFormat({ dispatchEvent: false });
-      if (loginDefaultFormat || loginSolitaireFormat || loginParcelFormat) {
-        setCachedCaratFormats(
-          {
-            defaultFormat: loginDefaultFormat || loginParcelFormat || loginSolitaireFormat,
-            solitaire: loginSolitaireFormat,
-            parcel: loginParcelFormat,
-          },
-          { dispatchEvent: false }
+      const subscriptionStatus = String(
+        data.subscriptionStatus || data.SubscriptionStatus || ""
+      ).toLowerCase();
+      const isExpired =
+        Boolean(data.isSubscriptionExpired ?? data.IsSubscriptionExpired) ||
+        subscriptionStatus === "expired" ||
+        data.success === false ||
+        data.Success === false;
+      const showWarning =
+        Boolean(data.showSubscriptionWarning ?? data.ShowSubscriptionWarning) ||
+        subscriptionStatus === "expiring";
+      const subscriptionMessage =
+        data.subscriptionMessage ||
+        data.SubscriptionMessage ||
+        data.message ||
+        data.Message ||
+        "";
+      const companyValidity = data.companyValidity || data.CompanyValidity || "";
+
+      if (isExpired) {
+        dispatch(
+          showSubscriptionModal({
+            status: "expired",
+            message:
+              subscriptionMessage ||
+              "Your validity is expired.Please Contact developer team to renew your subscription.",
+            companyValidity,
+            pendingAuth: null,
+          })
         );
+        return;
       }
-      data = {
-          ...data,
-          token: data.token || data.Token,
-          user: data.user || data.User
-      };
-      if (rememberMe) {
-        localStorage.setItem("authUser", JSON.stringify(data));
-        localStorage.setItem("rememberedUser", JSON.stringify({
-          companyid: user.companyid,
-          username: user.username
-        }));
-      } else {
-        sessionStorage.setItem("authUser", JSON.stringify(data));
-        localStorage.setItem("authUser", JSON.stringify(data));
-        localStorage.removeItem("rememberedUser");
+
+      if (showWarning) {
+        dispatch(
+          showSubscriptionModal({
+            status: "expiring",
+            message:
+              subscriptionMessage ||
+              `Your validity will expired on : ${companyValidity}. Please Contact developer team to renew your subscription.`,
+            companyValidity,
+            pendingAuth: {
+              rawData: data,
+              credentials: {
+                companyid: user.companyid,
+                username: user.username,
+              },
+              rememberMe: Boolean(rememberMe),
+            },
+          })
+        );
+        return;
       }
-      dispatch(loginSuccess(data));
-      history('/welcome')
+
+      persistAndCompleteLogin(data, user, rememberMe, dispatch, history);
     }
   } catch (error) {
     dispatch(apiError(error));
   }
+};
+
+export const confirmSubscriptionPopup = (history) => (dispatch, getState) => {
+  const { subscriptionModal, pendingAuth } = getState().Login || {};
+  const isExpiring = subscriptionModal?.status === "expiring";
+  dispatch(clearSubscriptionModal());
+  if (isExpiring && pendingAuth?.rawData) {
+    persistAndCompleteLogin(
+      pendingAuth.rawData,
+      pendingAuth.credentials || {},
+      Boolean(pendingAuth.rememberMe),
+      dispatch,
+      history
+    );
+  }
+};
+
+export const dismissSubscriptionPopup = () => (dispatch) => {
+  dispatch(clearSubscriptionModal());
 };
 
 export const logoutUser = () => async (dispatch) => {

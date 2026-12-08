@@ -6,12 +6,31 @@ export const initialState = {
   loading: false,
   isUserLogout: false,
   errorMsg: false, // for error
+  subscriptionModal: {
+    isOpen: false,
+    status: "",
+    message: "",
+    companyValidity: "",
+  },
+  pendingAuth: null,
 };
 
 const loginSlice = createSlice({
   name: "login",
   initialState,
   reducers: {
+    loginStart(state) {
+      state.loading = true;
+      state.error = "";
+      state.errorMsg = false;
+      state.subscriptionModal = {
+        isOpen: false,
+        status: "",
+        message: "",
+        companyValidity: "",
+      };
+      state.pendingAuth = null;
+    },
     apiError(state, action) {
       state.error = action.payload && action.payload.data ? action.payload.data : (action.payload?.message || action.payload || "An error occurred during login.");
       state.loading = false;
@@ -22,6 +41,35 @@ const loginSlice = createSlice({
       state.user = action.payload
       state.loading = false;
       state.errorMsg = false;
+      state.subscriptionModal = {
+        isOpen: false,
+        status: "",
+        message: "",
+        companyValidity: "",
+      };
+      state.pendingAuth = null;
+    },
+    showSubscriptionModal(state, action) {
+      state.loading = false;
+      state.error = "";
+      state.errorMsg = false;
+      state.subscriptionModal = {
+        isOpen: true,
+        status: action.payload?.status || "",
+        message: action.payload?.message || "",
+        companyValidity: action.payload?.companyValidity || "",
+      };
+      state.pendingAuth = action.payload?.pendingAuth || null;
+    },
+    clearSubscriptionModal(state) {
+      state.loading = false;
+      state.subscriptionModal = {
+        isOpen: false,
+        status: "",
+        message: "",
+        companyValidity: "",
+      };
+      state.pendingAuth = null;
     },
     logoutUserSuccess(state, action) {
       state.isUserLogout = true
@@ -35,8 +83,11 @@ const loginSlice = createSlice({
 });
 
 export const {
+  loginStart,
   apiError,
   loginSuccess,
+  showSubscriptionModal,
+  clearSubscriptionModal,
   logoutUserSuccess,
   reset_login_flag
 } = loginSlice.actions
