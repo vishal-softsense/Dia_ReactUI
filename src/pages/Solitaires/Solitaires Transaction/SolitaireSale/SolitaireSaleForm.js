@@ -1470,7 +1470,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
                       <>
                         <Link to="/sale/add-sale" className="btn btn-primary btn-sm" target="_blank">{t("Create Sale Invoice")}</Link>
                         {header.invNo && (
-                          <Button color="primary" size="sm" onClick={() => navigate(`/sale/printinvview?InvNo=${encodeURIComponent(header.invNo)}`)}>
+                          <Button color="primary" size="sm" onClick={() => window.open(`/sale/printinvview?InvNo=${encodeURIComponent(header.invNo)}`, "_blank")}>
                             {t("Print Invoice")}
                           </Button>
                         )}
@@ -1757,7 +1757,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
                     <Button color="primary" size="sm" className="w-100 mb-2" onClick={handleGetItemFromList}>{t("Get Item From List")}</Button>
                     <Button color="outline-primary" size="sm" className="w-100 mb-2" onClick={() => { setExcelFile(null); setExcelOpen(true); }}>{t("Get Back from Excel")}</Button>
                     {isEdit && header.invNo && (
-                      <Button color="outline-primary" size="sm" className="w-100 mb-2" onClick={() => navigate(`/sale/SaleCurStatusPrintInv?InvNo=${encodeURIComponent(header.invNo)}`)}>
+                      <Button color="outline-primary" size="sm" className="w-100 mb-2" onClick={() => window.open(`/sale/SaleCurStatusPrintInv?InvNo=${encodeURIComponent(header.invNo)}`, "_blank")}>
                         {t("Current Status Invoice")}
                       </Button>
                     )}

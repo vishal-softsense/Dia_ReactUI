@@ -1,5 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardBody, Col, Container, Input, Label, Row, Button, Form, FormFeedback, Alert, Spinner } from 'reactstrap';
+import {
+    Card,
+    CardBody,
+    Col,
+    Container,
+    Input,
+    Label,
+    Row,
+    Button,
+    Form,
+    FormFeedback,
+    Alert,
+    Spinner,
+    Modal,
+    ModalHeader,
+    ModalBody,
+    ModalFooter
+} from 'reactstrap';
 import ParticlesAuth from "../AuthenticationInner/ParticlesAuth";
 
 //redux
@@ -12,7 +29,13 @@ import * as Yup from "yup";
 import { useFormik } from "formik";
 
 // actions
-import { loginUser, socialLogin, resetLoginFlag } from "../../slices/thunks";
+import {
+    loginUser,
+    socialLogin,
+    resetLoginFlag,
+    confirmSubscriptionPopup,
+    dismissSubscriptionPopup
+} from "../../slices/thunks";
 
 import { APP_LOGO as logoSm } from "../../Components/constants/brandLogo";
 import { createSelector } from 'reselect';
@@ -29,11 +52,12 @@ const Login = (props) => {
             error: state.Login.error,
             loading: state.Login.loading,
             errorMsg: state.Login.errorMsg,
+            subscriptionModal: state.Login.subscriptionModal,
         })
     );
     // Inside your component
     const {
-        user, error, loading, errorMsg
+        user, error, loading, errorMsg, subscriptionModal
     } = useSelector(loginpageData);
 
     const [userLogin, setUserLogin] = useState({});
@@ -107,6 +131,12 @@ const Login = (props) => {
             }, 3000);
         }
     }, [dispatch, errorMsg]);
+
+    useEffect(() => {
+        return () => {
+            dispatch(dismissSubscriptionPopup());
+        };
+    }, [dispatch]);
     document.title = "Basic SignIn | DiaJewel - Diamond & Jewellery Cloud Business App";
     return (
         <React.Fragment>
@@ -295,6 +325,36 @@ const Login = (props) => {
                     </Container>
                 </div>
             </ParticlesAuth>
+            <Modal
+                isOpen={Boolean(subscriptionModal?.isOpen)}
+                toggle={() => dispatch(dismissSubscriptionPopup())}
+                centered
+                backdrop="static"
+                keyboard={false}
+            >
+                <ModalHeader toggle={() => dispatch(dismissSubscriptionPopup())}>
+                    Subscription
+                </ModalHeader>
+                <ModalBody>
+                    {subscriptionModal?.message}
+                </ModalBody>
+                <ModalFooter>
+                    <Button
+                        type="button"
+                        color="light"
+                        onClick={() => dispatch(confirmSubscriptionPopup(props.router.navigate))}
+                    >
+                        Close
+                    </Button>
+                    <Button
+                        type="button"
+                        color="primary"
+                        onClick={() => dispatch(confirmSubscriptionPopup(props.router.navigate))}
+                    >
+                        Ok
+                    </Button>
+                </ModalFooter>
+            </Modal>
         </React.Fragment>
     );
 };

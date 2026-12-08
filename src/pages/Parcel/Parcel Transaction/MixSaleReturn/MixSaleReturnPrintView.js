@@ -260,7 +260,7 @@ const MixSaleReturnPrintView = () => {
               padding: 0 !important;
             }
           }
-          @media (max-width: 767px) {
+          @media screen and (max-width: 767px) {
             .mix-sale-rtn-print-sheet {
               overflow-x: auto !important;
               display: block !important;

@@ -89,8 +89,10 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
       >
         <legend
           style={{
+            float: "none",
             fontWeight: "bold",
             fontSize: FS,
+            lineHeight: 1.2,
             padding: "0 10px",
             width: "auto",
             marginLeft: 10,

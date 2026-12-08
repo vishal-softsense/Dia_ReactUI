@@ -75,7 +75,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                   {["Consigned To:", "Ship To:"].map((legend, i) => (
                     <td key={legend} style={{ width: "50%", paddingRight: i === 0 ? 20 : 0, paddingLeft: i === 1 ? 20 : 0 }}>
                       <fieldset style={addressBox}>
-                        <legend style={{ fontWeight: "bold", fontSize: 13, padding: "0 10px" }}>{legend}</legend>
+                        <legend style={{ float: "none", width: "auto", lineHeight: 1.2, fontWeight: "bold", fontSize: 13, padding: "0 10px", marginLeft: 10, marginBottom: 2, background: "#fff", border: "none" }}>{legend}</legend>
                         <div style={{ fontSize: 13 }}>{getVal(data, "PartyName", "partyName")}</div>
                         <div>{getVal(data, "AddressLine1", "addressLine1")}</div>
                         <div>{getVal(data, "AddressLine2", "addressLine2")}</div>

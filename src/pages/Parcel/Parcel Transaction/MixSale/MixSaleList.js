@@ -253,7 +253,10 @@ const MixSaleList = () => {
                 className="btn btn-soft-primary btn-sm p-1"
                 style={{ width: "26px", height: "26px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                 title={t("Print")}
-                onClick={() => navigate(`/MixSale/MixSalePrintInv?ID=${encodeURIComponent(code)}`)}
+                onClick={() => {
+                  if (code == null || code === "") return;
+                  window.open(`/MixSale/MixSalePrintInv?ID=${encodeURIComponent(code)}`, "_blank");
+                }}
               >
                 <i className="ri-printer-line" />
               </button>

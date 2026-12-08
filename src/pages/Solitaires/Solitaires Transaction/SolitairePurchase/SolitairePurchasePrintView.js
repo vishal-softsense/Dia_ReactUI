@@ -218,7 +218,7 @@ const SolitairePurchasePrintView = () => {
               display: none !important;
             }
           }
-          @media (max-width: 767px) {
+          @media screen and (max-width: 767px) {
             .purchase-print-sheet {
               overflow-x: auto !important;
               display: block !important;
