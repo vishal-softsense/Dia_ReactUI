@@ -2328,7 +2328,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
                             </Label>
                             <Input
                               className="form-control-sm custom-readonly-input"
-                              style={{ ...fieldH, backgroundColor: "#eff2f7" }}
+                              style={fieldH}
                               placeholder="StockType"
                               value={entry.stockType}
                               readOnly
@@ -2558,24 +2558,24 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
               <Table className="table table-bordered table-sm align-middle mb-0 text-nowrap" style={{ fontSize: "11px" }}>
                 <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 2 }}>
                   <tr>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5", width: 36 }}>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)", width: 36 }}>
                       <Input
                         type="checkbox"
                         checked={cpurLines.length > 0 && cpurLines.every((r) => r.checked)}
                         onChange={(e) => toggleAllCpur(e.target.checked)}
                       />
                     </th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Date")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Invoice No")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("LotNo")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Cts")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Rtn")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("BalCts")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Rate")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Cur")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("MemoTrnCode")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("ItemName")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("StockType")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Date")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Invoice No")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("LotNo")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Cts")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Rtn")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("BalCts")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Rate")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Cur")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("MemoTrnCode")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("ItemName")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("StockType")}</th>
                   </tr>
                 </thead>
                 <tbody>

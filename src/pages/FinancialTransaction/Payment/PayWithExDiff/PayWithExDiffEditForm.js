@@ -34,6 +34,7 @@ import {
 } from "../../../../helpers/reportCompanyDefaults";
 import { formatCarat } from "../../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../../Components/Hooks/useCaratFormat";
+import { highlightCellStyle, paymentSelectStyles as selectStyles } from "../Payment & Receipts/paymentCurrencyUtils";
 
 const getVal = (row, ...keys) => {
   if (!row) return "";
@@ -106,35 +107,6 @@ const applyExDiffCalc = (row, adUsd, headerBase) => {
   };
 };
 
-
-const selectStyles = {
-  control: (p, s) => ({
-    ...p,
-    backgroundColor: s.isDisabled
-      ? "var(--vz-input-disabled-bg, var(--vz-secondary-bg, #eff2f7))"
-      : "var(--vz-secondary-bg, #fff)",
-    borderColor: "var(--vz-border-color, #ced4da)",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)",
-    minHeight: "31px",
-    height: "31px",
-    opacity: s.isDisabled ? 0.85 : 1
-  }),
-  valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
-  indicatorsContainer: (p) => ({ ...p, height: "31px" }),
-  input: (p) => ({ ...p, margin: 0, padding: 0 }),
-  menu: (p) => ({ ...p, zIndex: 30 }),
-  option: (p, s) => ({
-    ...p,
-    backgroundColor: s.isFocused ? "#3b5de7" : "transparent",
-    color: s.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
-    fontSize: "12px"
-  }),
-  singleValue: (p, s) => ({
-    ...p,
-    fontSize: "12px",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)"
-  })
-};
 
 const mapCurrency = (list = []) =>
   (list || [])
@@ -1104,10 +1076,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.sBaseRate) === 1 ? "#fed49c" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#fed49c", fieldH)}
                               value={fmtNum(row.SCurAmt)}
                               readOnly
                             />
@@ -1117,10 +1086,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.mBaseRate) === 1 ? "#fed49c" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#fed49c", fieldH)}
                               value={fmtNum(row.MCurAmt)}
                               readOnly
                             />
@@ -1129,10 +1095,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="number"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.sBaseRate) === 1 ? "#98ecc2" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#98ecc2", fieldH)}
                               value={row.AdUSDAmount}
                               readOnly={!editing || isInr}
                               onClick={() => autoFillRow(idx, "AdUSDAmount")}
@@ -1144,10 +1107,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="number"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.mBaseRate) === 1 ? "#98ecc2" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#98ecc2", fieldH)}
                               value={row.AdINRCurAmt}
                               readOnly={!editing || isUsd}
                               onClick={() => autoFillRow(idx, "AdINRCurAmt")}
@@ -1167,10 +1127,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.sBaseRate) === 1 ? "#FFCCCB" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#FFCCCB", fieldH)}
                               value={fmtNum(row.RemUSDAmount)}
                               readOnly
                             />
@@ -1179,10 +1136,7 @@ const PayWithExDiffEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: toNum(form.mBaseRate) === 1 ? "#FFCCCB" : undefined
-                              }}
+                              style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#FFCCCB", fieldH)}
                               value={fmtNum(row.RemINRCurAmt)}
                               readOnly
                             />

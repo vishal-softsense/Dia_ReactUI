@@ -42,6 +42,45 @@ export const getActivePaymentMode = (currencyId, currencyDetails = [], mBaseRate
   return { kind: "master", cur: null, extraCur: null };
 };
 
+/**
+ * Determine which currency columns to show in the pending invoice table:
+ * - Always show Stock currency (e.g., USD).
+ * - When an extra currency is selected (e.g., AED or INR), show ONLY Stock + that selected currency.
+ * - Avoid duplicating USD twice when Master and Stock point to the same currency.
+ */
+export const getTableCurrencyDisplay = (
+  currencyId,
+  currencyDetails = [],
+  mBaseRate = 0,
+  sBaseRate = 0,
+  masterSymbol = "",
+  stockSymbol = ""
+) => {
+  const mode = getActivePaymentMode(currencyId, currencyDetails, mBaseRate, sBaseRate);
+  const sameMasterStock =
+    (Boolean(masterSymbol) &&
+      Boolean(stockSymbol) &&
+      masterSymbol.trim().toUpperCase() === stockSymbol.trim().toUpperCase()) ||
+    Boolean(mode.cur?.isMaster && mode.cur?.isStock) ||
+    (currencyDetails || []).some((c) => c.isMaster && c.isStock);
+
+  if (mode.kind === "extra" && mode.extraCur) {
+    return {
+      mode,
+      sameMasterStock,
+      showMasterCols: false,
+      visibleExtraCurs: [mode.extraCur]
+    };
+  }
+
+  return {
+    mode,
+    sameMasterStock,
+    showMasterCols: !sameMasterStock,
+    visibleExtraCurs: []
+  };
+};
+
 /** Effective Stock <-> Extra conversion rate for an invoice row. */
 export const getExtraRateForRow = (extraCur, row) => {
   if (!extraCur) return 0;
@@ -234,4 +273,59 @@ export const syncEditPendingRowCurrencies = (row, payMode, extraCurrencies = [])
     RemExtraAmts[cur.id] = round2(invExtra - adj);
   }
   return { ...synced, AdExtraAmts, RemExtraAmts };
+};
+
+/** Ensure light pastel highlight backgrounds always use dark readable text in light and dark themes. */
+export const highlightCellStyle = (active, bgColor, baseStyle = {}) => ({
+  ...baseStyle,
+  ...(active
+    ? {
+        backgroundColor: bgColor,
+        color: "#212529",
+        WebkitTextFillColor: "#212529",
+        fontWeight: 500
+      }
+    : {})
+});
+
+/** Shared React-Select theme-aware styles for Payment and PayWithExDiff screens. */
+export const paymentSelectStyles = {
+  control: (p, s) => ({
+    ...p,
+    backgroundColor: s.isDisabled
+      ? "var(--vz-input-disabled-bg, var(--vz-secondary-bg, #eff2f7))"
+      : "var(--vz-secondary-bg, #fff)",
+    borderColor: "var(--vz-border-color, #ced4da)",
+    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)",
+    minHeight: "31px",
+    height: "31px",
+    opacity: s.isDisabled ? 0.85 : 1
+  }),
+  valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
+  indicatorsContainer: (p) => ({ ...p, height: "31px" }),
+  input: (p) => ({ ...p, margin: 0, padding: 0, color: "var(--vz-body-color, #495057)" }),
+  menu: (p) => ({
+    ...p,
+    backgroundColor: "var(--vz-secondary-bg, #fff)",
+    color: "var(--vz-body-color, #495057)",
+    border: "1px solid var(--vz-border-color, #dee2e6)",
+    zIndex: 30
+  }),
+  menuPortal: (p) => ({ ...p, zIndex: 9999 }),
+  option: (p, s) => ({
+    ...p,
+    backgroundColor: s.isFocused ? "#3b5de7" : s.isSelected ? "rgba(59, 93, 231, 0.16)" : "transparent",
+    color: s.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
+    fontSize: "12px",
+    cursor: "pointer",
+    ":active": { backgroundColor: "#3b5de7", color: "#fff" }
+  }),
+  placeholder: (p) => ({ ...p, color: "var(--vz-secondary-color, #878a99)", fontSize: "11px" }),
+  singleValue: (p, s) => ({
+    ...p,
+    fontSize: "12px",
+    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)"
+  }),
+  noOptionsMessage: (p) => ({ ...p, color: "var(--vz-secondary-color, #878a99)", fontSize: "12px" }),
+  loadingMessage: (p) => ({ ...p, color: "var(--vz-secondary-color, #878a99)", fontSize: "12px" })
 };

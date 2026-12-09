@@ -33,6 +33,7 @@ import {
 } from "../../../../helpers/reportCompanyDefaults";
 import { formatCarat } from "../../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../../Components/Hooks/useCaratFormat";
+import { highlightCellStyle, paymentSelectStyles as selectStyles } from "../Payment & Receipts/paymentCurrencyUtils";
 
 const getVal = (row, ...keys) => {
   if (!row) return "";
@@ -90,35 +91,6 @@ const applyExDiffCalc = (row, adUsd, headerBase) => {
 };
 
 const fieldH = { height: 31 };
-
-const selectStyles = {
-  control: (p, s) => ({
-    ...p,
-    backgroundColor: s.isDisabled
-      ? "var(--vz-input-disabled-bg, var(--vz-secondary-bg, #eff2f7))"
-      : "var(--vz-secondary-bg, #fff)",
-    borderColor: "var(--vz-border-color, #ced4da)",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)",
-    minHeight: "31px",
-    height: "31px",
-    opacity: s.isDisabled ? 0.85 : 1
-  }),
-  valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
-  indicatorsContainer: (p) => ({ ...p, height: "31px" }),
-  input: (p) => ({ ...p, margin: 0, padding: 0 }),
-  menu: (p) => ({ ...p, zIndex: 30 }),
-  option: (p, s) => ({
-    ...p,
-    backgroundColor: s.isFocused ? "#3b5de7" : "transparent",
-    color: s.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
-    fontSize: "12px"
-  }),
-  singleValue: (p, s) => ({
-    ...p,
-    fontSize: "12px",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)"
-  })
-};
 
 const mapCurrency = (list = []) =>
   (list || [])
@@ -969,11 +941,10 @@ const PayWithExDiffForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
+                              style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#fed49c", {
                                 ...fieldH,
-                                minWidth: 70,
-                                backgroundColor: toNum(form.sBaseRate) === 1 ? "#fed49c" : undefined
-                              }}
+                                minWidth: 70
+                              })}
                               value={fmtNum(getVal(row, "SCurAmt", "sCurAmt"))}
                               readOnly
                             />
@@ -991,11 +962,10 @@ const PayWithExDiffForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
+                              style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#fed49c", {
                                 ...fieldH,
-                                minWidth: 80,
-                                backgroundColor: toNum(form.mBaseRate) === 1 ? "#fed49c" : undefined
-                              }}
+                                minWidth: 80
+                              })}
                               value={fmtNum(getVal(row, "MCurAmt", "mCurAmt"))}
                               readOnly
                             />
@@ -1004,11 +974,10 @@ const PayWithExDiffForm = () => {
                             <Input
                               type="number"
                               className="form-control-sm text-end"
-                              style={{
+                              style={highlightCellStyle(true, "#98ecc2", {
                                 ...fieldH,
-                                minWidth: 85,
-                                backgroundColor: "#98ecc2"
-                              }}
+                                minWidth: 85
+                              })}
                               value={row.AdUSDAmount ?? 0}
                               readOnly={curLabel === "INR"}
                               onClick={() => autoFillRow(idx, "AdUSDAmount")}
@@ -1039,11 +1008,10 @@ const PayWithExDiffForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
+                              style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#FFCCCB", {
                                 ...fieldH,
-                                minWidth: 75,
-                                backgroundColor: toNum(form.sBaseRate) === 1 ? "#FFCCCB" : undefined
-                              }}
+                                minWidth: 75
+                              })}
                               value={fmtNum(row.RemUSDAmount)}
                               readOnly
                             />
@@ -1052,11 +1020,10 @@ const PayWithExDiffForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
+                              style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#FFCCCB", {
                                 ...fieldH,
-                                minWidth: 90,
-                                backgroundColor: toNum(form.mBaseRate) === 1 ? "#FFCCCB" : undefined
-                              }}
+                                minWidth: 90
+                              })}
                               value={fmtNum(row.RemINRCurAmt)}
                               readOnly
                             />

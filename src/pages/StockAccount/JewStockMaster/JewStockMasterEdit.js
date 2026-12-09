@@ -1324,10 +1324,27 @@ export default function JewStockMasterEdit() {
                                 ...base,
                                 minHeight: 31,
                                 fontSize: 13,
+                                backgroundColor: "var(--vz-secondary-bg, #fff)",
+                                borderColor: "var(--vz-border-color, #ced4da)",
+                                color: "var(--vz-body-color, #495057)",
                               }),
-                              menu: (base) => ({ ...base, zIndex: 20, fontSize: 13 }),
-                              option: (base) => ({ ...base, fontSize: 13 }),
-                              input: (base) => ({ ...base, margin: 0, padding: 0 }),
+                              menu: (base) => ({
+                                ...base,
+                                zIndex: 20,
+                                fontSize: 13,
+                                backgroundColor: "var(--vz-secondary-bg, #fff)",
+                                color: "var(--vz-body-color, #495057)",
+                                border: "1px solid var(--vz-border-color, #dee2e6)",
+                              }),
+                              option: (base, state) => ({
+                                ...base,
+                                fontSize: 13,
+                                backgroundColor: state.isFocused ? "#3b5de7" : "transparent",
+                                color: state.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
+                              }),
+                              singleValue: (base) => ({ ...base, color: "var(--vz-body-color, #495057)" }),
+                              placeholder: (base) => ({ ...base, color: "var(--vz-secondary-color, #878a99)" }),
+                              input: (base) => ({ ...base, margin: 0, padding: 0, color: "var(--vz-body-color, #495057)" }),
                               valueContainer: (base) => ({ ...base, padding: "0 8px" }),
                               indicatorsContainer: (base) => ({ ...base, height: 29 }),
                             }}
@@ -1738,7 +1755,7 @@ export default function JewStockMasterEdit() {
                                 </td>
                               </tr>
                             ) : tableRows.map((row) => (
-                              <tr key={row.id} style={editingRowId === row.id ? { background: "#fff8e7" } : {}}>
+                              <tr key={row.id} style={editingRowId === row.id ? { backgroundColor: "rgba(247, 184, 75, 0.16)" } : {}}>
                                 <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
                                   <button onClick={() => removeRow(row.id)}
                                     className="btn btn-soft-danger btn-sm py-0 px-1 me-1">

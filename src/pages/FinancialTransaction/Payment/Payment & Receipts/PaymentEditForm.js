@@ -29,11 +29,13 @@ import {
   getPaymentPageData
 } from "../../../../helpers/fakebackend_helper";
 import {
-  getActivePaymentMode,
   getExtraCurrencies,
   getExtraInvoiceAmt,
   getExtraRateForRow,
+  getTableCurrencyDisplay,
+  highlightCellStyle,
   normalizeCurrencyDetails,
+  paymentSelectStyles as selectStyles,
   recalcPendingRowCurrencies,
   syncEditPendingRowCurrencies
 } from "./paymentCurrencyUtils";
@@ -95,35 +97,6 @@ const toLocalDateStr = (val) => {
 };
 
 const fieldH = { height: 31 };
-
-const selectStyles = {
-  control: (p, s) => ({
-    ...p,
-    backgroundColor: s.isDisabled
-      ? "var(--vz-input-disabled-bg, var(--vz-secondary-bg, #eff2f7))"
-      : "var(--vz-secondary-bg, #fff)",
-    borderColor: "var(--vz-border-color, #ced4da)",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)",
-    minHeight: "31px",
-    height: "31px",
-    opacity: s.isDisabled ? 0.85 : 1
-  }),
-  valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
-  indicatorsContainer: (p) => ({ ...p, height: "31px" }),
-  input: (p) => ({ ...p, margin: 0, padding: 0 }),
-  menu: (p) => ({ ...p, zIndex: 30 }),
-  option: (p, s) => ({
-    ...p,
-    backgroundColor: s.isFocused ? "#3b5de7" : "transparent",
-    color: s.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
-    fontSize: "12px"
-  }),
-  singleValue: (p, s) => ({
-    ...p,
-    fontSize: "12px",
-    color: s.isDisabled ? "var(--vz-secondary-color, #878a99)" : "var(--vz-body-color, #495057)"
-  })
-};
 
 const mapCurrency = (list = []) =>
   (list || [])
@@ -355,10 +328,27 @@ const PaymentEditForm = () => {
   };
 
   const extraCurrencies = useMemo(() => getExtraCurrencies(currencyDetails), [currencyDetails]);
-  const activePayMode = useMemo(
-    () => getActivePaymentMode(form.currency, currencyDetails, form.mBaseRate, form.sBaseRate),
-    [form.currency, currencyDetails, form.mBaseRate, form.sBaseRate]
+  const {
+    mode: activePayMode,
+    sameMasterStock,
+    showMasterCols,
+    visibleExtraCurs
+  } = useMemo(
+    () =>
+      getTableCurrencyDisplay(
+        form.currency,
+        currencyDetails,
+        form.mBaseRate,
+        form.sBaseRate,
+        masterSymbol,
+        stockSymbol
+      ),
+    [form.currency, currencyDetails, form.mBaseRate, form.sBaseRate, masterSymbol, stockSymbol]
   );
+  const firstRateSymbol =
+    sameMasterStock && activePayMode.cur && !activePayMode.cur.isStock
+      ? activePayMode.cur.symbol
+      : masterSymbol;
 
   const totals = useMemo(() => {
     const carats = pendingRows.reduce((s, r) => s + toNum(r.TotCts), 0);
@@ -511,11 +501,13 @@ const PaymentEditForm = () => {
         let rows = [];
         if (gridRes?.success || gridRes?.Success) {
           const loadedExtraCurs = getExtraCurrencies(normalizedDetails);
-          const loadedPayMode = getActivePaymentMode(
+          const { mode: loadedPayMode } = getTableCurrencyDisplay(
             nextForm.currency,
             normalizedDetails,
             nextForm.mBaseRate,
-            nextForm.sBaseRate
+            nextForm.sBaseRate,
+            masterSymbol,
+            stockSymbol
           );
           rows = (gridRes.Data || gridRes.data || [])
             .map(normalizePending)
@@ -945,7 +937,7 @@ const PaymentEditForm = () => {
                 <Col sm={1}>
                   <FormGroup className="mb-2">
                     <Label className="form-label mb-1">
-                      <span style={{ color: "cornflowerblue" }}>{masterSymbol}</span>{" "}
+                      <span style={{ color: "cornflowerblue" }}>{firstRateSymbol}</span>{" "}
                       <span className="text-danger">{mOp}</span>
                     </Label>
                     <Input
@@ -1067,15 +1059,17 @@ const PaymentEditForm = () => {
                           readOnly
                         />
                       </th>
-                      <th>
-                        <Input
-                          className="form-control-sm text-end"
-                          style={{ color: "cornflowerblue", ...fieldH }}
-                          value={fmtNum(totals.inr)}
-                          readOnly
-                        />
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <th>
+                          <Input
+                            className="form-control-sm text-end"
+                            style={{ color: "cornflowerblue", ...fieldH }}
+                            value={fmtNum(totals.inr)}
+                            readOnly
+                          />
+                        </th>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <React.Fragment key={`tot-inv-${c.id}`}>
                           <th>
                             <Input
@@ -1103,25 +1097,29 @@ const PaymentEditForm = () => {
                           readOnly
                         />
                       </th>
-                      <th>
-                        <Input
-                          className="form-control-sm text-end"
-                          style={{ color: "cornflowerblue", ...fieldH }}
-                          value={
-                            totals.adjUsd ? fmtNum(totals.adjInr / totals.adjUsd) : fmtNum(form.mBaseRate)
-                          }
-                          readOnly
-                        />
-                      </th>
-                      <th>
-                        <Input
-                          className="form-control-sm text-end"
-                          style={{ color: "cornflowerblue", ...fieldH }}
-                          value={fmtNum(totals.adjInr)}
-                          readOnly
-                        />
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <>
+                          <th>
+                            <Input
+                              className="form-control-sm text-end"
+                              style={{ color: "cornflowerblue", ...fieldH }}
+                              value={
+                                totals.adjUsd ? fmtNum(totals.adjInr / totals.adjUsd) : fmtNum(form.mBaseRate)
+                              }
+                              readOnly
+                            />
+                          </th>
+                          <th>
+                            <Input
+                              className="form-control-sm text-end"
+                              style={{ color: "cornflowerblue", ...fieldH }}
+                              value={fmtNum(totals.adjInr)}
+                              readOnly
+                            />
+                          </th>
+                        </>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <th key={`tot-adj-${c.id}`}>
                           <Input
                             className="form-control-sm text-end"
@@ -1139,15 +1137,17 @@ const PaymentEditForm = () => {
                           readOnly
                         />
                       </th>
-                      <th>
-                        <Input
-                          className="form-control-sm text-end"
-                          style={{ color: "cornflowerblue", ...fieldH }}
-                          value={fmtNum(totals.remInr)}
-                          readOnly
-                        />
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <th>
+                          <Input
+                            className="form-control-sm text-end"
+                            style={{ color: "cornflowerblue", ...fieldH }}
+                            value={fmtNum(totals.remInr)}
+                            readOnly
+                          />
+                        </th>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <th key={`tot-rem-${c.id}`}>
                           <Input
                             className="form-control-sm text-end"
@@ -1178,10 +1178,12 @@ const PaymentEditForm = () => {
                         {stockSymbol} {t("Amount")}
                       </th>
                       <th className="text-end">{t("Base Rate")}</th>
-                      <th className="text-end">
-                        {masterSymbol} {t("Amount")}
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <th className="text-end">
+                          {masterSymbol} {t("Amount")}
+                        </th>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <React.Fragment key={`hdr-inv-${c.id}`}>
                           <th className="text-end text-nowrap">
                             {c.symbol} {t("Rate")}
@@ -1194,13 +1196,17 @@ const PaymentEditForm = () => {
                       <th className="text-end">
                         {t("Adj")} {stockSymbol} {t("Amt")}
                       </th>
-                      <th className="text-end">
-                        {t("Pay")} {masterSymbol} {t("Rate")}
-                      </th>
-                      <th className="text-end">
-                        {t("Adj")} {masterSymbol} {t("Amt")}
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <>
+                          <th className="text-end">
+                            {t("Pay")} {masterSymbol} {t("Rate")}
+                          </th>
+                          <th className="text-end">
+                            {t("Adj")} {masterSymbol} {t("Amt")}
+                          </th>
+                        </>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <th key={`hdr-adj-${c.id}`} className="text-end text-nowrap">
                           {t("Adj")} {c.symbol} {t("Amt")}
                         </th>
@@ -1208,10 +1214,12 @@ const PaymentEditForm = () => {
                       <th className="text-end">
                         {t("Rem")} {stockSymbol} {t("Amt")}
                       </th>
-                      <th className="text-end">
-                        {t("Rem")} {masterSymbol} {t("Amt")}
-                      </th>
-                      {extraCurrencies.map((c) => (
+                      {showMasterCols && (
+                        <th className="text-end">
+                          {t("Rem")} {masterSymbol} {t("Amt")}
+                        </th>
+                      )}
+                      {visibleExtraCurs.map((c) => (
                         <th key={`hdr-rem-${c.id}`} className="text-end text-nowrap">
                           {t("Rem")} {c.symbol} {t("Amt")}
                         </th>
@@ -1223,7 +1231,10 @@ const PaymentEditForm = () => {
                   <tbody>
                     {pendingRows.length === 0 ? (
                       <tr>
-                        <td colSpan={16 + extraCurrencies.length * 4} className="text-center text-muted py-3">
+                        <td
+                          colSpan={12 + (showMasterCols ? 4 : 0) + visibleExtraCurs.length * 4}
+                          className="text-center text-muted py-3"
+                        >
                           {t("No data available in table")}
                         </td>
                       </tr>
@@ -1240,28 +1251,24 @@ const PaymentEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "stock" ? "#fed49c" : undefined
-                              }}
+                              style={highlightCellStyle(activePayMode.kind === "stock", "#fed49c", fieldH)}
                               value={fmtNum(row.SCurAmt)}
                               readOnly
                             />
                           </td>
                           <td className="text-end">{fmtNum(row.BaseRate)}</td>
-                          <td>
-                            <Input
-                              type="text"
-                              className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "master" ? "#fed49c" : undefined
-                              }}
-                              value={fmtNum(row.MCurAmt)}
-                              readOnly
-                            />
-                          </td>
-                          {extraCurrencies.map((c) => {
+                          {showMasterCols && (
+                            <td>
+                              <Input
+                                type="text"
+                                className="form-control-sm text-end"
+                                style={highlightCellStyle(activePayMode.kind === "master", "#fed49c", fieldH)}
+                                value={fmtNum(row.MCurAmt)}
+                                readOnly
+                              />
+                            </td>
+                          )}
+                          {visibleExtraCurs.map((c) => {
                             const isActiveExtra =
                               activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
                             return (
@@ -1271,10 +1278,7 @@ const PaymentEditForm = () => {
                                   <Input
                                     type="text"
                                     className="form-control-sm text-end"
-                                    style={{
-                                      ...fieldH,
-                                      backgroundColor: isActiveExtra ? "#fed49c" : undefined
-                                    }}
+                                    style={highlightCellStyle(isActiveExtra, "#fed49c", fieldH)}
                                     value={fmtNum(getExtraInvoiceAmt(row, c))}
                                     readOnly
                                   />
@@ -1286,32 +1290,30 @@ const PaymentEditForm = () => {
                             <Input
                               type="number"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "stock" ? "#98ecc2" : undefined
-                              }}
+                              style={highlightCellStyle(activePayMode.kind === "stock", "#98ecc2", fieldH)}
                               value={row.AdUSDAmount}
                               readOnly={!editing || activePayMode.kind !== "stock"}
                               onClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount")}
                               onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                             />
                           </td>
-                          <td className="text-end">{fmtNum(row.PayINRRate || row.BaseRate)}</td>
-                          <td>
-                            <Input
-                              type="number"
-                              className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "master" ? "#98ecc2" : undefined
-                              }}
-                              value={row.AdINRCurAmt}
-                              readOnly={!editing || activePayMode.kind !== "master"}
-                              onClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt")}
-                              onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
-                            />
-                          </td>
-                          {extraCurrencies.map((c) => {
+                          {showMasterCols && (
+                            <>
+                              <td className="text-end">{fmtNum(row.PayINRRate || row.BaseRate)}</td>
+                              <td>
+                                <Input
+                                  type="number"
+                                  className="form-control-sm text-end"
+                                  style={highlightCellStyle(activePayMode.kind === "master", "#98ecc2", fieldH)}
+                                  value={row.AdINRCurAmt}
+                                  readOnly={!editing || activePayMode.kind !== "master"}
+                                  onClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt")}
+                                  onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
+                                />
+                              </td>
+                            </>
+                          )}
+                          {visibleExtraCurs.map((c) => {
                             const isActiveExtra =
                               activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
                             return (
@@ -1319,10 +1321,7 @@ const PaymentEditForm = () => {
                                 <Input
                                   type="number"
                                   className="form-control-sm text-end"
-                                  style={{
-                                    ...fieldH,
-                                    backgroundColor: isActiveExtra ? "#98ecc2" : undefined
-                                  }}
+                                  style={highlightCellStyle(isActiveExtra, "#98ecc2", fieldH)}
                                   value={row.AdExtraAmts?.[c.id] ?? 0}
                                   readOnly={!editing || !isActiveExtra}
                                   onClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id)}
@@ -1335,27 +1334,23 @@ const PaymentEditForm = () => {
                             <Input
                               type="text"
                               className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "stock" ? "#FFCCCB" : undefined
-                              }}
+                              style={highlightCellStyle(activePayMode.kind === "stock", "#FFCCCB", fieldH)}
                               value={fmtNum(row.RemUSDAmount)}
                               readOnly
                             />
                           </td>
-                          <td>
-                            <Input
-                              type="text"
-                              className="form-control-sm text-end"
-                              style={{
-                                ...fieldH,
-                                backgroundColor: activePayMode.kind === "master" ? "#FFCCCB" : undefined
-                              }}
-                              value={fmtNum(row.RemINRCurAmt)}
-                              readOnly
-                            />
-                          </td>
-                          {extraCurrencies.map((c) => {
+                          {showMasterCols && (
+                            <td>
+                              <Input
+                                type="text"
+                                className="form-control-sm text-end"
+                                style={highlightCellStyle(activePayMode.kind === "master", "#FFCCCB", fieldH)}
+                                value={fmtNum(row.RemINRCurAmt)}
+                                readOnly
+                              />
+                            </td>
+                          )}
+                          {visibleExtraCurs.map((c) => {
                             const isActiveExtra =
                               activePayMode.kind === "extra" && String(activePayMode.extraCur?.id) === String(c.id);
                             const remVal =
@@ -1367,10 +1362,7 @@ const PaymentEditForm = () => {
                                 <Input
                                   type="text"
                                   className="form-control-sm text-end"
-                                  style={{
-                                    ...fieldH,
-                                    backgroundColor: isActiveExtra ? "#FFCCCB" : undefined
-                                  }}
+                                  style={highlightCellStyle(isActiveExtra, "#FFCCCB", fieldH)}
                                   value={fmtNum(remVal)}
                                   readOnly
                                 />
