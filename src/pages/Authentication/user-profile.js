@@ -91,7 +91,7 @@ const UserProfile = () => {
     }
   });
 
-  document.title = "Profile | DiaJewel - Diamond & Jewellery Cloud Business App";
+  document.title = "Profile | DiaJewSoft";
   return (
     <React.Fragment>
       <div className="page-content mt-lg-5">

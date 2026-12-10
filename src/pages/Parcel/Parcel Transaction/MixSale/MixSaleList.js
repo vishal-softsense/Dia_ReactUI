@@ -428,7 +428,7 @@ const MixSaleList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Mix Sale List")} | ${t("Admin")}`;
+  document.title = `${t("Mix Sale List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

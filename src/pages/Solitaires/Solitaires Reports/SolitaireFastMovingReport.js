@@ -529,7 +529,7 @@ const SolitaireFastMovingReport = () => {
     );
   };
 
-  document.title = t("Fast Moving Report");
+  document.title = `${t("Fast Moving Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

@@ -103,7 +103,7 @@ const SolitairePartyHoldPrintView = () => {
     window.print();
   };
 
-  document.title = `PartyHold_${invNo} | Admin`;
+  document.title = `PartyHold_${invNo} | DiaJewSoft`;
 
   if (loading || !company) {
     return (

@@ -918,7 +918,7 @@ const SolitaireGradingComparisonReport = () => {
     </Col>
   );
 
-  document.title = `${t("Grading Comparison Report")} | ${t("Reports")}`;
+  document.title = `${t("Grading Comparison Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

@@ -369,7 +369,7 @@ const SolitaireConsignmentInReturn = () => {
   };
 
   const title = t("Consignment Return");
-  document.title = `${title} | ${t("Memo & Consignment")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

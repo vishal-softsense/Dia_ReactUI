@@ -30,7 +30,7 @@ const toSelectOptions = (list = []) =>
 
 const SolitaireConsumptionReport = () => {
   const { t } = useTranslation();
-  document.title = `${t("Stock Consumption Report")} | ${t("Reports")}`;
+  document.title = `${t("Stock Consumption Report")} | DiaJewSoft`;
 
   const { fromDate: settingFrom, toDate: settingTo, getDates, mergeDates } = useSettingReportDates({
     includeDueDates: true

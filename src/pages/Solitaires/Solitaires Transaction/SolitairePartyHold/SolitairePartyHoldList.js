@@ -322,7 +322,7 @@ const SolitairePartyHoldList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Party Hold List")} | ${t("Admin")}`;
+  document.title = `${t("Party Hold List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

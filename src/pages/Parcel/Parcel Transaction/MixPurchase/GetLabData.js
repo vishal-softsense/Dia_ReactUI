@@ -554,7 +554,7 @@ const GetLabData = () => {
         }
     };
 
-    document.title = `${t("Get Lab Data")} | ${t("Utility")}`;
+    document.title = `${t("Get Lab Data")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

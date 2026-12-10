@@ -666,7 +666,7 @@ const SolitaireSaleReturnReport = () => {
     if (!res?.success) toast.error(t("Excel export failed."));
   };
 
-  document.title = `${t("Sale Return Report")} | ${t("Reports")}`;
+  document.title = `${t("Sale Return Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

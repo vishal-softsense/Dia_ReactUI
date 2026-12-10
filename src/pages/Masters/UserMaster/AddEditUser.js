@@ -125,7 +125,7 @@ const AddEditUser = () => {
         },
     });
 
-    document.title = `${isEdit ? "Edit" : "Add"} User | Admin`;
+    document.title = `${isEdit ? "Edit" : "Add"} User | DiaJewSoft`;
 
     return (
         <React.Fragment>

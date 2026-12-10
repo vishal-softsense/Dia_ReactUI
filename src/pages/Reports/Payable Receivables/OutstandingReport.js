@@ -1452,7 +1452,7 @@ const OutstandingReport = () => {
     year: "numeric"
   });
 
-  document.title = `${t("Outstanding Report")} | ${t("Admin")}`;
+  document.title = `${t("Outstanding Report")} | DiaJewSoft`;
 
   const totalPages = Math.max(1, Math.ceil(filteredAllRows.length / pageSize));
 

@@ -540,7 +540,7 @@ const SolitaireAgingReport = () => {
     return dashText(getRowVal(item, col.key, col.key.charAt(0).toLowerCase() + col.key.slice(1)));
   };
 
-  document.title = `${t("Aging Report")} | ${t("Reports")}`;
+  document.title = `${t("Aging Report")} | DiaJewSoft`;
 
   const companyLogoUrl = resolveCompanyLogoUrl(companyInfo.companyLogo);
 

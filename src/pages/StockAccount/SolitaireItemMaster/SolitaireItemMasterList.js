@@ -235,7 +235,7 @@ const SolitaireItemMasterList = () => {
     [navigate, t, caratFormat]
   );
 
-  document.title = `${t("Solitaire Item Master")} | ${t("Admin")}`;
+  document.title = `${t("Solitaire Item Master")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

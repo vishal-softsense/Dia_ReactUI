@@ -395,7 +395,7 @@ const FlMasterList = () => {
         [t]
     );
 
-    document.title = "Fluorescence Master | Admin";
+    document.title = "Fluorescence Master | DiaJewSoft";
 
     return (
         <React.Fragment>

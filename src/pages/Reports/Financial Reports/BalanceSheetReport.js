@@ -599,7 +599,7 @@ const BalanceSheetReport = () => {
         }
     };
 
-    document.title = `${t("Balance Sheet")} | ${t("Account Report")}`;
+    document.title = `${t("Balance Sheet")} | DiaJewSoft`;
 
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 

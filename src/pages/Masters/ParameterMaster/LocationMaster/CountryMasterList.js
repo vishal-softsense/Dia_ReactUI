@@ -332,7 +332,7 @@ const CountryMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Country Master")} | ${t("Admin")}`;
+    document.title = `${t("Country Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

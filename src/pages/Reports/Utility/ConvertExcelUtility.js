@@ -170,7 +170,7 @@ const ConvertExcelUtility = () => {
         );
     };
 
-    document.title = `${t("Convert Excel Utility")} | ${t("Utility")}`;
+    document.title = `${t("Convert Excel Utility")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

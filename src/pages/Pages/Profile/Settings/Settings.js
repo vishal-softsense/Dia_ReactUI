@@ -15,7 +15,7 @@ const Settings = () => {
         if (activeTab !== tab) setActiveTab(tab);
     };
 
-    document.title = "Profile Settings | DiaJewel - Diamond & Jewellery Cloud Business App";
+    document.title = "Profile Settings | DiaJewSoft";
 
     return (
         <React.Fragment>

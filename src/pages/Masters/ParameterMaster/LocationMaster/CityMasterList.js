@@ -332,7 +332,7 @@ const CityMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("City Master")} | ${t("Admin")}`;
+    document.title = `${t("City Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

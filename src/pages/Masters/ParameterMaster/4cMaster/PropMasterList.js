@@ -395,7 +395,7 @@ const PropMasterList = () => {
         [t]
     );
 
-    document.title = "Proportion Master | Admin";
+    document.title = "Proportion Master | DiaJewSoft";
 
     return (
         <React.Fragment>

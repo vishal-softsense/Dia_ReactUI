@@ -124,7 +124,7 @@ const AllMasterList = () => {
             }
         ], [t, activeTab]);
 
-    document.title = `${t("All Master List")} | ${t("Admin")}`;
+    document.title = `${t("All Master List")} | DiaJewSoft`;
 
     // Filtering data by Type (case-insensitive and handles PascalCase/camelCase) and Search Query
     const getFilteredData = (type) => {

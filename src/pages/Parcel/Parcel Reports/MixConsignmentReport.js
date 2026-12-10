@@ -1402,7 +1402,7 @@ const MixConsignmentReport = () => {
 
     const hasResultData = isSummaryMode ? summaryRows.length > 0 : reportRows.length > 0;
 
-    document.title = `${t("Mix Consignment Report")} | ${t("Reports")}`;
+    document.title = `${t("Mix Consignment Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

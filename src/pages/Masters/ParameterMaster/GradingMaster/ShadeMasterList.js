@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const ShadeMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Shade Master")} | ${t("Admin")}`;
+    document.title = `${t("Shade Master")} | DiaJewSoft`;
 
     const [shadeList, setShadeList] = useState([]);
     const [loading, setLoading] = useState(false);

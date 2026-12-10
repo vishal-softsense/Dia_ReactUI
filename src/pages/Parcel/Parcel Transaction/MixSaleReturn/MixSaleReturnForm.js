@@ -1739,7 +1739,7 @@ const MixSaleReturnForm = ({ mode = "add" }) => {
     : isEdit
       ? t("Edit Mix Sale Return")
       : t("Add Mix Sale Return");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

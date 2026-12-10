@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const LusterMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Luster Master")} | ${t("Admin")}`;
+    document.title = `${t("Luster Master")} | DiaJewSoft`;
 
     const [lusterList, setLusterList] = useState([]);
     const [loading, setLoading] = useState(false);

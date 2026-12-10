@@ -306,7 +306,7 @@ const AccGrpMasterAdd = () => {
         label: item.name || item.Name || item.textName || item.text || item.id || item.ID
     }));
 
-    document.title = `${t("Add Account Group Master")} | ${t("Admin")}`;
+    document.title = `${t("Add Account Group Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

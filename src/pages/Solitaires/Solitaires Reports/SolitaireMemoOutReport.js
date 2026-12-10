@@ -1172,7 +1172,7 @@ const SolitaireMemoOutReport = () => {
     }
   };
 
-  document.title = `${t("Memo Report")} | ${t("Reports")}`;
+  document.title = `${t("Memo Report")} | DiaJewSoft`;
 
   const typeOptions = [
     { value: "ALL", label: "ALL" },

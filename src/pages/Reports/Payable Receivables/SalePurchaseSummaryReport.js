@@ -599,7 +599,7 @@ const SalePurchaseSummaryReport = () => {
     return "";
   };
 
-  document.title = `${t("Sale - Purchase Summary Report")} | ${t("Admin")}`;
+  document.title = `${t("Sale - Purchase Summary Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

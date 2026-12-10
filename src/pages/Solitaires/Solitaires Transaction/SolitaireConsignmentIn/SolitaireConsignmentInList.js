@@ -357,7 +357,7 @@ const SolitaireConsignmentInList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Consignment In List")} | ${t("Admin")}`;
+  document.title = `${t("Consignment In List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

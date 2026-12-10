@@ -208,7 +208,7 @@ const DownloadMRP = () => {
         }
     };
 
-    document.title = `${t("Download MRP")} | ${t("Utility")}`;
+    document.title = `${t("Download MRP")} | DiaJewSoft`;
 
     const confirmMessage =
         confirmModal.type === "download"

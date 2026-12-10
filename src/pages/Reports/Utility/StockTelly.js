@@ -499,7 +499,7 @@ const StockTelly = () => {
         }
     };
 
-    document.title = `${t("Stock Tally")} | ${t("Utility")}`;
+    document.title = `${t("Stock Tally")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

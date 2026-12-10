@@ -1725,7 +1725,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     : isEdit
       ? t("Edit Mix Purchase Return")
       : t("Add Mix Purchase Return");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

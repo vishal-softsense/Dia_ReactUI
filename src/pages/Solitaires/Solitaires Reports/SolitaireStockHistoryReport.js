@@ -818,7 +818,7 @@ const SolitaireStockHistoryReport = () => {
     );
   };
 
-  document.title = `${t("Stock History Report")} | ${t("Reports")}`;
+  document.title = `${t("Stock History Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>
