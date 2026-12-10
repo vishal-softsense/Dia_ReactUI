@@ -162,7 +162,7 @@ const getLotAvailableCarats = (lot) => {
 
 const memoExceedsStockMessage = (memoCts, available, lotNo) => {
   const lot = lotNo ? ` for lot ${lotNo}` : "";
-  return `Memo carats (${roundCts(memoCts)}) cannot exceed available stock (${roundCts(available)})${lot}.`;
+  return `Memo carats (${roundCts(memoCts)}) exceed available stock (${roundCts(available)})${lot}. Do you want to continue?`;
 };
 
 const isMemoCaratsInvalid = (memoCts, available) => {
@@ -314,9 +314,38 @@ const renderItemCell = (row, col, caratFormat) => {
   return v ?? "";
 };
 
-const WarningModal = ({ open, title, message, confirmText, onClose }) => {
+const WarningModal = ({
+  open,
+  title,
+  message,
+  confirmText,
+  isConfirm = false,
+  yesText = "Yes",
+  noText = "No",
+  onConfirm,
+  onCancel,
+  onClose
+}) => {
+  const handleDismiss = onCancel || onClose;
+  const noBtnRef = useRef(null);
+  const okBtnRef = useRef(null);
+
+  const focusDefaultButton = () => {
+    if (isConfirm) {
+      noBtnRef.current?.focus();
+    } else {
+      okBtnRef.current?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const raf = requestAnimationFrame(() => focusDefaultButton());
+    return () => cancelAnimationFrame(raf);
+  }, [open, isConfirm]);
+
   return (
-    <Modal isOpen={open} toggle={onClose} centered={true} contentClassName="border-0 shadow-lg" style={{ maxWidth: "400px" }}>
+    <Modal isOpen={open} toggle={handleDismiss} centered={true} autoFocus={false} onOpened={focusDefaultButton} contentClassName="border-0 shadow-lg" style={{ maxWidth: "400px" }}>
       <ModalBody className="py-4 px-5 text-center">
         <div className="mt-2">
           <div className="d-flex justify-content-center align-items-center mb-4">
@@ -351,27 +380,62 @@ const WarningModal = ({ open, title, message, confirmText, onClose }) => {
               </svg>
             </div>
           </div>
-          <h3 className="mb-2 fw-semibold" style={{ color: "#495057", fontSize: "24px" }}>
+          <h3 className="mb-2 fw-semibold" style={{ color: "var(--vz-heading-color, var(--vz-body-color, #495057))", fontSize: "24px" }}>
             {title || "Warning!"}
           </h3>
           <p className="text-muted mb-4 fs-14" style={{ lineHeight: "1.6" }}>
             {message}
           </p>
-          <div className="d-flex justify-content-center">
-            <button
-              type="button"
-              className="btn px-4 py-2 fw-semibold text-white"
-              style={{
-                backgroundColor: "#13d17c",
-                borderColor: "#13d17c",
-                fontSize: "15px",
-                borderRadius: "5px",
-                minWidth: "90px",
-              }}
-              onClick={onClose}
-            >
-              {confirmText || "OK"}
-            </button>
+          <div className="d-flex justify-content-center gap-2">
+            {isConfirm ? (
+              <>
+                <button
+                  type="button"
+                  className="btn px-4 py-2 fw-semibold text-white"
+                  style={{
+                    backgroundColor: "#13d17c",
+                    borderColor: "#13d17c",
+                    fontSize: "15px",
+                    borderRadius: "5px",
+                    minWidth: "90px",
+                  }}
+                  onClick={onConfirm}
+                >
+                  {yesText}
+                </button>
+                <button
+                  ref={noBtnRef}
+                  type="button"
+                  className="btn px-4 py-2 fw-semibold text-white"
+                  style={{
+                    backgroundColor: "#f27474",
+                    borderColor: "#f27474",
+                    fontSize: "15px",
+                    borderRadius: "5px",
+                    minWidth: "90px",
+                  }}
+                  onClick={handleDismiss}
+                >
+                  {noText}
+                </button>
+              </>
+            ) : (
+              <button
+                ref={okBtnRef}
+                type="button"
+                className="btn px-4 py-2 fw-semibold text-white"
+                style={{
+                  backgroundColor: "#13d17c",
+                  borderColor: "#13d17c",
+                  fontSize: "15px",
+                  borderRadius: "5px",
+                  minWidth: "90px",
+                }}
+                onClick={onClose}
+              >
+                {confirmText || "OK"}
+              </button>
+            )}
           </div>
         </div>
       </ModalBody>
@@ -496,9 +560,47 @@ const MixMemoOutForm = ({ mode = "add" }) => {
   /** MVC #cleardata — when checked, Clearall() after Add Item */
   const [clearData, setClearData] = useState(false);
   const [bulkLotNos, setBulkLotNos] = useState("");
-  const [warningModal, setWarningModal] = useState({ open: false, message: "" });
-  const showWarning = useCallback((message) => setWarningModal({ open: true, message }), []);
-  const closeWarning = useCallback(() => setWarningModal({ open: false, message: "" }), []);
+  const [warningModal, setWarningModal] = useState({
+    open: false,
+    message: "",
+    isConfirm: false,
+    onConfirm: null,
+    onCancel: null
+  });
+  const overStockConfirmedRef = useRef("");
+  const showWarning = useCallback(
+    (message) =>
+      setWarningModal({
+        open: true,
+        message,
+        isConfirm: false,
+        onConfirm: null,
+        onCancel: null
+      }),
+    []
+  );
+  const closeWarning = useCallback(
+    () =>
+      setWarningModal({
+        open: false,
+        message: "",
+        isConfirm: false,
+        onConfirm: null,
+        onCancel: null
+      }),
+    []
+  );
+  const showStockConfirm = useCallback(
+    (message, onConfirm, onCancel) =>
+      setWarningModal({
+        open: true,
+        message,
+        isConfirm: true,
+        onConfirm,
+        onCancel
+      }),
+    []
+  );
 
   const [masterSymbol, setMasterSymbol] = useState("");
   const [stockSymbol, setStockSymbol] = useState("");
@@ -855,6 +957,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
   });
 
   const onEntryChange = (key, value) => {
+    if (key === "weight") overStockConfirmedRef.current = "";
     const cleanVal = key === "weight" ? sanitizeCaratInput(value, caratFormat) : value;
     setEntry((prev) => recalcEntryAmount({ ...prev, [key]: cleanVal }));
   };
@@ -888,6 +991,20 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     return roundCts(onHand);
   };
 
+  const getStockExceedMessage = (lotNo, memoCts, available) => {
+    if (available <= 0) {
+      const lot = lotNo ? ` for lot ${lotNo}` : "";
+      return `${t("Not enough stock in hand to make sale or memo.")}${lot ? ` (${lot.trim()})` : ""} ${t("Do you want to continue?")}`;
+    }
+    return memoExceedsStockMessage(memoCts, available, lotNo);
+  };
+
+  const resetWeightToAvailable = (available) => {
+    overStockConfirmedRef.current = "";
+    const nextW = available > 0 ? truncateCaratNumber(available, caratFormat) : "";
+    setEntry((prev) => recalcEntryAmount({ ...prev, weight: nextW, availableCarats: available }));
+  };
+
   const handleCaratsBlur = async () => {
     if (readOnly) return;
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
@@ -900,15 +1017,25 @@ const MixMemoOutForm = ({ mode = "add" }) => {
       editIndex >= 0 ? toNum(items[editIndex]?.weight) : 0
     );
     setEntry((prev) => ({ ...prev, availableCarats: available }));
-    if (available <= 0) {
-      showWarning(t("Not enough stock in hand to make sale or memo."));
-    } else if (isMemoCaratsInvalid(memoCts, available)) {
-      showWarning(memoExceedsStockMessage(memoCts, available, lotNo));
+    const confirmKey = `${lotNo}|${memoCts}`;
+    if ((available <= 0 || isMemoCaratsInvalid(memoCts, available)) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        getStockExceedMessage(lotNo, memoCts, available),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetWeightToAvailable(available);
+          closeWarning();
+        }
+      );
     }
   };
 
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
+    overStockConfirmedRef.current = "";
     try {
       const res = await getMixMemoOutLotDetail({
         lotNo,
@@ -957,15 +1084,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     }
   };
 
-  const handleAddItem = () => {
-    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
-    const rate = toNum(entry.rate);
-
-    if (!lotNo) return showWarning(t("Lot Number is required."));
-    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
-    if (rate === 0) return showWarning(t("Carat or Rate can not be 0"));
-
+  const commitAddItem = (lotNo, weight, rate, availableCaratsOverride) => {
     // MVC AddMixMemoItem: duplicate LotNo is allowed — always append a new row (unless editing)
     const row = {
       ...entry,
@@ -973,7 +1092,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
       lotNo,
       itemName: entry.itemName || lotSel?.label || "",
       weight: truncateCaratNumber(weight, caratFormat),
-      availableCarats: toNum(entry.availableCarats),
+      availableCarats: toNum(availableCaratsOverride ?? entry.availableCarats),
       pcs: toNum(entry.pcs, 0),
       mrp: 0,
       back: 0,
@@ -1001,6 +1120,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
       });
 
       setEditIndex(-1);
+      overStockConfirmedRef.current = "";
       // MVC: Clearall only when #cleardata is checked
       if (clearData) {
         setLotSel(null);
@@ -1016,9 +1136,47 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     setLotFocusToken((n) => n + 1);
   };
 
+  const handleAddItem = async () => {
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const weight = toNum(entry.weight);
+    const rate = toNum(entry.rate);
+
+    if (!lotNo) return showWarning(t("Lot Number is required."));
+    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
+    if (rate === 0) return showWarning(t("Carat or Rate can not be 0"));
+
+    if (String(entry.stockType).toLowerCase() !== "jewellery") {
+      const available = await resolveAvailableCarats(
+        lotNo,
+        entry.availableCarats,
+        editIndex >= 0 ? toNum(items[editIndex]?.weight) : 0
+      );
+      const memoCts = roundCts(weight);
+      const confirmKey = `${lotNo}|${memoCts}`;
+      if ((available <= 0 || isMemoCaratsInvalid(memoCts, available)) && overStockConfirmedRef.current !== confirmKey) {
+        showStockConfirm(
+          getStockExceedMessage(lotNo, memoCts, available),
+          () => {
+            overStockConfirmedRef.current = confirmKey;
+            closeWarning();
+            commitAddItem(lotNo, weight, rate, available);
+          },
+          () => {
+            resetWeightToAvailable(available);
+            closeWarning();
+          }
+        );
+        return;
+      }
+    }
+
+    commitAddItem(lotNo, weight, rate);
+  };
+
   const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
+    overStockConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     let availableCarats = toNum(r.availableCarats);
@@ -1811,6 +1969,11 @@ const MixMemoOutForm = ({ mode = "add" }) => {
           title={t("Warning!")}
           message={warningModal.message}
           confirmText={t("OK")}
+          isConfirm={warningModal.isConfirm}
+          yesText={t("Yes")}
+          noText={t("No")}
+          onConfirm={warningModal.onConfirm}
+          onCancel={warningModal.onCancel}
           onClose={closeWarning}
         />
         <DocumentEmailModal

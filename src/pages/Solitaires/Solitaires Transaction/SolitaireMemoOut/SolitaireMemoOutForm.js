@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -22,6 +22,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addSolitaireMemoOut,
   editSolitaireMemoOut,
@@ -277,71 +278,6 @@ const renderItemCell = (row, col, caratFormat) => {
   return v ?? "";
 };
 
-const WarningModal = ({ open, title, message, confirmText, onClose }) => {
-  return (
-    <Modal isOpen={open} toggle={onClose} centered={true} contentClassName="border-0 shadow-lg" style={{ maxWidth: "400px" }}>
-      <ModalBody className="py-4 px-5 text-center">
-        <div className="mt-2">
-          <div className="d-flex justify-content-center align-items-center mb-4">
-            <div
-              className="d-flex justify-content-center align-items-center"
-              style={{
-                width: "90px",
-                height: "90px",
-                borderRadius: "50%",
-                border: "4px solid #f27474",
-              }}
-            >
-              <svg
-                width="40"
-                height="40"
-                viewBox="0 0 40 40"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M10 10L30 30"
-                  stroke="#f27474"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M30 10L10 30"
-                  stroke="#f27474"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-          </div>
-          <h3 className="mb-2 fw-semibold" style={{ color: "#495057", fontSize: "24px" }}>
-            {title || "Warning!"}
-          </h3>
-          <p className="text-muted mb-4 fs-14" style={{ lineHeight: "1.6" }}>
-            {message}
-          </p>
-          <div className="d-flex justify-content-center">
-            <button
-              type="button"
-              className="btn px-4 py-2 fw-semibold text-white"
-              style={{
-                backgroundColor: "#13d17c",
-                borderColor: "#13d17c",
-                fontSize: "15px",
-                borderRadius: "5px",
-                minWidth: "90px",
-              }}
-              onClick={onClose}
-            >
-              {confirmText || "OK"}
-            </button>
-          </div>
-        </div>
-      </ModalBody>
-    </Modal>
-  );
-};
-
 const SolitaireMemoOutForm = ({ mode = "add" }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -410,9 +346,29 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
   const [bulkLotNos, setBulkLotNos] = useState("");
   const [refreshBack, setRefreshBack] = useState("");
   const [refreshRate, setRefreshRate] = useState("");
-  const [warningModal, setWarningModal] = useState({ open: false, message: "" });
-  const showWarning = useCallback((message) => setWarningModal({ open: true, message }), []);
-  const closeWarning = useCallback(() => setWarningModal({ open: false, message: "" }), []);
+  const [warningModal, setWarningModal] = useState({
+    open: false,
+    message: "",
+    isConfirm: false,
+    onConfirm: null,
+    onCancel: null
+  });
+  const overStockConfirmedRef = useRef("");
+  const showWarning = useCallback(
+    (message) =>
+      setWarningModal({ open: true, message, isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const closeWarning = useCallback(
+    () =>
+      setWarningModal({ open: false, message: "", isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const showStockConfirm = useCallback(
+    (message, onConfirm, onCancel) =>
+      setWarningModal({ open: true, message, isConfirm: true, onConfirm, onCancel }),
+    []
+  );
 
   const [masterSymbol, setMasterSymbol] = useState("");
   const [stockSymbol, setStockSymbol] = useState("");
@@ -757,6 +713,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
   const recalcEntryAmount = (next) => ({ ...next, amount: fmt(calcItemAmount(next.weight, next.rate, next.less1, next.less2, next.less3)) });
 
   const onEntryChange = (key, value) => {
+    if (key === "weight") overStockConfirmedRef.current = "";
     const cleanVal = key === "weight" ? sanitizeCaratInput(value, caratFormat) : value;
     setEntry((prev) => {
       let next = { ...prev, [key]: cleanVal };
@@ -806,10 +763,16 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     return roundCts(onHand);
   };
 
+  const resetWeightToAvailable = (availableWeight) => {
+    overStockConfirmedRef.current = "";
+    const nextW = availableWeight > 0 ? truncateCaratNumber(availableWeight, caratFormat) : "";
+    setEntry((prev) => recalcEntryAmount({ ...prev, weight: nextW, availableWeight }));
+  };
+
   const handleWeightBlur = async () => {
     if (readOnly) return;
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
+    const weight = roundCts(toNum(entry.weight));
     if (!lotNo || weight <= 0) return;
     const availableWeight = await resolveAvailableWeight(
       lotNo,
@@ -817,15 +780,25 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       editIndex >= 0 ? items[editIndex]?.weight : 0
     );
     setEntry((prev) => ({ ...prev, availableWeight }));
-    if (availableWeight <= 0) {
-      showWarning(t("Not enough stock in hand to make sale or memo."));
-    } else if (isMemoWeightInvalid(weight, availableWeight)) {
-      showWarning(memoExceedsStockMessage(weight, availableWeight, lotNo));
+    const confirmKey = `${lotNo}|${weight}`;
+    if ((availableWeight <= 0 || isMemoWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        memoExceedsStockMessage(weight, Math.max(availableWeight, 0), lotNo),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetWeightToAvailable(availableWeight);
+          closeWarning();
+        }
+      );
     }
   };
 
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
+    overStockConfirmedRef.current = "";
     try {
       const res = await getSolitaireMemoOutLotDetail({
         lotNo,
@@ -873,39 +846,8 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     }
   };
 
-  const handleAddItem = () => {
-    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
-    const rate = toNum(entry.rate);
-    const back = toNum(entry.back);
-    const mrp = toNum(entry.mrp);
-
-    if (!lotNo) return showWarning(t("Lot Number is required."));
-    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
-    if (mrp === 0 && rate === 0) return showWarning(t("Carat or Rate can not be 0"));
-
-    let purchaseBack = back;
-    if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
-
-    const row = {
-      ...entry,
-      lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
-      weight: truncateCaratNumber(weight, caratFormat),
-      availableWeight: toNum(entry.availableWeight),
-      pcs: toNum(entry.pcs, 0),
-      mrp,
-      back: Math.round(purchaseBack * 100) / 100,
-      rate,
-      less1: toNum(entry.less1),
-      less2: toNum(entry.less2),
-      less3: toNum(entry.less3),
-      amount: calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3),
-      status: entry.status || "",
-      spCarats: toNum(entry.spCarats),
-      returnCarats: toNum(entry.returnCarats)
-    };
-
+  const commitAddItem = (row, lotNo) => {
+    overStockConfirmedRef.current = "";
     setItems((prev) => {
       if (editIndex >= 0 && editIndex < prev.length) {
         const copy = [...prev];
@@ -923,9 +865,70 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     setEntry(emptyItem());
   };
 
+  const handleAddItem = async () => {
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const weight = toNum(entry.weight);
+    const rate = toNum(entry.rate);
+    const back = toNum(entry.back);
+    const mrp = toNum(entry.mrp);
+
+    if (!lotNo) return showWarning(t("Lot Number is required."));
+    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
+    if (mrp === 0 && rate === 0) return showWarning(t("Carat or Rate can not be 0"));
+
+    const availableWeight = await resolveAvailableWeight(
+      lotNo,
+      entry.availableWeight,
+      editIndex >= 0 ? items[editIndex]?.weight : 0
+    );
+
+    let purchaseBack = back;
+    if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
+
+    const row = {
+      ...entry,
+      lotNo,
+      itemName: entry.itemName || lotSel?.label || "",
+      weight: truncateCaratNumber(weight, caratFormat),
+      availableWeight,
+      pcs: toNum(entry.pcs, 0),
+      mrp,
+      back: Math.round(purchaseBack * 100) / 100,
+      rate,
+      less1: toNum(entry.less1),
+      less2: toNum(entry.less2),
+      less3: toNum(entry.less3),
+      amount: calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3),
+      status: entry.status || "",
+      spCarats: toNum(entry.spCarats),
+      returnCarats: toNum(entry.returnCarats)
+    };
+
+    const weightRounded = roundCts(weight);
+    const confirmKey = `${lotNo}|${weightRounded}`;
+    if ((availableWeight <= 0 || isMemoWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        memoExceedsStockMessage(weightRounded, Math.max(availableWeight, 0), lotNo),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+          commitAddItem(row, lotNo);
+        },
+        () => {
+          resetWeightToAvailable(availableWeight);
+          closeWarning();
+        }
+      );
+      return;
+    }
+
+    commitAddItem(row, lotNo);
+  };
+
   const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
+    overStockConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     let availableWeight = toNum(r.availableWeight);
@@ -1560,11 +1563,16 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
           stockId={selectedHistoryLot}
           isParcel={false}
         />
-        <WarningModal
+        <StockWarningModal
           open={warningModal.open}
           title={t("Warning!")}
           message={warningModal.message}
           confirmText={t("OK")}
+          isConfirm={warningModal.isConfirm}
+          yesText={t("Yes")}
+          noText={t("No")}
+          onConfirm={warningModal.onConfirm}
+          onCancel={warningModal.onCancel}
           onClose={closeWarning}
         />
         <DocumentEmailModal
