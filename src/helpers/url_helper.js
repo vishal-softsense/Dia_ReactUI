@@ -812,6 +812,7 @@ export const UPDATE_COLUMN_ABBREVIATIONS = "/master/update-ColumnAbbr";
 // Sync Settings
 export const GET_SYNC_SETTINGS = "/api/SyncSetting/list-sync";
 export const SAVE_SYNC_SETTINGS = "/api/SyncSetting/save-sync";
+export const BUILD_SYNC_WHERE_CONDITION = "/api/SyncSetting/build-where";
 
 // Solitaire Stock Search Report
 export const SOLITAIRE_STOCK_SEARCH_REPORT = "/api/SolitaireStockSearchReport/search";
