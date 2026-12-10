@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
     Button,
@@ -983,8 +984,10 @@ const customSelectStyles = {
 
 const LedgerReport = () => {
     const { t } = useTranslation();
+    const location = useLocation();
     const printRef = useRef(null);
     const tableScrollRef = useRef(null);
+    const autoLoadedQueryRef = useRef("");
     const { fromDate, toDate, getDates, mergeDates } = useSettingReportDates();
 
     const [filters, setFilters] = useState(() =>
@@ -1092,28 +1095,28 @@ const LedgerReport = () => {
         setReportMode(null);
     };
 
-    const handleReport = async () => {
-        if (!selectedParty?.value && selectedParty?.value !== 0) {
+    const runLedgerSearch = useCallback(async (partyObj, activeFilters) => {
+        if (!partyObj?.value && partyObj?.value !== 0) {
             toast.warning(t("Please select a party before continuing."));
             return;
         }
-        if (!filters.fromDate || !filters.toDate) {
+        if (!activeFilters.fromDate || !activeFilters.toDate) {
             toast.warning(t("Please select From Date and To Date."));
             return;
         }
 
-        const partyCode = parseInt(String(selectedParty.value), 10);
+        const partyCode = parseInt(String(partyObj.value), 10);
         if (Number.isNaN(partyCode)) {
             toast.warning(t("Invalid party selected."));
             return;
         }
 
         const payload = {
-            FromDate: filters.fromDate,
-            ToDate: filters.toDate,
+            FromDate: activeFilters.fromDate,
+            ToDate: activeFilters.toDate,
             Party: partyCode,
-            Curcode: filters.curcode || 0,
-            PartyName: selectedParty.accGrpName || selectedParty.label || ""
+            Curcode: activeFilters.curcode || 0,
+            PartyName: partyObj.accGrpName || partyObj.label || ""
         };
 
         setLoading(true);
@@ -1121,7 +1124,7 @@ const LedgerReport = () => {
             const company = await getReportCompanySettings();
             if (company) setCompanyInfo(company);
 
-            if (filters.reportStyle === "Dual Ledger") {
+            if (activeFilters.reportStyle === "Dual Ledger") {
                 const response = await getLedgerReportLists(payload);
                 const list = response?.data || response?.Data || [];
                 const respExtra = response?.extraCurrencies || response?.ExtraCurrencies;
@@ -1156,7 +1159,32 @@ const LedgerReport = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [t]);
+
+    const handleReport = () => runLedgerSearch(selectedParty, filters);
+
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const queryPartyCode = params.get("partyCode");
+        const queryPartyName = params.get("partyName") || "";
+        if (!queryPartyCode || !filters.fromDate || !filters.toDate) return;
+
+        const key = `${queryPartyCode}|${queryPartyName}`;
+        if (autoLoadedQueryRef.current === key) return;
+
+        const parsedCode = parseInt(queryPartyCode, 10);
+        if (Number.isNaN(parsedCode)) return;
+
+        autoLoadedQueryRef.current = key;
+        const nextParty = {
+            value: parsedCode,
+            label: String(queryPartyName || parsedCode).toUpperCase(),
+            accGrpCode: parsedCode,
+            accGrpName: queryPartyName
+        };
+        setSelectedParty(nextParty);
+        runLedgerSearch(nextParty, filters);
+    }, [location.search, filters, runLedgerSearch]);
 
     const handleLedgerPrint = async () => {
         if (!selectedParty?.value && selectedParty?.value !== 0) {
