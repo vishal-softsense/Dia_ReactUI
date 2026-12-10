@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -220,11 +221,14 @@ const STATEMENT_COLUMNS = [
 
 const OutstandingReport = () => {
   const { t } = useTranslation();
+  const location = useLocation();
   const { caratFormat } = useCaratFormat();
   const printRef = useRef(null);
   const isPrintingRef = useRef(false);
   const tableScrollRef = useRef(null);
   const paginationRef = useRef(null);
+  const autoLoadedQueryRef = useRef("");
+  const urlDatesOverrideRef = useRef(null);
   const { fromDate, toDate, getDates, mergeDates } = useSettingReportDates();
 
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
@@ -471,10 +475,15 @@ const OutstandingReport = () => {
   useEffect(() => {
     setFilters((prev) => {
       const merged = mergeDates(prev);
+      const override = urlDatesOverrideRef.current;
+      const nextFrom = override?.fromDate || merged.fromDate;
+      const nextTo = override?.toDate || merged.toDate;
       return {
         ...merged,
-        fromDateDue: prev.fromDueChkBox ? prev.fromDateDue || merged.fromDate : merged.fromDate,
-        toDateDue: prev.fromDueChkBox ? prev.toDateDue || merged.toDate : merged.toDate
+        fromDate: nextFrom,
+        toDate: nextTo,
+        fromDateDue: prev.fromDueChkBox ? prev.fromDateDue || nextFrom : nextFrom,
+        toDateDue: prev.fromDueChkBox ? prev.toDateDue || nextTo : nextTo
       };
     });
   }, [fromDate, toDate, mergeDates]);
@@ -520,7 +529,7 @@ const OutstandingReport = () => {
     return () => clearTimeout(timer);
   }, [brokerInput]);
 
-  const buildPayload = () => ({
+  const buildPayload = (overrides = {}) => ({
     FromDate: filters.fromDate,
     ToDate: filters.toDate,
     FromDateDue: filters.fromDateDue,
@@ -543,11 +552,13 @@ const OutstandingReport = () => {
     DispCurrency: filters.dispCurrency || null,
     Summary: !!filters.summary,
     PaidInvoice: !!filters.paidInvoice,
-    CheckAllCur: !!filters.checkAllCur
+    CheckAllCur: !!filters.checkAllCur,
+    ...overrides
   });
 
-  const runReport = async (mode) => {
-    if (mode === "party" && !selectedParty?.value) {
+  const runReport = async (mode, payloadOverride = null) => {
+    const payload = buildPayload(payloadOverride || {});
+    if (mode === "party" && !payload.Party) {
       toast.warning(t("Please select a party before continuing."));
       return;
     }
@@ -555,7 +566,7 @@ const OutstandingReport = () => {
     setLoading(true);
     setLoadingMode(mode);
     try {
-      const response = await getOutstandingReport(buildPayload());
+      const response = await getOutstandingReport(payload);
       const ok = response?.success || response?.Success;
       if (!ok) {
         toast.warning(response?.Data || response?.data || response?.message || t("Failed to load report."));
@@ -579,7 +590,90 @@ const OutstandingReport = () => {
     }
   };
 
+  useEffect(() => {
+    const search = location.search || "";
+    if (!search || autoLoadedQueryRef.current === search) return;
+
+    const params = new URLSearchParams(search);
+    const partyCode = (params.get("partyCode") || "").trim();
+    const partyName = (params.get("partyName") || "").trim();
+    if (!partyCode && !partyName) return;
+
+    autoLoadedQueryRef.current = search;
+
+    const qFromDate = (params.get("fromDate") || "").trim();
+    const qToDate = (params.get("toDate") || "").trim();
+    const modeParam = (params.get("mode") || "").trim().toLowerCase();
+    const isPayable = modeParam === "payable";
+
+    urlDatesOverrideRef.current =
+      qFromDate || qToDate ? { fromDate: qFromDate, toDate: qToDate } : null;
+
+    let cancelled = false;
+    const loadFromQuery = async () => {
+      let partyOption = partyCode
+        ? { value: partyCode, label: partyName || partyCode }
+        : null;
+
+      if (!partyOption && partyName) {
+        try {
+          const response = await getAccGrpMasters(partyName);
+          if (response?.success || response?.Success) {
+            const list = response.data || response.Data || [];
+            const match =
+              list.find(
+                (item) =>
+                  String(item.accGrpName || item.AccGrpName || "").trim().toLowerCase() ===
+                  partyName.toLowerCase()
+              ) || list[0];
+            if (match) {
+              partyOption = {
+                value: String(match.accGrpCode || match.AccGrpCode || ""),
+                label: match.accGrpName || match.AccGrpName || partyName
+              };
+            }
+          }
+        } catch {
+        }
+      }
+
+      if (cancelled || !partyOption?.value) return;
+
+      const resolvedFrom = qFromDate || filters.fromDate || fromDate;
+      const resolvedTo = qToDate || filters.toDate || toDate;
+
+      setPartyOptions([partyOption]);
+      setSelectedParty(partyOption);
+      setFilters((prev) => ({
+        ...prev,
+        fromDate: resolvedFrom || prev.fromDate,
+        toDate: resolvedTo || prev.toDate,
+        fromDateDue: resolvedFrom || prev.fromDateDue,
+        toDateDue: resolvedTo || prev.toDateDue,
+        payable: isPayable,
+        receivable: !isPayable
+      }));
+
+      await runReport("all", {
+        Party: partyOption.value,
+        FromDate: resolvedFrom,
+        ToDate: resolvedTo,
+        FromDateDue: resolvedFrom,
+        ToDateDue: resolvedTo,
+        Payable: isPayable,
+        Receivable: !isPayable
+      });
+    };
+
+    loadFromQuery();
+    return () => {
+      cancelled = true;
+    };
+  }, [location.search]);
+
   const handleClear = async () => {
+    urlDatesOverrideRef.current = null;
+    autoLoadedQueryRef.current = "";
     const d = await getDates();
     setHasSearched(false);
     setReportMode("");
@@ -928,7 +1022,7 @@ const OutstandingReport = () => {
       mode === "required" ? "Required-Partywise-Outstanding-Report" : "Partywise-Outstanding-Report";
     const res = await exportToExcel(headers, rows, "OutstandingParty", fileName);
     if (!res?.success) toast.error(t("Excel export failed."));
-  };  const handlePrint = () => {
+  }; const handlePrint = () => {
     if (isPrintingRef.current) return;
     const node = printRef.current;
     if (!node) {
@@ -1317,7 +1411,7 @@ const OutstandingReport = () => {
     printWindow.onafterprint = () => {
       try {
         printWindow.close();
-      } catch (e) {}
+      } catch (e) { }
       isPrintingRef.current = false;
     };
 

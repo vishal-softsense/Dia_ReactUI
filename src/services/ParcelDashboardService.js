@@ -49,3 +49,15 @@ export const getTopOverdueSales = (month = "", year = "", tdate = "") =>
 
 export const getAllOverdueSales = (month = "", year = "", tdate = "") => 
     api.get(`/api/ParcelDashboard/GetAllOverdueSales?month=${month}&year=${year}&tdate=${tdate}`);
+
+export const getTopOverduePurchases = (month = "", year = "", tdate = "") => 
+    api.get(`/api/ParcelDashboard/GetTopOverduePurchases?month=${month}&year=${year}&tdate=${tdate}`);
+
+export const getAllOverduePurchases = (month = "", year = "", tdate = "") => 
+    api.get(`/api/ParcelDashboard/GetAllOverduePurchases?month=${month}&year=${year}&tdate=${tdate}`);
+
+export const getTopMemoOutLots = (month = "", year = "", tdate = "") => 
+    api.get(`/api/ParcelDashboard/GetTopMemoOutLots?month=${month}&year=${year}&tdate=${tdate}`);
+
+export const getAllMemoOutLots = (month = "", year = "", tdate = "") => 
+    api.get(`/api/ParcelDashboard/GetAllMemoOutLots?month=${month}&year=${year}&tdate=${tdate}`);
