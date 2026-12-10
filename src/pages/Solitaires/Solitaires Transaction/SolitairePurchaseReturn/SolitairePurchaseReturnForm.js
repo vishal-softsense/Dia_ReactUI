@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -21,6 +21,7 @@ import CreatableSelect from "react-select/creatable";
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addSolitairePurchaseReturn,
   editSolitairePurchaseReturn,
@@ -41,6 +42,7 @@ import {
 import { calcCommissionPerFromAmount, formatCommissionDisplay } from "../../../../helpers/commissionAmount";
 import {
   formatCarat,
+  getCachedCaratFormat,
   sanitizeCaratInput,
   truncateCaratNumber
 } from "../../../../helpers/caratFormatDefaults";
@@ -116,6 +118,7 @@ const emptyItem = () => ({
   itemName: "",
   exportNo: "",
   weight: "",
+  availableWeight: "",
   pcs: "",
   mrp: "",
   back: "",
@@ -125,6 +128,26 @@ const emptyItem = () => ({
   less3: "0",
   amount: ""
 });
+
+const roundCts = (v, fmtStr) => truncateCaratNumber(v, fmtStr || getCachedCaratFormat("solitaire"));
+
+const getLotAvailableWeight = (lot) =>
+  roundCts(
+    getNumVal(lot, "OnHandCarats3Dec", "onHandCarats3Dec", "BalanceCarats3Dec", "balanceCarats3Dec", "Weight", "Carats")
+  );
+
+const isPurReturnWeightInvalid = (weight, availableWeight) => {
+  const w = roundCts(weight);
+  const available = roundCts(availableWeight);
+  return w > 0 && w > available;
+};
+
+const purReturnExceedsStockMessage = (weight, availableWeight, lotNo) => {
+  const w = roundCts(weight);
+  const available = roundCts(availableWeight);
+  const lot = lotNo ? ` for lot ${lotNo}` : "";
+  return `Purchase return weight (${w}) cannot exceed available stock weight (${available})${lot}.`;
+};
 
 const mapBasic = (list = []) =>
   (list || []).map((x) => ({
@@ -215,71 +238,6 @@ const renderItemCell = (row, col, caratFormat) => {
   return v ?? "";
 };
 
-const WarningModal = ({ open, title, message, confirmText, onClose }) => {
-  return (
-    <Modal isOpen={open} toggle={onClose} centered={true} contentClassName="border-0 shadow-lg" style={{ maxWidth: "400px" }}>
-      <ModalBody className="py-4 px-5 text-center">
-        <div className="mt-2">
-          <div className="d-flex justify-content-center align-items-center mb-4">
-            <div
-              className="d-flex justify-content-center align-items-center"
-              style={{
-                width: "90px",
-                height: "90px",
-                borderRadius: "50%",
-                border: "4px solid #f27474",
-              }}
-            >
-              <svg
-                width="40"
-                height="40"
-                viewBox="0 0 40 40"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M10 10L30 30"
-                  stroke="#f27474"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M30 10L10 30"
-                  stroke="#f27474"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-          </div>
-          <h3 className="mb-2 fw-semibold" style={{ color: "#495057", fontSize: "24px" }}>
-            {title || "Warning!"}
-          </h3>
-          <p className="text-muted mb-4 fs-14" style={{ lineHeight: "1.6" }}>
-            {message}
-          </p>
-          <div className="d-flex justify-content-center">
-            <button
-              type="button"
-              className="btn px-4 py-2 fw-semibold text-white"
-              style={{
-                backgroundColor: "#13d17c",
-                borderColor: "#13d17c",
-                fontSize: "15px",
-                borderRadius: "5px",
-                minWidth: "90px",
-              }}
-              onClick={onClose}
-            >
-              {confirmText || "OK"}
-            </button>
-          </div>
-        </div>
-      </ModalBody>
-    </Modal>
-  );
-};
-
 const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -323,9 +281,29 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
   const [items, setItems] = useState([]);
   const [entry, setEntry] = useState(emptyItem());
   const [bulkLotNos, setBulkLotNos] = useState("");
-  const [warningModal, setWarningModal] = useState({ open: false, message: "" });
-  const showWarning = useCallback((message) => setWarningModal({ open: true, message }), []);
-  const closeWarning = useCallback(() => setWarningModal({ open: false, message: "" }), []);
+  const [warningModal, setWarningModal] = useState({
+    open: false,
+    message: "",
+    isConfirm: false,
+    onConfirm: null,
+    onCancel: null
+  });
+  const overStockConfirmedRef = useRef("");
+  const showWarning = useCallback(
+    (message) =>
+      setWarningModal({ open: true, message, isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const closeWarning = useCallback(
+    () =>
+      setWarningModal({ open: false, message: "", isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const showStockConfirm = useCallback(
+    (message, onConfirm, onCancel) =>
+      setWarningModal({ open: true, message, isConfirm: true, onConfirm, onCancel }),
+    []
+  );
 
   const [masterSymbol, setMasterSymbol] = useState("");
   const [stockSymbol, setStockSymbol] = useState("");
@@ -646,6 +624,7 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
   const recalcEntryAmount = (next) => ({ ...next, amount: fmt(calcItemAmount(next.weight, next.rate, next.less1, next.less2, next.less3)) });
 
   const onEntryChange = (key, value) => {
+    if (key === "weight") overStockConfirmedRef.current = "";
     const cleanVal = key === "weight" ? sanitizeCaratInput(value, caratFormat) : value;
     setEntry((prev) => {
       let next = { ...prev, [key]: cleanVal };
@@ -663,8 +642,70 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
     });
   };
 
+  const fetchLotOnHand = async (lotNo) => {
+    if (!lotNo) return null;
+    try {
+      const res = await getSolitairePurchaseReturnLotDetail(lotNo);
+      if (!(res?.success || res?.Success)) return null;
+      const rows = res.Data || res.data || [];
+      const lot = Array.isArray(rows) ? rows[0] : rows;
+      if (!lot) return null;
+      return getLotAvailableWeight(lot);
+    } catch {
+      return null;
+    }
+  };
+
+  const resolveAvailableWeight = async (lotNo, fallback, rowWeight = 0) => {
+    let onHand = toNum(fallback);
+    try {
+      const live = await fetchLotOnHand(lotNo);
+      if (live !== null) onHand = live;
+    } catch (err) {
+      console.error(err);
+    }
+    if (isEdit && editIndex >= 0) {
+      return roundCts(onHand + toNum(rowWeight));
+    }
+    return roundCts(onHand);
+  };
+
+  const resetWeightToAvailable = (availableWeight) => {
+    overStockConfirmedRef.current = "";
+    const nextW = availableWeight > 0 ? truncateCaratNumber(availableWeight, caratFormat) : "";
+    setEntry((prev) => recalcEntryAmount({ ...prev, weight: nextW, availableWeight }));
+  };
+
+  const handleWeightBlur = async () => {
+    if (readOnly) return;
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const weight = roundCts(toNum(entry.weight));
+    if (!lotNo || weight <= 0) return;
+    const availableWeight = await resolveAvailableWeight(
+      lotNo,
+      entry.availableWeight,
+      editIndex >= 0 ? items[editIndex]?.weight : 0
+    );
+    setEntry((prev) => ({ ...prev, availableWeight }));
+    const confirmKey = `${lotNo}|${weight}`;
+    if ((availableWeight <= 0 || isPurReturnWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        purReturnExceedsStockMessage(weight, Math.max(availableWeight, 0), lotNo),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetWeightToAvailable(availableWeight);
+          closeWarning();
+        }
+      );
+    }
+  };
+
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
+    overStockConfirmedRef.current = "";
     try {
       const res = await getSolitairePurchaseReturnLotDetail(lotNo);
       if (!(res?.success || res?.Success)) {
@@ -676,6 +717,7 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
 
       // API resolves Weight from Carats in repository (matches MVC: Carats is the weight column)
       // Prefer Weight (float) first; fall back to Carats (string) if Weight is 0
+      const availableWeight = getLotAvailableWeight(lot);
       const weight = getNumVal(lot, "Weight", "Carats");
       const mrp = getNumVal(lot, "MRP");
       const back = getNumVal(lot, "Back");
@@ -689,6 +731,7 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
           lotNo: getStrVal(lot, "LotNo") || lotNo,
           itemName: getStrVal(lot, "ItemName"),
           weight,
+          availableWeight,
           pcs,
           mrp,
           back,
@@ -704,36 +747,8 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
     }
   };
 
-  const handleAddItem = () => {
-    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
-    const rate = toNum(entry.rate);
-    const back = toNum(entry.back);
-    const mrp = toNum(entry.mrp);
-
-    if (!lotNo) return showWarning(t("Lot Number is required."));
-    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
-    if (mrp === 0 && rate === 0) return showWarning(t("Carat or Rate can not be 0"));
-
-    let purchaseBack = back;
-    if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
-
-    const row = {
-      ...entry,
-      lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
-      weight: truncateCaratNumber(weight, caratFormat),
-      pcs: toNum(entry.pcs, 0),
-      mrp,
-      back: Math.round(purchaseBack * 100) / 100,
-      rate,
-      less1: toNum(entry.less1),
-      less2: toNum(entry.less2),
-      less3: toNum(entry.less3),
-      amount: calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3),
-      exportNo: entry.exportNo || ""
-    };
-
+  const commitAddItem = (row, lotNo) => {
+    overStockConfirmedRef.current = "";
     setItems((prev) => {
       if (editIndex >= 0 && editIndex < prev.length) {
         const copy = [...prev];
@@ -751,12 +766,82 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
     setEntry(emptyItem());
   };
 
-  const handleEditRow = (idx) => {
+  const handleAddItem = async () => {
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const weight = toNum(entry.weight);
+    const rate = toNum(entry.rate);
+    const back = toNum(entry.back);
+    const mrp = toNum(entry.mrp);
+
+    if (!lotNo) return showWarning(t("Lot Number is required."));
+    if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
+    if (mrp === 0 && rate === 0) return showWarning(t("Carat or Rate can not be 0"));
+
+    const availableWeight = await resolveAvailableWeight(
+      lotNo,
+      entry.availableWeight,
+      editIndex >= 0 ? items[editIndex]?.weight : 0
+    );
+
+    let purchaseBack = back;
+    if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
+
+    const row = {
+      ...entry,
+      lotNo,
+      itemName: entry.itemName || lotSel?.label || "",
+      weight: truncateCaratNumber(weight, caratFormat),
+      availableWeight,
+      pcs: toNum(entry.pcs, 0),
+      mrp,
+      back: Math.round(purchaseBack * 100) / 100,
+      rate,
+      less1: toNum(entry.less1),
+      less2: toNum(entry.less2),
+      less3: toNum(entry.less3),
+      amount: calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3),
+      exportNo: entry.exportNo || ""
+    };
+
+    const weightRounded = roundCts(weight);
+    const confirmKey = `${lotNo}|${weightRounded}`;
+    if ((availableWeight <= 0 || isPurReturnWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        purReturnExceedsStockMessage(weightRounded, Math.max(availableWeight, 0), lotNo),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+          commitAddItem(row, lotNo);
+        },
+        () => {
+          resetWeightToAvailable(availableWeight);
+          closeWarning();
+        }
+      );
+      return;
+    }
+
+    commitAddItem(row, lotNo);
+  };
+
+  const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
+    overStockConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
-    setEntry({ ...emptyItem(), ...r });
+    let availableWeight = toNum(r.availableWeight);
+    if (r.lotNo) {
+      try {
+        const live = await fetchLotOnHand(r.lotNo);
+        if (live !== null) {
+          availableWeight = isEdit ? roundCts(live + toNum(r.weight)) : roundCts(live);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    setEntry({ ...emptyItem(), ...r, availableWeight: availableWeight || r.availableWeight || "" });
   };
 
   const handleDeleteRow = (idx) => {
@@ -1243,7 +1328,7 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
                       </Col>
                       <Col xs={6} sm={4} md={1}>
                         <Label className="form-label mb-1">{t("Weight")}</Label>
-                        <Input type="text" inputMode="decimal" className="form-control-sm" style={fieldH} value={entry.weight} onChange={(e) => onEntryChange("weight", e.target.value)} />
+                        <Input type="text" inputMode="decimal" className="form-control-sm" style={fieldH} value={entry.weight} onChange={(e) => onEntryChange("weight", e.target.value)} onBlur={handleWeightBlur} />
                       </Col>
                       <Col xs={6} sm={4} md={1}>
                         <Label className="form-label mb-1">{t("Pcs")}</Label>
@@ -1429,11 +1514,16 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
             </Col>
           </Row>
         </Container>
-        <WarningModal
+        <StockWarningModal
           open={warningModal.open}
           title={t("Warning!")}
           message={warningModal.message}
           confirmText={t("OK")}
+          isConfirm={warningModal.isConfirm}
+          yesText={t("Yes")}
+          noText={t("No")}
+          onConfirm={warningModal.onConfirm}
+          onCancel={warningModal.onCancel}
           onClose={closeWarning}
         />
         <ToastContainer autoClose={2000} />

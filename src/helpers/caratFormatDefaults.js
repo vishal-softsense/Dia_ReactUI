@@ -202,7 +202,7 @@ export const getCaratFormatSetting = async (scopeOrOptions = "parcel", maybeOpti
 
                 if (rows.length === 0) {
                     const allRes = await getSettingData();
-                    rows = getSettingRows(allRes);
+                    rows = getSettingRows(allRes);                    
                 }
 
                 const legacyFallback =
