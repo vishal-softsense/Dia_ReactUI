@@ -748,7 +748,7 @@ const SolitaireItemMasterEdit = () => {
         label: item.name || item.Name || item.textName || item.text || item.id || item.ID
     }));
 
-    document.title = `${t("Edit Solitaire Item Master")} | ${t("Admin")}`;
+    document.title = `${t("Edit Solitaire Item Master")} | DiaJewSoft`;
 
     if (loading) {
         return (

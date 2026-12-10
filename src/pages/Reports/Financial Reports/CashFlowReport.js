@@ -77,7 +77,7 @@ const CashFlowReport = () => {
         loadReport();
     }, [loadReport]);
 
-    document.title = `${t("Cash Flow Report")} | ${t("Account Report")}`;
+    document.title = `${t("Cash Flow Report")} | DiaJewSoft`;
 
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 

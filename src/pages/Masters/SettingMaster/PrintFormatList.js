@@ -29,7 +29,7 @@ const PrintFormatList = () => {
     const [loading, setLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [printFormatsList, setPrintFormatsList] = useState([]);
-    
+
     // Edit Modal States
     const [printModal, setPrintModal] = useState(false);
     const [invoiceFormatOptions, setInvoiceFormatOptions] = useState([]);
@@ -70,7 +70,7 @@ const PrintFormatList = () => {
                 const data = response.data || response.Data;
                 setSelectedPrintSetting(data);
                 setInvoiceFormatOptions(response.invoiceFormat || response.InvoiceFormat || []);
-                
+
                 if (isTextValueSetting(name)) {
                     setPrintConditions(data.Value ?? data.value ?? "");
                 } else {
@@ -129,12 +129,12 @@ const PrintFormatList = () => {
         return printFormatsList.filter(item => {
             const name = item.Name || item.name || "";
             const value = item.Value || item.value || "";
-            return name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                   value.toLowerCase().includes(searchQuery.toLowerCase());
+            return name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                value.toLowerCase().includes(searchQuery.toLowerCase());
         });
     }, [printFormatsList, searchQuery]);
 
-    document.title = "Print Formats | Velzon";
+    document.title = `${t("Print Formats")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -142,7 +142,7 @@ const PrintFormatList = () => {
                 <Container fluid>
                     <BreadCrumb title={t("Print Format Settings")} pageTitle="Masters" />
                     <ToastContainer autoClose={2000} />
-                    
+
                     <Row>
                         <Col lg={12}>
                             <Card className="shadow">
@@ -150,7 +150,7 @@ const PrintFormatList = () => {
                                     <h5 className="card-title mb-0 fs-16 fw-semibold text-primary">
                                         <i className="ri-printer-line align-middle me-1"></i> Print Format Settings
                                     </h5>
-                                    
+
                                     <div className="d-flex align-items-center gap-2">
                                         <div className="search-box">
                                             <input
@@ -193,9 +193,9 @@ const PrintFormatList = () => {
                                                                     <span className="text-muted">{item.Value ?? item.value ?? ""}</span>
                                                                 </td>
                                                                 <td>
-                                                                    <Button 
-                                                                        color="soft-primary" 
-                                                                        size="sm" 
+                                                                    <Button
+                                                                        color="soft-primary"
+                                                                        size="sm"
                                                                         onClick={() => handleEditPrintSetting(item)}
                                                                         title={t("Edit Format Setting")}
                                                                     >
@@ -220,8 +220,8 @@ const PrintFormatList = () => {
 
                     {/* Print Format setting Modal */}
                     <Modal isOpen={printModal} toggle={() => setPrintModal(false)} centered size="lg">
-                        <ModalHeader 
-                            className="bg-primary p-3" 
+                        <ModalHeader
+                            className="bg-primary p-3"
                             toggle={() => setPrintModal(false)}
                             close={<button className="btn-close btn-close-white" onClick={() => setPrintModal(false)}></button>}
                         >
@@ -284,18 +284,18 @@ const PrintFormatList = () => {
                         </ModalBody>
                         <ModalFooter className="d-flex justify-content-between">
                             <div>
-                                {selectedPrintSetting && 
-                                 !isTextValueSetting(selectedPrintSetting.Name || selectedPrintSetting.name || "") &&
-                                 (selectedPrintSetting.Name || selectedPrintSetting.name) !== "Inv Print Date" && 
-                                 (selectedPrintSetting.Name || selectedPrintSetting.name) !== "DecimalinInvoiceAmount" && (
-                                    <Button 
-                                        color="info" 
-                                        onClick={handlePrintPreview} 
-                                        disabled={!selectedPrintFormat}
-                                    >
-                                        {<i className="ri-eye-line align-middle me-1"></i>} Preview Print
-                                    </Button>
-                                )}
+                                {selectedPrintSetting &&
+                                    !isTextValueSetting(selectedPrintSetting.Name || selectedPrintSetting.name || "") &&
+                                    (selectedPrintSetting.Name || selectedPrintSetting.name) !== "Inv Print Date" &&
+                                    (selectedPrintSetting.Name || selectedPrintSetting.name) !== "DecimalinInvoiceAmount" && (
+                                        <Button
+                                            color="info"
+                                            onClick={handlePrintPreview}
+                                            disabled={!selectedPrintFormat}
+                                        >
+                                            {<i className="ri-eye-line align-middle me-1"></i>} Preview Print
+                                        </Button>
+                                    )}
                             </div>
                             <div className="d-flex gap-2">
                                 <Button type="button" color="light" onClick={() => setPrintModal(false)}>{t("Close")}</Button>

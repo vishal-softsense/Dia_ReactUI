@@ -53,7 +53,7 @@ const ForgetPasswordPage = props => {
     forgetError, forgetSuccessMsg
   } = useSelector(selectLayoutProperties);
 
-  document.title = "Reset Password | DiaJewel - Diamond & Jewellery Cloud Business App";
+  document.title = "Reset Password | DiaJewSoft";
   return (
     <ParticlesAuth>
       <div className="auth-page-content mt-lg-5">

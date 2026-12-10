@@ -335,7 +335,7 @@ const TermMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Term Master")} | ${t("Admin")}`;
+    document.title = `${t("Term Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -239,7 +239,7 @@ const MountingStockList = () => {
         [navigate, t, caratFormat]
     );
 
-    document.title = `${t("Jewellery Stock Master")} | ${t("Admin")}`;
+    document.title = `${t("Jewellery Stock Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

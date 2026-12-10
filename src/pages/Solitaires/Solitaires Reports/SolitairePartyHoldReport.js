@@ -564,7 +564,7 @@ const SolitairePartyHoldReport = () => {
     if (!res?.success) toast.error(t("Excel export failed."));
   };
 
-  document.title = `${t("Party Hold Report")} | ${t("Reports")}`;
+  document.title = `${t("Party Hold Report")} | DiaJewSoft`;
 
   const typeOptions = [
     { value: "ALL", label: "ALL" },

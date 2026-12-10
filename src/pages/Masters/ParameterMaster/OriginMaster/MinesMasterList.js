@@ -335,7 +335,7 @@ const MinesMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Mines Master")} | ${t("Admin")}`;
+    document.title = `${t("Mines Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

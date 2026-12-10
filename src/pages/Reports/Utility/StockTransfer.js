@@ -286,7 +286,7 @@ const StockTransfer = () => {
         [t]
     );
 
-    document.title = `${t("Stock Transfer List")} | ${t("Utility")}`;
+    document.title = `${t("Stock Transfer List")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

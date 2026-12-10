@@ -141,7 +141,7 @@ const SolitaireSaleCurStatus = () => {
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const printedOn = fmtDate(new Date());
 
-  document.title = `SaleCurStatus_${invNo} | Admin`;
+  document.title = `SaleCurStatus_${invNo} | DiaJewSoft`;
 
   if (loading) {
     return (

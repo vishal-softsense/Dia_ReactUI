@@ -41,7 +41,7 @@ const normalizeHaRow = (row) => ({
 const HAMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("HA Master")} | ${t("Admin")}`;
+    document.title = `${t("HA Master")} | DiaJewSoft`;
 
     const [haList, setHaList] = useState([]);
     const [loading, setLoading] = useState(false);

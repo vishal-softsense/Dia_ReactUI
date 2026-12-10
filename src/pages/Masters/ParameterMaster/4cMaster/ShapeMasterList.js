@@ -398,7 +398,7 @@ const ShapeMasterList = () => {
         [t]
     );
 
-    document.title = `${t("Shape Master")} | ${t("Admin")}`;
+    document.title = `${t("Shape Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

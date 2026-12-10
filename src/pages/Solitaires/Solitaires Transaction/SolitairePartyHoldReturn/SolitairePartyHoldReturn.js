@@ -346,7 +346,7 @@ const SolitairePartyHoldReturn = () => {
   };
 
   const title = t("Party Hold Return");
-  document.title = `${title} | ${t("Transaction")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

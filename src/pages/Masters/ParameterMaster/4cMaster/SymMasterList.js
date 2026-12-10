@@ -395,7 +395,7 @@ const SymMasterList = () => {
         [t]
     );
 
-    document.title = "Symmetry Master | Admin";
+    document.title = "Symmetry Master | DiaJewSoft";
 
     return (
         <React.Fragment>

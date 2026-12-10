@@ -332,7 +332,7 @@ const AreaMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Area Master")} | ${t("Admin")}`;
+    document.title = `${t("Area Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

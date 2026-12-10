@@ -137,7 +137,7 @@ const CurrencyMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Currency Master")} | ${t("Admin")}`;
+    document.title = `${t("Currency Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

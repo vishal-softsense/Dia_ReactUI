@@ -341,7 +341,7 @@ const ImportGrading = () => {
         }
     };
 
-    document.title = `${t("Import Grading")} | ${t("Utility")}`;
+    document.title = `${t("Import Grading")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

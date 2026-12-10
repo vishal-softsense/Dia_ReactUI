@@ -338,7 +338,7 @@ const JewCategoryMasterList = () => {
         [categories]
     );
 
-    document.title = `${t("Jewellery Category Master")} | ${t("Admin")}`;
+    document.title = `${t("Jewellery Category Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

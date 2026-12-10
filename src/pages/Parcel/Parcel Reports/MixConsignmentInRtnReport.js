@@ -633,7 +633,7 @@ const MixConsignmentInRtnReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("General Memo In Return Report")} | ${t("Reports")}`;
+    document.title = `${t("General Memo In Return Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -335,7 +335,7 @@ const TypeMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Type Master")} | ${t("Admin")}`;
+    document.title = `${t("Type Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

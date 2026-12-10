@@ -338,7 +338,7 @@ const SieveMasterList = () => {
         [t]
     );
 
-    document.title = `${t("Sieve Master")} | ${t("Admin")}`;
+    document.title = `${t("Sieve Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

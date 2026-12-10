@@ -380,7 +380,7 @@ const JewSubCategoryMasterList = () => {
         [subCategories, categories]
     );
 
-    document.title = `${t("Jewellery SubCategory Master")} | ${t("Admin")}`;
+    document.title = `${t("Jewellery SubCategory Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

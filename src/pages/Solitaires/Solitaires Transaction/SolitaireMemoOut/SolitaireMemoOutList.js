@@ -355,7 +355,7 @@ const SolitaireMemoOutList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Memo Out List")} | ${t("Admin")}`;
+  document.title = `${t("Memo Out List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

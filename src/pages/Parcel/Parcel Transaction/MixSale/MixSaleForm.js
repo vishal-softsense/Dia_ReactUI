@@ -2283,7 +2283,7 @@ const MixSaleForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Mix Sale") : isEdit ? t("Edit Mix Sale") : t("Add Mix Sale");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

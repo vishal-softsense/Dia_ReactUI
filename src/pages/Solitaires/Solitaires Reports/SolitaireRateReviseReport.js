@@ -381,7 +381,7 @@ const SolitaireRateReviseReport = () => {
     await exportToExcel(headers, rows, "Rate_Revise", "Rate-Revise");
   };
 
-  document.title = `${t("Rate Revise Report")} | ${t("Reports")}`;
+  document.title = `${t("Rate Revise Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

@@ -1248,7 +1248,7 @@ const MixMemoOutReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("Mix Memo Report")} | ${t("Reports")}`;
+    document.title = `${t("Mix Memo Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

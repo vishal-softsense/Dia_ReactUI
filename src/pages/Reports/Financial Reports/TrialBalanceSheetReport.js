@@ -561,7 +561,7 @@ const TrialBalanceSheetReport = () => {
         }
     };
 
-    document.title = `${t("Trial Balance Sheet Report")} | ${t("Account Report")}`;
+    document.title = `${t("Trial Balance Sheet Report")} | DiaJewSoft`;
 
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 

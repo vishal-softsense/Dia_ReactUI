@@ -137,7 +137,7 @@ const Login = (props) => {
             dispatch(dismissSubscriptionPopup());
         };
     }, [dispatch]);
-    document.title = "Basic SignIn | DiaJewel - Diamond & Jewellery Cloud Business App";
+    document.title = "Basic SignIn | DiaJewSoft";
     return (
         <React.Fragment>
             <ParticlesAuth>

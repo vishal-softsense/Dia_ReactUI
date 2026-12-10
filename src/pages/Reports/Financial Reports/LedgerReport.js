@@ -1934,7 +1934,7 @@ ${printArea.innerHTML}
         </div>
     );
 
-    document.title = `${t("Ledger Report")} | ${t("Account Report")}`;
+    document.title = `${t("Ledger Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

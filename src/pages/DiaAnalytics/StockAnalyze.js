@@ -12,7 +12,7 @@ const StockAnalyze = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = `${t("DiaAnalytics")} | SoftOnCloud`;
+    document.title = `${t("DiaAnalytics")} | DiaJewSoft`;
     let cancelled = false;
 
     const load = async () => {

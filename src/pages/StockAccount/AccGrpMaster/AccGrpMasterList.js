@@ -197,7 +197,7 @@ const AccGrpMasterList = () => {
         ],
         [navigate, t]);
 
-    document.title = `${t("Account Group Master")} | ${t("Admin")}`;
+    document.title = `${t("Account Group Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

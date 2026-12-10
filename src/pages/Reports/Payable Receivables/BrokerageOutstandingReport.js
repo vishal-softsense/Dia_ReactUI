@@ -889,7 +889,7 @@ const BrokerageOutstandingReport = () => {
     }, 500);
   };
 
-  document.title = `${t("Brokerage Outstanding Report")} | ${t("Admin")}`;
+  document.title = `${t("Brokerage Outstanding Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

@@ -136,7 +136,7 @@ const ListUser = () => {
         [t]
     );
 
-    document.title = "User Management | Admin";
+    document.title = "User Management | DiaJewSoft";
 
     return (
         <React.Fragment>

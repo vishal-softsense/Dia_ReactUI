@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 const Welcome = () => {
     const { t } = useTranslation();
-    document.title = `${t("Welcome")} | ${t("DiaJewSoft")}`;
+    document.title = `${t("Welcome")} | DiaJewSoft`;
 
     const [userName, setUserName] = useState("Admin");
     const [greeting, setGreeting] = useState("Good Morning ☀️");

@@ -1061,7 +1061,7 @@ const SolitaireAdminStockReport = () => {
     toast.success("Excel exported successfully.");
   };
 
-  document.title = `${t("Admin Stock Search")} | ${t("Admin")}`;
+  document.title = `${t("Admin Stock Search")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

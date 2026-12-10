@@ -1611,7 +1611,7 @@ const ParcelStockSearchReport = () => {
         }
     ];
 
-    document.title = `${t("Parcel Stock Search")} | ${t("Admin")}`;
+    document.title = `${t("Parcel Stock Search")} | DiaJewSoft`;
     return (
         <React.Fragment>
             <div className="page-content">

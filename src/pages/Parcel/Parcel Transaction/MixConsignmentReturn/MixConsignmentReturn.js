@@ -419,7 +419,7 @@ const MixConsignmentReturn = () => {
   };
 
   const title = t("Mix Consignment Return");
-  document.title = `${title} | ${t("Mix Consignment")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   const stickyTh = {
     position: "sticky",

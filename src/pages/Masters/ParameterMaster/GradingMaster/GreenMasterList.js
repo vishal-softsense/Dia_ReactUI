@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const GreenMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Green Master")} | ${t("Admin")}`;
+    document.title = `${t("Green Master")} | DiaJewSoft`;
 
     const [greenList, setGreenList] = useState([]);
     const [loading, setLoading] = useState(false);

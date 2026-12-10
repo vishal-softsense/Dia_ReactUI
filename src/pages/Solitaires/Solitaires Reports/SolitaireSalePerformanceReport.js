@@ -828,7 +828,7 @@ const SolitaireSalePerformanceReport = () => {
     if (!res?.success) toast.error(t("Excel export failed."));
   };
 
-  document.title = `${t("Sale Performance Report")} | ${t("Reports")}`;
+  document.title = `${t("Sale Performance Report")} | DiaJewSoft`;
 
   const attributeFields = [
     { label: "Shape", key: "shape" },

@@ -956,7 +956,7 @@ const SolitairePartyHoldForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Party Hold") : isEdit ? t("Edit Party Hold") : t("Add Party Hold");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

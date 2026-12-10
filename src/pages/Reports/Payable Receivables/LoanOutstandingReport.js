@@ -840,7 +840,7 @@ const LoanOutstandingReport = () => {
     }, 500);
   };
 
-  document.title = `${t("Loan Outstanding Report")} | ${t("Admin")}`;
+  document.title = `${t("Loan Outstanding Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

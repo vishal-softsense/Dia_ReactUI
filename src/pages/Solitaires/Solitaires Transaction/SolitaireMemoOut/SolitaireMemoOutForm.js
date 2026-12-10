@@ -1131,7 +1131,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Memo Out") : isEdit ? t("Edit Memo Out") : t("Add Memo Out");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

@@ -2255,7 +2255,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       : isEdit
         ? t("Edit Purchase")
         : t("Add Purchase");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

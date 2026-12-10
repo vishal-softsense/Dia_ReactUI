@@ -395,7 +395,7 @@ const PolishMasterList = () => {
         [t]
     );
 
-    document.title = `${t("Polish Master")} | ${t("Admin")}`;
+    document.title = `${t("Polish Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

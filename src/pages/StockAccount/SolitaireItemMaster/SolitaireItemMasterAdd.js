@@ -561,7 +561,7 @@ const SolitaireItemMasterAdd = () => {
         label: item.name || item.Name || item.textName || item.text || item.id || item.ID
     }));
 
-    document.title = `${t("Add Solitaire Item Master")} | ${t("Admin")}`;
+    document.title = `${t("Add Solitaire Item Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

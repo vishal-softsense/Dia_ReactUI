@@ -958,7 +958,7 @@ const CommissionOutstandingReport = () => {
     }, 500);
   };
 
-  document.title = `${t("Commission Outstanding Report")} | ${t("Admin")}`;
+  document.title = `${t("Commission Outstanding Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

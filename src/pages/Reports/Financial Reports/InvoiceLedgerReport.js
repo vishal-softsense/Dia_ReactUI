@@ -771,7 +771,7 @@ const InvoiceLedgerReport = () => {
         return body;
     };
 
-    document.title = `${t("Invoice Ledger Report")} | ${t("Account Report")}`;
+    document.title = `${t("Invoice Ledger Report")} | DiaJewSoft`;
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 
     return (
