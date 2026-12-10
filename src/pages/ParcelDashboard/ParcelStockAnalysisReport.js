@@ -49,13 +49,14 @@ const selectCustomStyles = {
     ...provided,
     minHeight: "38px",
     height: "38px",
-    borderColor: state.isFocused ? "#80bdff" : "#ced4da",
+    borderColor: state.isFocused ? "#80bdff" : "var(--vz-border-color, #ced4da)",
     boxShadow: state.isFocused ? "0 0 0 0.2rem rgba(0,123,255,.25)" : "none",
     "&:hover": {
-      borderColor: state.isFocused ? "#80bdff" : "#ced4da"
+      borderColor: state.isFocused ? "#80bdff" : "var(--vz-border-color, #ced4da)"
     },
     borderRadius: "0.25rem",
-    backgroundColor: "#fff"
+    backgroundColor: "var(--vz-secondary-bg, #fff)",
+    color: "var(--vz-body-color, #495057)"
   }),
   valueContainer: (provided, state) => ({
     ...provided,
@@ -66,16 +67,21 @@ const selectCustomStyles = {
   }),
   placeholder: (provided, state) => ({
     ...provided,
-    color: "#6c757d",
+    color: "var(--vz-secondary-color, #6c757d)",
     fontSize: "13px"
+  }),
+  input: (provided) => ({
+    ...provided,
+    color: "var(--vz-body-color, #495057)"
   }),
   singleValue: (provided, state) => ({
     ...provided,
-    fontSize: "13px"
+    fontSize: "13px",
+    color: "var(--vz-body-color, #495057)"
   }),
   multiValue: (provided, state) => ({
     ...provided,
-    backgroundColor: "#eff2f7",
+    backgroundColor: "#405189",
     margin: "1px",
     height: "22px"
   }),
@@ -83,7 +89,8 @@ const selectCustomStyles = {
     ...provided,
     fontSize: "11px",
     padding: "1px 4px",
-    lineHeight: "20px"
+    lineHeight: "20px",
+    color: "#ffffff"
   }),
   multiValueRemove: (provided, state) => ({
     ...provided,
@@ -101,6 +108,18 @@ const selectCustomStyles = {
   clearIndicator: (provided, state) => ({
     ...provided,
     padding: "4px"
+  }),
+  menu: (base) => ({
+    ...base,
+    backgroundColor: "var(--vz-secondary-bg, #fff)",
+    color: "var(--vz-body-color, #495057)",
+    border: "1px solid var(--vz-border-color, #dee2e6)"
+  }),
+  option: (base, state) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "#3b5de7" : state.isSelected ? "rgba(59, 93, 231, 0.16)" : "transparent",
+    color: state.isFocused ? "#fff" : "var(--vz-body-color, #495057)",
+    fontSize: "13px"
   }),
   menuPortal: (base) => ({ ...base, zIndex: 9999 })
 };

@@ -25,6 +25,7 @@ import CreatableSelect from "react-select/creatable";
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addMixPurchaseReturn,
   editMixPurchaseReturn,
@@ -212,6 +213,13 @@ const optLabel = (options, raw) => {
   return matched?.label || String(raw);
 };
 
+const roundCts = (n) => Math.round(toNum(n) * 1000) / 1000;
+
+const purReturnExceedsStockMessage = (cts, available, lotNo, format) => {
+  const lot = lotNo ? ` for lot ${lotNo}` : "";
+  return `Purchase return carats (${formatCarat(cts, format)}) cannot exceed available stock (${formatCarat(available, format)})${lot}.`;
+};
+
 const calcItemAmount = (selectionCarats, rate, less1, less2, less3, pcs = 1, stockType = "Diamond") => {
   let amount =
     String(stockType).toLowerCase() === "jewellery"
@@ -237,6 +245,7 @@ const emptyItem = () => ({
   size: "",
   sieve: "",
   issueCarats: "",
+  availableCarats: "",
   rejP: "",
   rejection: "",
   selectionCarats: "",
@@ -539,6 +548,24 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
   const [cpurFilling, setCpurFilling] = useState(false);
   const [cpurModalOpen, setCpurModalOpen] = useState(false);
   const [cpurLines, setCpurLines] = useState([]);
+  const [warningModal, setWarningModal] = useState({
+    open: false,
+    message: "",
+    isConfirm: false,
+    onConfirm: null,
+    onCancel: null
+  });
+  const overStockConfirmedRef = useRef("");
+  const closeWarning = useCallback(
+    () =>
+      setWarningModal({ open: false, message: "", isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const showStockConfirm = useCallback(
+    (message, onConfirm, onCancel) =>
+      setWarningModal({ open: true, message, isConfirm: true, onConfirm, onCancel }),
+    []
+  );
 
   const [masterSymbol, setMasterSymbol] = useState("");
   const [stockSymbol, setStockSymbol] = useState("");
@@ -1041,6 +1068,9 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
   };
 
   const onEntryChange = (key, value) => {
+    if (["issueCarats", "rejection", "selectionCarats"].includes(key)) {
+      overStockConfirmedRef.current = "";
+    }
     const cleanVal = ["issueCarats", "rejection", "selectionCarats"].includes(key)
       ? sanitizeCaratInput(value, caratFormat)
       : value;
@@ -1065,6 +1095,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
 
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
+    overStockConfirmedRef.current = "";
     try {
       const res = await getMixPurchaseReturnLotDetail(lotNo);
       if (!(res?.success || res?.Success || res?.data || res?.Data || Array.isArray(res))) {
@@ -1106,6 +1137,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
             size: size || prev.size,
             sieve: sieve || prev.sieve,
             issueCarats: weight,
+            availableCarats: weight,
             rejP: "0",
             rejection: "0",
             selectionCarats: weight,
@@ -1128,44 +1160,75 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     }
   };
 
-  const handleAddItem = () => {
-    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const selectionCarats = toNum(entry.selectionCarats);
-    const rate = toNum(entry.rate);
+  const fetchLotOnHand = async (lotNo) => {
+    const res = await getMixPurchaseReturnLotDetail(lotNo);
+    if (!(res?.success || res?.Success || res?.data || res?.Data || Array.isArray(res))) return null;
+    const rawData = res.Data || res.data || res;
+    const lot = (Array.isArray(rawData) ? rawData[0] : rawData) || null;
+    if (!lot) return null;
+    return getNumVal(lot, "Weight", "Carats", "IssueCarats");
+  };
 
-    if (!lotNo) return toast.warning(t("Lot Number is required."));
-    if (!((selectionCarats !== 0 && rate !== 0) || (selectionCarats === 0 && rate === 0))) {
-      return toast.warning(t("Carat or Rate can not be 0"));
+  const resolveAvailableCarats = async (lotNo, fallback, rowCts = 0) => {
+    let onHand = toNum(fallback);
+    try {
+      const live = await fetchLotOnHand(lotNo);
+      if (live !== null) onHand = live;
+    } catch (err) {
+      console.error(err);
     }
+    if (isEdit && editIndex >= 0) return roundCts(onHand + toNum(rowCts));
+    return roundCts(onHand);
+  };
 
-    // MVC MixPurchaseReturn add-single-lot: duplicate LotNo check is commented out — always append
-    const row = {
-      ...entry,
-      rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
+  const resetCaratsToAvailable = (available) => {
+    overStockConfirmedRef.current = "";
+    const nextW = available > 0 ? truncateCaratNumber(available, caratFormat) : "";
+    setEntry((prev) =>
+      recalcEntryAmount(
+        {
+          ...prev,
+          issueCarats: nextW,
+          rejP: "0",
+          rejection: "0",
+          selectionCarats: nextW,
+          availableCarats: available
+        },
+        header.sBaseRate
+      )
+    );
+  };
+
+  const handleCaratsBlur = async () => {
+    if (readOnly || toNum(entry.memoTransCode) !== 0) return;
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const rtnCts = roundCts(Math.max(toNum(entry.issueCarats), toNum(entry.selectionCarats)));
+    if (!lotNo || rtnCts <= 0) return;
+    if (String(entry.stockType).toLowerCase() === "jewellery") return;
+    const available = await resolveAvailableCarats(
       lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
-      shape: entry.shape || "",
-      color: entry.color || "",
-      clarity: entry.clarity || "",
-      size: entry.size || "",
-      sieve: entry.sieve || "",
-      issueCarats: truncateCaratNumber(toNum(entry.issueCarats), caratFormat),
-      rejP: Math.round(toNum(entry.rejP) * 100) / 100,
-      rejection: truncateCaratNumber(toNum(entry.rejection), caratFormat),
-      selectionCarats: truncateCaratNumber(selectionCarats, caratFormat),
-      pcs: toNum(entry.pcs, 0),
-      cogs: toNum(entry.cogs),
-      rate,
-      sRate: toNum(entry.sRate),
-      less1: toNum(entry.less1),
-      less2: toNum(entry.less2),
-      less3: toNum(entry.less3),
-      amount: calcItemAmount(selectionCarats, rate, entry.less1, entry.less2, entry.less3, entry.pcs, entry.stockType),
-      exportNo: entry.exportNo || "",
-      memoTransCode: entry.memoTransCode || "",
-      stockType: entry.stockType || "Diamond"
-    };
+      entry.availableCarats,
+      editIndex >= 0 ? Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.selectionCarats)) : 0
+    );
+    setEntry((prev) => ({ ...prev, availableCarats: available }));
+    const confirmKey = `${lotNo}|${rtnCts}`;
+    if ((available <= 0 || rtnCts > available) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        purReturnExceedsStockMessage(rtnCts, Math.max(available, 0), lotNo, caratFormat),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetCaratsToAvailable(available);
+          closeWarning();
+        }
+      );
+    }
+  };
 
+  const commitAddItem = (row) => {
+    overStockConfirmedRef.current = "";
     // Commit table (+ optional clear) before focusing LotNo — MVC: focus + select2('open')
     keepLotMenuOpenRef.current = true;
     flushSync(() => {
@@ -1192,12 +1255,98 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     setLotFocusToken((n) => n + 1);
   };
 
-  const handleEditRow = (idx) => {
+  const handleAddItem = async () => {
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const selectionCarats = toNum(entry.selectionCarats);
+    const rate = toNum(entry.rate);
+
+    if (!lotNo) return toast.warning(t("Lot Number is required."));
+    if (!((selectionCarats !== 0 && rate !== 0) || (selectionCarats === 0 && rate === 0))) {
+      return toast.warning(t("Carat or Rate can not be 0"));
+    }
+
+    const isJewellery = String(entry.stockType).toLowerCase() === "jewellery";
+    let availableCarats = toNum(entry.availableCarats);
+    if (!isJewellery && toNum(entry.memoTransCode) === 0) {
+      availableCarats = await resolveAvailableCarats(
+        lotNo,
+        entry.availableCarats,
+        editIndex >= 0 ? Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.selectionCarats)) : 0
+      );
+    }
+
+    // MVC MixPurchaseReturn add-single-lot: duplicate LotNo check is commented out — always append
+    const row = {
+      ...entry,
+      rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
+      lotNo,
+      itemName: entry.itemName || lotSel?.label || "",
+      shape: entry.shape || "",
+      color: entry.color || "",
+      clarity: entry.clarity || "",
+      size: entry.size || "",
+      sieve: entry.sieve || "",
+      issueCarats: truncateCaratNumber(toNum(entry.issueCarats), caratFormat),
+      availableCarats,
+      rejP: Math.round(toNum(entry.rejP) * 100) / 100,
+      rejection: truncateCaratNumber(toNum(entry.rejection), caratFormat),
+      selectionCarats: truncateCaratNumber(selectionCarats, caratFormat),
+      pcs: toNum(entry.pcs, 0),
+      cogs: toNum(entry.cogs),
+      rate,
+      sRate: toNum(entry.sRate),
+      less1: toNum(entry.less1),
+      less2: toNum(entry.less2),
+      less3: toNum(entry.less3),
+      amount: calcItemAmount(selectionCarats, rate, entry.less1, entry.less2, entry.less3, entry.pcs, entry.stockType),
+      exportNo: entry.exportNo || "",
+      memoTransCode: entry.memoTransCode || "",
+      stockType: entry.stockType || "Diamond"
+    };
+
+    if (!isJewellery && toNum(entry.memoTransCode) === 0) {
+      const rtnCts = roundCts(Math.max(toNum(entry.issueCarats), selectionCarats));
+      const confirmKey = `${lotNo}|${rtnCts}`;
+      if ((availableCarats <= 0 || rtnCts > availableCarats) && overStockConfirmedRef.current !== confirmKey) {
+        showStockConfirm(
+          purReturnExceedsStockMessage(rtnCts, Math.max(availableCarats, 0), lotNo, caratFormat),
+          () => {
+            overStockConfirmedRef.current = confirmKey;
+            closeWarning();
+            commitAddItem(row);
+          },
+          () => {
+            resetCaratsToAvailable(availableCarats);
+            closeWarning();
+          }
+        );
+        return;
+      }
+    }
+
+    commitAddItem(row);
+  };
+
+  const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
+    overStockConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
-    let updatedEntry = { ...emptyItem(), ...r };
+    let availableCarats = toNum(r.availableCarats);
+    if (r.lotNo && toNum(r.memoTransCode) === 0 && String(r.stockType).toLowerCase() !== "jewellery") {
+      try {
+        const live = await fetchLotOnHand(r.lotNo);
+        if (live !== null) {
+          availableCarats = isEdit
+            ? roundCts(live + Math.max(toNum(r.issueCarats), toNum(r.selectionCarats)))
+            : roundCts(live);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    let updatedEntry = { ...emptyItem(), ...r, availableCarats: availableCarats || r.availableCarats || "" };
     if (toNum(updatedEntry.rate) === 0 && toNum(updatedEntry.sRate) > 0) {
       const bRate = toNum(header.sBaseRate, 1) || 1;
       updatedEntry.rate = fmt(toNum(updatedEntry.sRate) * bRate, 2);
@@ -2173,6 +2322,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
                               style={fieldH}
                               value={entry.issueCarats}
                               onChange={(e) => onEntryChange("issueCarats", e.target.value)}
+                              onBlur={handleCaratsBlur}
                             />
                           </FormGroup>
                         </Col>
@@ -2221,6 +2371,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
                               style={fieldH}
                               value={entry.selectionCarats}
                               onChange={(e) => onEntryChange("selectionCarats", e.target.value)}
+                              onBlur={handleCaratsBlur}
                             />
                           </FormGroup>
                         </Col>
@@ -2328,7 +2479,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
                             </Label>
                             <Input
                               className="form-control-sm custom-readonly-input"
-                              style={{ ...fieldH, backgroundColor: "#eff2f7" }}
+                              style={fieldH}
                               placeholder="StockType"
                               value={entry.stockType}
                               readOnly
@@ -2558,24 +2709,24 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
               <Table className="table table-bordered table-sm align-middle mb-0 text-nowrap" style={{ fontSize: "11px" }}>
                 <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 2 }}>
                   <tr>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5", width: 36 }}>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)", width: 36 }}>
                       <Input
                         type="checkbox"
                         checked={cpurLines.length > 0 && cpurLines.every((r) => r.checked)}
                         onChange={(e) => toggleAllCpur(e.target.checked)}
                       />
                     </th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Date")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Invoice No")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("LotNo")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Cts")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Rtn")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("BalCts")}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Rate")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("Cur")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("MemoTrnCode")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("ItemName")}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{t("StockType")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Date")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Invoice No")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("LotNo")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Cts")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Rtn")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("BalCts")}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Rate")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("Cur")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("MemoTrnCode")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("ItemName")}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{t("StockType")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2634,6 +2785,18 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
             </Button>
           </ModalFooter>
         </Modal>
+
+        <StockWarningModal
+          open={warningModal.open}
+          title={t("Warning!")}
+          message={warningModal.message}
+          isConfirm={warningModal.isConfirm}
+          yesText={t("Yes")}
+          noText={t("No")}
+          onConfirm={warningModal.onConfirm}
+          onCancel={warningModal.onCancel}
+          onClose={closeWarning}
+        />
       </div>
     </React.Fragment>
   );

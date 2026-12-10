@@ -1419,18 +1419,18 @@ const SolitaireSaleReturnForm = ({ mode = "add" }) => {
               <Table className="table table-bordered table-sm align-middle mb-0 text-nowrap" style={{ fontSize: "11px" }}>
                 <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 2 }}>
                   <tr>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>
                       <Input type="checkbox" checked={saleRows.length > 0 && saleRows.every((r) => r.selected)} onChange={(e) => toggleSelectAllSale(e.target.checked)} />
                     </th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("date", t("Date"))}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("invNo", t("Invoice No"))}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("lotNo", t("LotNo"))}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("cts", t("Cts"))}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("rtn", t("Rtn"))}</th>
-                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("rate", t("Rate"))}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("symbol", t("Cur"))}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("memoTransCode", t("MemoTrnCode"))}</th>
-                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "#f3f3f5" }}>{renderSortHeader("itemName", t("ItemName"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("date", t("Date"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("invNo", t("Invoice No"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("lotNo", t("LotNo"))}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("cts", t("Cts"))}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("rtn", t("Rtn"))}</th>
+                    <th className="text-end" style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("rate", t("Rate"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("symbol", t("Cur"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("memoTransCode", t("MemoTrnCode"))}</th>
+                    <th style={{ position: "sticky", top: 0, zIndex: 2, backgroundColor: "var(--vz-tertiary-bg, #f3f3f5)", color: "var(--vz-body-color, #212529)" }}>{renderSortHeader("itemName", t("ItemName"))}</th>
                   </tr>
                 </thead>
                 <tbody>

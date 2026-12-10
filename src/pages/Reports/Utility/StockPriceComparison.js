@@ -656,6 +656,7 @@ const StockPriceComparison = () => {
                                                                                     className={`spc-matrix-cell${isSelected ? " selected" : ""}`}
                                                                                     style={{
                                                                                         background: isSelected ? undefined : cell.bgColor,
+                                                                                        color: isSelected ? undefined : (cell.bgColor ? "#212529" : undefined),
                                                                                         textAlign: "right"
                                                                                     }}
                                                                                     onClick={() => handleCellDrill(box, cell)}

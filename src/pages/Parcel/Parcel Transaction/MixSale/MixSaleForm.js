@@ -26,6 +26,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addMixSale,
   editMixSale,
@@ -194,29 +195,6 @@ const getLotAvailableCarats = (lot, format) => {
 };
 
 const STOCK_IN_HAND_WARNING = "Not enough stock in hand to make sale or memo.";
-
-const WarningModal = ({ open, title, message, confirmText, onClose }) => (
-  <Modal isOpen={open} toggle={onClose} centered contentClassName="border-0 shadow-lg" style={{ maxWidth: "400px" }}>
-    <ModalBody className="py-4 px-5 text-center">
-      <div className="d-flex justify-content-center align-items-center mb-4">
-        <div
-          className="d-flex justify-content-center align-items-center"
-          style={{ width: 90, height: 90, borderRadius: "50%", border: "4px solid #f27474" }}
-        >
-          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M10 10L30 30" stroke="#f27474" strokeWidth="4" strokeLinecap="round" />
-            <path d="M30 10L10 30" stroke="#f27474" strokeWidth="4" strokeLinecap="round" />
-          </svg>
-        </div>
-      </div>
-      <h3 className="mb-2 fw-semibold" style={{ color: "#495057", fontSize: "24px" }}>{title || "Warning!"}</h3>
-      <p className="text-muted mb-4 fs-14" style={{ lineHeight: "1.6" }}>{message}</p>
-      <button type="button" className="btn px-4 py-2 fw-semibold text-white" style={{ backgroundColor: "#13d17c", borderColor: "#13d17c" }} onClick={onClose}>
-        {confirmText || "OK"}
-      </button>
-    </ModalBody>
-  </Modal>
-);
 
 const saleExceedsStockMessage = (saleCts, available, lotNo, format) => {
   const lot = lotNo ? ` for lot ${lotNo}` : "";
@@ -620,9 +598,29 @@ const MixSaleForm = ({ mode = "add" }) => {
   const isView = String(searchParams.get("Mode") || searchParams.get("mode") || "").toLowerCase() === "view";
   const readOnly = isView;
 
-  const [warningModal, setWarningModal] = useState({ open: false, message: "" });
-  const showWarning = useCallback((message) => setWarningModal({ open: true, message }), []);
-  const closeWarning = useCallback(() => setWarningModal({ open: false, message: "" }), []);
+  const [warningModal, setWarningModal] = useState({
+    open: false,
+    message: "",
+    isConfirm: false,
+    onConfirm: null,
+    onCancel: null
+  });
+  const overStockConfirmedRef = useRef("");
+  const showWarning = useCallback(
+    (message) =>
+      setWarningModal({ open: true, message, isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const closeWarning = useCallback(
+    () =>
+      setWarningModal({ open: false, message: "", isConfirm: false, onConfirm: null, onCancel: null }),
+    []
+  );
+  const showStockConfirm = useCallback(
+    (message, onConfirm, onCancel) =>
+      setWarningModal({ open: true, message, isConfirm: true, onConfirm, onCancel }),
+    []
+  );
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -1175,6 +1173,9 @@ const MixSaleForm = ({ mode = "add" }) => {
   };
 
   const onEntryChange = (key, value) => {
+    if (["issueCarats", "rtnCarats", "weight"].includes(key)) {
+      overStockConfirmedRef.current = "";
+    }
     const cleanValue = ["issueCarats", "rtnCarats", "weight"].includes(key)
       ? sanitizeCaratInput(value, caratFormat)
       : value;
@@ -1214,6 +1215,7 @@ const MixSaleForm = ({ mode = "add" }) => {
 
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
+    overStockConfirmedRef.current = "";
     try {
       const res = await getMixSaleLotDetail(lotNo);
       if (!(res?.success || res?.Success)) {
@@ -1298,6 +1300,21 @@ const MixSaleForm = ({ mode = "add" }) => {
     return roundCts(onHand);
   };
 
+  const resetCaratsToAvailable = (available) => {
+    overStockConfirmedRef.current = "";
+    const nextW = available > 0 ? truncateCaratNumber(available, caratFormat) : "";
+    setEntry((prev) =>
+      recalcEntryAmount({
+        ...prev,
+        issueCarats: nextW,
+        weight: nextW,
+        rtnCarats: "0",
+        back: "0",
+        availableCarats: available
+      })
+    );
+  };
+
   const handleCaratsBlur = async () => {
     if (readOnly || toNum(entry.memoTransCode) !== 0) return;
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
@@ -1310,11 +1327,45 @@ const MixSaleForm = ({ mode = "add" }) => {
       editIndex >= 0 ? Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.weight)) : 0
     );
     setEntry((prev) => ({ ...prev, availableCarats: available }));
-    if (available <= 0) {
-      showWarning(t(STOCK_IN_HAND_WARNING));
-    } else if (saleCts > available) {
-      showWarning(saleExceedsStockMessage(saleCts, available, lotNo));
+    const confirmKey = `${lotNo}|${saleCts}`;
+    if ((available <= 0 || saleCts > available) && overStockConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        saleExceedsStockMessage(saleCts, Math.max(available, 0), lotNo, caratFormat),
+        () => {
+          overStockConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetCaratsToAvailable(available);
+          closeWarning();
+        }
+      );
     }
+  };
+
+  const commitAddItem = (row) => {
+    overStockConfirmedRef.current = "";
+    // Commit table + clear entry before focusing LotNo (MVC runs focus/open after AddItem work)
+    keepLotMenuOpenRef.current = true;
+    flushSync(() => {
+      setItems((prev) => {
+        if (editIndex >= 0 && editIndex < prev.length) {
+          const copy = [...prev];
+          copy[editIndex] = row;
+          return copy;
+        }
+        return [...prev, row];
+      });
+
+      setEditIndex(-1);
+      setLotSel(null);
+      setEntry(emptyItem());
+      setLotMenuOpen(true);
+      setLotSelectKey((k) => k + 1);
+    });
+
+    // Defer focus/open until after React commit (table + remounted select ready)
+    setLotFocusToken((n) => n + 1);
   };
 
   const handleAddItem = async () => {
@@ -1386,32 +1437,33 @@ const MixSaleForm = ({ mode = "add" }) => {
       rtnCts: toNum(entry.rtnCts, 0)
     };
 
-    // Commit table + clear entry before focusing LotNo (MVC runs focus/open after AddItem work)
-    keepLotMenuOpenRef.current = true;
-    flushSync(() => {
-      setItems((prev) => {
-        if (editIndex >= 0 && editIndex < prev.length) {
-          const copy = [...prev];
-          copy[editIndex] = row;
-          return copy;
-        }
-        return [...prev, row];
-      });
+    if (!isJewellery && toNum(entry.memoTransCode) === 0) {
+      const saleCts = roundCts(Math.max(issueCarats, weight));
+      const confirmKey = `${lotNo}|${saleCts}`;
+      if ((availableCarats <= 0 || saleCts > availableCarats) && overStockConfirmedRef.current !== confirmKey) {
+        showStockConfirm(
+          saleExceedsStockMessage(saleCts, Math.max(availableCarats, 0), lotNo, caratFormat),
+          () => {
+            overStockConfirmedRef.current = confirmKey;
+            closeWarning();
+            commitAddItem(row);
+          },
+          () => {
+            resetCaratsToAvailable(availableCarats);
+            closeWarning();
+          }
+        );
+        return;
+      }
+    }
 
-      setEditIndex(-1);
-      setLotSel(null);
-      setEntry(emptyItem());
-      setLotMenuOpen(true);
-      setLotSelectKey((k) => k + 1);
-    });
-
-    // Defer focus/open until after React commit (table + remounted select ready)
-    setLotFocusToken((n) => n + 1);
+    commitAddItem(row);
   };
 
   const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
+    overStockConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     let availableCarats = toNum(r.availableCarats);
@@ -3429,11 +3481,16 @@ const MixSaleForm = ({ mode = "add" }) => {
           stockId={selectedHistoryLot}
           isParcel={true}
         />
-        <WarningModal
+        <StockWarningModal
           open={warningModal.open}
           title={t("Warning!")}
           message={warningModal.message}
           confirmText={t("OK")}
+          isConfirm={warningModal.isConfirm}
+          yesText={t("Yes")}
+          noText={t("No")}
+          onConfirm={warningModal.onConfirm}
+          onCancel={warningModal.onCancel}
           onClose={closeWarning}
         />
         <DocumentEmailModal
