@@ -1015,6 +1015,7 @@ export const updateColumnAbbreviations = (data) => api.create(url.UPDATE_COLUMN_
 // Sync Settings
 export const getSyncSettings = (companyId) => api.get(`${url.GET_SYNC_SETTINGS}?companyId=${companyId}`);
 export const saveSyncSettings = (data, enable) => api.create(`${url.SAVE_SYNC_SETTINGS}?enable=${enable ? 1 : 0}`, data);
+export const buildSyncWhereCondition = (filter) => api.create(url.BUILD_SYNC_WHERE_CONDITION, filter);
 
 // Detail Section dropdowns
 export const getShapes = () => api.get(url.GET_SHAPE_MASTER_LIST);

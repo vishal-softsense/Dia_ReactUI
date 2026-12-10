@@ -24,8 +24,10 @@ import { toast, ToastContainer } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import { getSyncSettings, saveSyncSettings } from "../../../helpers/fakebackend_helper";
+import SyncStockFilterModal from "./SyncStockFilterModal";
 
 const DEFAULT_PROVIDER_STATE = {
+  code: 0,
   provider: "",
   enabled: false,
   mode: "API", // "API" or "FTP"
@@ -36,7 +38,8 @@ const DEFAULT_PROVIDER_STATE = {
   ftpPass: "",
   ftpHost: "",
   ftpPort: "",
-  ftpAmt: 0
+  ftpAmt: 0,
+  whereCondition: ""
 };
 
 const SYNC_PROVIDERS = [
@@ -81,16 +84,21 @@ const Sync = () => {
 
   // Validation errors state
   const [errors, setErrors] = useState({});
+  const [filterModalProvider, setFilterModalProvider] = useState(null);
 
   // Retrieve companyId from local session
   const getCompanyId = () => {
-    const auth = sessionStorage.getItem("authUser") || localStorage.getItem("authUser");
-    if (auth) {
-      const obj = JSON.parse(auth);
-      const u = obj.user || obj.User || obj;
-      return u.companyid || u.CompanyID || u.CompanyId || 1;
+    try {
+      const auth = sessionStorage.getItem("authUser") || localStorage.getItem("authUser");
+      if (auth) {
+        const obj = JSON.parse(auth);
+        const u = obj.user || obj.User || obj;
+        const cid = u.companyid ?? u.CompanyID ?? u.CompanyId ?? u.companyId ?? obj.companyid ?? obj.CompanyID ?? obj.CompanyId;
+        if (cid !== undefined && cid !== null && cid !== "") return cid;
+      }
+    } catch {
     }
-    return 1;
+    return 0;
   };
 
   useEffect(() => {
@@ -110,18 +118,23 @@ const Sync = () => {
           const rawPlatform = String(row.SyncPlatform || row.syncPlatform || "").trim().toUpperCase();
           const platform = PROVIDER_BY_UPPER[rawPlatform]?.key;
           if (platform && updatedProviders[platform]) {
+            const rawEnable = row.Enable ?? row.enable;
+            const isEnabled = rawEnable === true || rawEnable === 1 || String(rawEnable).toLowerCase() === "true" || String(rawEnable) === "1";
+            const rawMode = String(row.UploadType || row.uploadType || "API").trim().toUpperCase();
             updatedProviders[platform] = {
+              code: Number(row.Code ?? row.code ?? 0) || 0,
               provider: platform,
-              enabled: row.Enable === true || row.Enable === 1 || row.enable === true || row.enable === 1,
-              mode: row.UploadType || row.uploadType || "API",
-              apiUser: row.ApiUserName || row.apiUserName || "",
-              apiPass: row.ApiPassword || row.apiPassword || "",
-              apiLink: row.ApiUrl || row.apiUrl || "",
-              ftpUser: row.FtpUsername || row.ftpUsername || "",
-              ftpPass: row.FtpPassword || row.ftpPassword || "",
-              ftpHost: row.FtpHost || row.ftpHost || "",
-              ftpPort: row.Port || row.port || "",
-              ftpAmt: parseFloat(row.AmtPercent || row.amtPercent || 0)
+              enabled: isEnabled,
+              mode: rawMode === "FTP" ? "FTP" : "API",
+              apiUser: row.ApiUsername ?? row.ApiUserName ?? row.apiUsername ?? row.apiUserName ?? "",
+              apiPass: row.ApiPassword ?? row.apiPassword ?? "",
+              apiLink: row.ApiUrl ?? row.apiUrl ?? "",
+              ftpUser: row.FtpUsername ?? row.ftpUsername ?? "",
+              ftpPass: row.FtpPassword ?? row.ftpPassword ?? "",
+              ftpHost: row.FtpHost ?? row.ftpHost ?? "",
+              ftpPort: row.Port ?? row.port ?? "",
+              ftpAmt: row.AmtPercent ?? row.amtPercent ?? 0,
+              whereCondition: row.WhereCondition ?? row.whereCondition ?? ""
             };
           }
         });
@@ -198,10 +211,31 @@ const Sync = () => {
     setSaving(true);
     try {
       const current = providers[providerName];
-      const response = await saveSyncSettings(current, current.enabled);
+      const isApi = current.mode === "API";
+      const payload = {
+        code: Number(current.code || 0) || 0,
+        provider: current.provider,
+        enabled: !!current.enabled,
+        mode: isApi ? "API" : "FTP",
+        apiUser: isApi ? String(current.apiUser || "").trim() : "",
+        apiPass: isApi ? String(current.apiPass || "") : "",
+        apiLink: isApi ? String(current.apiLink || "").trim() : "",
+        ftpUser: !isApi ? String(current.ftpUser || "").trim() : "",
+        ftpPass: !isApi ? String(current.ftpPass || "") : "",
+        ftpHost: !isApi ? String(current.ftpHost || "").trim() : "",
+        ftpPort: !isApi ? String(current.ftpPort || "").trim() : "",
+        ftpAmt: parseFloat(current.ftpAmt || 0) || 0,
+        whereCondition: String(current.whereCondition || "").trim()
+      };
+      if (payload.whereCondition.length > 500) {
+        toast.error(t("Stock filter condition exceeds 500 characters. Please shorten your filter."));
+        setSaving(false);
+        return;
+      }
+      const response = await saveSyncSettings(payload, payload.enabled);
       if (response && (response.Success || response.success)) {
         toast.success(`${providerName} ${t("settings saved successfully!")}`);
-        loadSettings();
+        await loadSettings();
       } else {
         toast.error(response?.Message || response?.message || t("Failed to save settings"));
       }
@@ -331,7 +365,7 @@ const Sync = () => {
                                   </div>
                                 </div>
 
-                                <Form onSubmit={e => { e.preventDefault(); handleSave(name); }}>
+                                <Form autoComplete="off" onSubmit={e => { e.preventDefault(); handleSave(name); }}>
                                   {/* Render configurations if enabled */}
                                   <div className={classnames("transition-all", { "opacity-50 pointer-events-none": !p.enabled })}>
                                     <Row className="mb-4 align-items-center">
@@ -377,6 +411,8 @@ const Sync = () => {
                                               <Label className="form-label fw-medium">{t("API Username")}</Label>
                                               <Input
                                                 type="text"
+                                                name={`sync-${name}-api-user`}
+                                                autoComplete="off"
                                                 placeholder={t("Enter API Username")}
                                                 value={p.apiUser}
                                                 onChange={e => handleInputChange(name, "apiUser", e.target.value)}
@@ -392,6 +428,8 @@ const Sync = () => {
                                               <div className="input-group">
                                                 <Input
                                                   type={showApiPass[name] ? "text" : "password"}
+                                                  name={`sync-${name}-api-pass`}
+                                                  autoComplete="new-password"
                                                   placeholder={t("Enter API Password")}
                                                   value={p.apiPass}
                                                   onChange={e => handleInputChange(name, "apiPass", e.target.value)}
@@ -418,6 +456,8 @@ const Sync = () => {
                                               <Label className="form-label fw-medium">{t("API Endpoint Link")}</Label>
                                               <Input
                                                 type="url"
+                                                name={`sync-${name}-api-url`}
+                                                autoComplete="off"
                                                 placeholder="https://api.example.com/endpoint"
                                                 value={p.apiLink}
                                                 onChange={e => handleInputChange(name, "apiLink", e.target.value)}
@@ -437,6 +477,8 @@ const Sync = () => {
                                               <Label className="form-label fw-medium">{t("FTP Username")}</Label>
                                               <Input
                                                 type="text"
+                                                name={`sync-${name}-ftp-user`}
+                                                autoComplete="off"
                                                 placeholder={t("Enter FTP Username")}
                                                 value={p.ftpUser}
                                                 onChange={e => handleInputChange(name, "ftpUser", e.target.value)}
@@ -452,6 +494,8 @@ const Sync = () => {
                                               <div className="input-group">
                                                 <Input
                                                   type={showFtpPass[name] ? "text" : "password"}
+                                                  name={`sync-${name}-ftp-pass`}
+                                                  autoComplete="new-password"
                                                   placeholder={t("Enter FTP Password")}
                                                   value={p.ftpPass}
                                                   onChange={e => handleInputChange(name, "ftpPass", e.target.value)}
@@ -478,6 +522,8 @@ const Sync = () => {
                                               <Label className="form-label fw-medium">{t("FTP Host")}</Label>
                                               <Input
                                                 type="text"
+                                                name={`sync-${name}-ftp-host`}
+                                                autoComplete="off"
                                                 placeholder="ftp.yourdomain.com"
                                                 value={p.ftpHost}
                                                 onChange={e => handleInputChange(name, "ftpHost", e.target.value)}
@@ -492,6 +538,8 @@ const Sync = () => {
                                               <Label className="form-label fw-medium">{t("FTP Port")}</Label>
                                               <Input
                                                 type="number"
+                                                name={`sync-${name}-ftp-port`}
+                                                autoComplete="off"
                                                 placeholder="21"
                                                 value={p.ftpPort}
                                                 onChange={e => handleInputChange(name, "ftpPort", e.target.value)}
@@ -502,23 +550,72 @@ const Sync = () => {
                                             </FormGroup>
                                           </Col>
                                         </Row>
-                                        <Row className="mb-3">
-                                          <Col md={6}>
-                                            <FormGroup>
-                                              <Label className="form-label fw-medium">{t("Amount (Amount % for markup adjustment)")}</Label>
-                                              <Input
-                                                type="number"
-                                                step="0.01"
-                                                placeholder="0.00"
-                                                value={p.ftpAmt}
-                                                onChange={e => handleInputChange(name, "ftpAmt", e.target.value)}
-                                                disabled={!p.enabled}
-                                              />
-                                            </FormGroup>
-                                          </Col>
-                                        </Row>
                                       </div>
                                     )}
+                                    <Row className="mb-3">
+                                      <Col md={6}>
+                                        <FormGroup>
+                                          <Label className="form-label fw-medium">{t("Amount (Amount % for markup adjustment)")}</Label>
+                                          <Input
+                                            type="number"
+                                            step="0.01"
+                                            name={`sync-${name}-amt`}
+                                            autoComplete="off"
+                                            placeholder="0.00"
+                                            value={p.ftpAmt}
+                                            onChange={e => handleInputChange(name, "ftpAmt", e.target.value)}
+                                            disabled={!p.enabled}
+                                          />
+                                        </FormGroup>
+                                      </Col>
+                                      <Col md={6} className="d-flex align-items-end mb-3">
+                                        <div className="d-flex flex-wrap gap-2">
+                                          <Button
+                                            type="button"
+                                            color="soft-primary"
+                                            onClick={() => setFilterModalProvider(name)}
+                                            disabled={!p.enabled}
+                                            className="px-3 py-2"
+                                          >
+                                            <i className="ri-filter-3-line me-1 align-middle"></i>
+                                            {p.whereCondition ? t("Edit Stock Filters") : t("Configure Stock Filters")}
+                                          </Button>
+                                          {p.whereCondition && (
+                                            <Button
+                                              type="button"
+                                              color="soft-danger"
+                                              onClick={() => handleInputChange(name, "whereCondition", "")}
+                                              disabled={!p.enabled}
+                                              className="px-3 py-2"
+                                            >
+                                              <i className="ri-close-line me-1 align-middle"></i>
+                                              {t("Clear Filter")}
+                                            </Button>
+                                          )}
+                                        </div>
+                                      </Col>
+                                    </Row>
+                                    <Row className="mb-3">
+                                      <Col md={12}>
+                                        <FormGroup className="mb-0">
+                                          <div className="d-flex justify-content-between align-items-center mb-1">
+                                            <Label className="form-label fw-medium mb-0">{t("Stock Filter Condition (WhereCondition)")}</Label>
+                                            <small className={(p.whereCondition || "").length > 500 ? "text-danger fw-semibold" : "text-muted"}>
+                                              {(p.whereCondition || "").length} / 500
+                                            </small>
+                                          </div>
+                                          <Input
+                                            type="textarea"
+                                            rows="2"
+                                            readOnly
+                                            value={p.whereCondition || ""}
+                                            placeholder={t("No extra stock filter applied (uses default sync filter)")}
+                                            className="bg-light font-monospace fs-12"
+                                            disabled={!p.enabled}
+                                          />
+                                        </FormGroup>
+                                      </Col>
+                                    </Row>
                                   </div>
 
                                   <div className="mt-4 pt-3 border-top d-flex gap-2">
@@ -565,6 +662,17 @@ const Sync = () => {
           </Row>
         </Container>
       </div>
+      <SyncStockFilterModal
+        isOpen={!!filterModalProvider}
+        toggle={() => setFilterModalProvider(null)}
+        providerName={filterModalProvider || ""}
+        initialWhereCondition={filterModalProvider ? (providers[filterModalProvider]?.whereCondition || "") : ""}
+        onApply={(whereCondition) => {
+          if (filterModalProvider) {
+            handleInputChange(filterModalProvider, "whereCondition", whereCondition);
+          }
+        }}
+      />
     </React.Fragment>
   );
 };
