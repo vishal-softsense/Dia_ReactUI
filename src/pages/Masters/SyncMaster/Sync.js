@@ -25,39 +25,59 @@ import { useTranslation } from "react-i18next";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import { getSyncSettings, saveSyncSettings } from "../../../helpers/fakebackend_helper";
 
+const DEFAULT_PROVIDER_STATE = {
+  provider: "",
+  enabled: false,
+  mode: "API", // "API" or "FTP"
+  apiUser: "",
+  apiPass: "",
+  apiLink: "",
+  ftpUser: "",
+  ftpPass: "",
+  ftpHost: "",
+  ftpPort: "",
+  ftpAmt: 0
+};
+
+const SYNC_PROVIDERS = [
+  { key: "DiaSense", label: "DiaSense", color: "#06B6D4" },
+  { key: "Parallel", label: "Parallel", color: "#6366F1" },
+  { key: "Nivoda", label: "Nivoda", color: "#2970FF" },
+  { key: "RapNet", label: "RapNet", color: "#EF4444" },
+  { key: "DiamondExe", label: "DiamondExe", color: "#3B82F6" },
+  { key: "Ritani", label: "Ritani", color: "#EC4899" },
+  { key: "DiamondOnCall", label: "DiamondOnCall", color: "#8B5CF6" },
+  { key: "StoneSearch", label: "StoneSearch", color: "#F59E0B" },
+  { key: "IDEX", label: "IDEX", color: "#0EA5E9" },
+  { key: "TDP", label: "TDP", color: "#F97316" },
+  { key: "VDB", label: "VDB", color: "#10B981" },
+  { key: "UniDiamond", label: "UniDiamond", color: "#0891B2" },
+  { key: "RareCarat", label: "RareCarat", color: "#7C3AED" },
+  { key: "R2Net", label: "R2Net", color: "#14B8A6" }
+];
+
+const PROVIDER_BY_UPPER = SYNC_PROVIDERS.reduce((acc, item) => {
+  acc[item.key.toUpperCase()] = item;
+  return acc;
+}, {});
+
+const buildInitialProviders = () =>
+  SYNC_PROVIDERS.reduce((acc, item) => {
+    acc[item.key] = { ...DEFAULT_PROVIDER_STATE, provider: item.key };
+    return acc;
+  }, {});
+
 const Sync = () => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("Nivoda");
+  const [activeTab, setActiveTab] = useState(SYNC_PROVIDERS[0].key);
 
   // Show/Hide password states
   const [showApiPass, setShowApiPass] = useState({});
   const [showFtpPass, setShowFtpPass] = useState({});
 
-  // Default provider schema
-  const defaultProviderState = {
-    provider: "",
-    enabled: false,
-    mode: "API", // "API" or "FTP"
-    apiUser: "",
-    apiPass: "",
-    apiLink: "",
-    ftpUser: "",
-    ftpPass: "",
-    ftpHost: "",
-    ftpPort: "",
-    ftpAmt: 0
-  };
-
-  const [providers, setProviders] = useState({
-    Nivoda: { ...defaultProviderState, provider: "Nivoda" },
-    RapNet: { ...defaultProviderState, provider: "RapNet" },
-    DiaSense: { ...defaultProviderState, provider: "DiaSense" },
-    Parallel: { ...defaultProviderState, provider: "Parallel" },
-    R2Net: { ...defaultProviderState, provider: "R2Net" },
-    VDB: { ...defaultProviderState, provider: "VDB" }
-  });
+  const [providers, setProviders] = useState(buildInitialProviders);
 
   // Validation errors state
   const [errors, setErrors] = useState({});
@@ -84,18 +104,12 @@ const Sync = () => {
       const response = await getSyncSettings(companyId);
       if (response && (response.Success || response.success)) {
         const data = response.Data || response.data || [];
-        const updatedProviders = {
-          Nivoda: { ...defaultProviderState, provider: "Nivoda" },
-          RapNet: { ...defaultProviderState, provider: "RapNet" },
-          DiaSense: { ...defaultProviderState, provider: "DiaSense" },
-          Parallel: { ...defaultProviderState, provider: "Parallel" },
-          R2Net: { ...defaultProviderState, provider: "R2Net" },
-          VDB: { ...defaultProviderState, provider: "VDB" }
-        };
+        const updatedProviders = buildInitialProviders();
 
         data.forEach(row => {
-          const platform = row.SyncPlatform || row.syncPlatform;
-          if (updatedProviders[platform]) {
+          const rawPlatform = String(row.SyncPlatform || row.syncPlatform || "").trim().toUpperCase();
+          const platform = PROVIDER_BY_UPPER[rawPlatform]?.key;
+          if (platform && updatedProviders[platform]) {
             updatedProviders[platform] = {
               provider: platform,
               enabled: row.Enable === true || row.Enable === 1 || row.enable === true || row.enable === 1,
@@ -204,18 +218,8 @@ const Sync = () => {
     }
   };
 
-  // Helper colors for different providers to make UI feel very premium
-  const getProviderColor = (name) => {
-    switch (name) {
-      case "Nivoda": return "#2970FF";
-      case "RapNet": return "#EF4444";
-      case "DiaSense": return "#06B6D4";
-      case "Parallel": return "#6366F1";
-      case "R2Net": return "#14B8A6";
-      case "VDB": return "#10B981";
-      default: return "#4A5568";
-    }
-  };
+  const getProviderColor = (name) =>
+    PROVIDER_BY_UPPER[String(name || "").toUpperCase()]?.color || "#4A5568";
 
   document.title = `${t("Sync Master")} | Velzon`;
 
@@ -264,7 +268,7 @@ const Sync = () => {
                               return (
                                 <NavItem key={name}>
                                   <NavLink
-                                    className={classnames("d-flex justify-content-between align-items-center py-3 border-0 rounded-3 cursor-pointer transition-all", {
+                                    className={classnames("d-flex justify-content-between align-items-center py-2 px-3 border-0 rounded-3 cursor-pointer transition-all", {
                                       "bg-white shadow text-dark border-start-3": activeTab === name,
                                       "text-muted": activeTab !== name
                                     })}
