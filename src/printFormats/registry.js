@@ -67,9 +67,11 @@ const PARCEL_SALE_FORMATS = {
   "Parcel Sale Invoice Dubai Local Format": ParcelSaleDubaiLocalFormat
 };
 
+const MixSaleUsaFormat2 = (props) => <ParcelSaleUsaFormat2 {...props} showJewelleryWeights />;
+
 const MIX_SALE_FORMATS = {
   "Mix Sale InvoiceUSA_Format": ParcelSaleUsaFormat,
-  "Mix Sale InvoiceUSA_Format2": ParcelSaleUsaFormat2,
+  "Mix Sale InvoiceUSA_Format2": MixSaleUsaFormat2,
   "Mix Sale Invoice Dubai Local Format": ParcelSaleDubaiLocalFormat,
   "Mix Sale Invoice General Format": MixSalePrintUsaFormat
 };
