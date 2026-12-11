@@ -82,7 +82,7 @@ const SolitaireSaleReturnPrintView = () => {
     window.print();
   };
 
-  document.title = `SaleReturn_${invNo} | Admin`;
+  document.title = `SaleReturn_${invNo} | DiaJewSoft`;
 
   if (loading || !company) {
     return (

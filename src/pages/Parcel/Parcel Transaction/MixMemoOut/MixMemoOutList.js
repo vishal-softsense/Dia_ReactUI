@@ -382,7 +382,7 @@ const MixMemoOutList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Mix Memo List")} | ${t("Admin")}`;
+  document.title = `${t("Mix Memo List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

@@ -335,7 +335,7 @@ const JewColorMasterList = () => {
             }
         ], [colors, t]);
 
-    document.title = `${t("Jewellery Color Master")} | ${t("Admin")}`;
+    document.title = `${t("Jewellery Color Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

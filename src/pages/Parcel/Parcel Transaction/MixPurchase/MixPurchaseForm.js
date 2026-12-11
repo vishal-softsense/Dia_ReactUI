@@ -2541,7 +2541,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View MixPurchase") : isEdit ? t("Edit MixPurchase") : t("Add Mix Purchase");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

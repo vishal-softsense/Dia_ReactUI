@@ -400,7 +400,7 @@ const MasterPriceComparison = () => {
         URL.revokeObjectURL(url);
     };
 
-    document.title = `${t("Master Price Comparison")} | ${t("Utility")}`;
+    document.title = `${t("Master Price Comparison")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

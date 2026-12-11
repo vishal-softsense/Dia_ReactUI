@@ -262,7 +262,7 @@ const ImportPricing = () => {
         );
     };
 
-    document.title = `${t("Import Pricing")} | ${t("Utility")}`;
+    document.title = `${t("Import Pricing")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

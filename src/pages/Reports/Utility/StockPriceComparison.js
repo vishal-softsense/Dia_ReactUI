@@ -452,7 +452,7 @@ const StockPriceComparison = () => {
         URL.revokeObjectURL(url);
     };
 
-    document.title = `${t("Stock Price Comparison")} | ${t("Utility")}`;
+    document.title = `${t("Stock Price Comparison")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

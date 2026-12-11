@@ -219,8 +219,8 @@ const SettingMasterList = () => {
         return settingsList.filter(item => {
             const name = item.Name || item.name || "";
             const value = item.Value || item.value || "";
-            return name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                   value.toLowerCase().includes(searchQuery.toLowerCase());
+            return name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                value.toLowerCase().includes(searchQuery.toLowerCase());
         });
     }, [settingsList, searchQuery]);
 
@@ -247,7 +247,7 @@ const SettingMasterList = () => {
 
     const activeTabObj = tabs.find(t => t.id === activeTab) || {};
 
-    document.title = "Company Settings | Velzon";
+    document.title = `${t("Company Settings")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -255,7 +255,7 @@ const SettingMasterList = () => {
                 <Container fluid>
                     <BreadCrumb title={t("Settings Master")} pageTitle="Masters" />
                     <ToastContainer autoClose={2000} />
-                    
+
                     <Row>
                         <Col lg={12}>
                             <Card className="shadow-lg border-0 overflow-hidden">
@@ -264,7 +264,7 @@ const SettingMasterList = () => {
                                         <i className="ri-settings-4-line align-middle text-primary fs-20"></i>
                                         {t("System & Company Settings Manager")}
                                     </h5>
-                                    
+
                                     <div className="d-flex align-items-center gap-2">
                                         <div className="search-box">
                                             <input
@@ -289,7 +289,7 @@ const SettingMasterList = () => {
                                                         return (
                                                             <NavItem key={tab.id}>
                                                                 <NavLink
-                                                                    className={classnames("d-flex justify-content-between align-items-center py-3 border-0 rounded-3 cursor-pointer transition-all", { 
+                                                                    className={classnames("d-flex justify-content-between align-items-center py-3 border-0 rounded-3 cursor-pointer transition-all", {
                                                                         "bg-white shadow text-dark border-start-3": activeTab === tab.id,
                                                                         "text-muted": activeTab !== tab.id
                                                                     })}
@@ -312,7 +312,7 @@ const SettingMasterList = () => {
                                                 </Nav>
                                             </div>
                                         </Col>
-                                        
+
                                         <Col md={9}>
                                             <div className="p-3 p-lg-4">
                                                 <div className="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 border-bottom">
@@ -358,9 +358,9 @@ const SettingMasterList = () => {
                                                                                 )}
                                                                             </td>
                                                                             <td className="text-end">
-                                                                                <Button 
-                                                                                    color="soft-primary" 
-                                                                                    size="sm" 
+                                                                                <Button
+                                                                                    color="soft-primary"
+                                                                                    size="sm"
                                                                                     onClick={() => handleEditSetting(item)}
                                                                                     title={t("Edit Setting")}
                                                                                     className="btn-soft-primary border-0"
@@ -390,8 +390,8 @@ const SettingMasterList = () => {
 
                     {/* Standard edit setting Modal */}
                     <Modal isOpen={settingModal} toggle={() => setSettingModal(false)} centered>
-                        <ModalHeader 
-                            className="bg-primary p-3" 
+                        <ModalHeader
+                            className="bg-primary p-3"
                             toggle={() => setSettingModal(false)}
                             close={<button className="btn-close btn-close-white" onClick={() => setSettingModal(false)}></button>}
                         >

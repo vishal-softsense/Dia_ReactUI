@@ -11,7 +11,7 @@ import StoreVisits from "./StoreVisits";
 import TopSellers from "./TopSellers";
 
 const DashboardEcommerce = () => {
-  document.title = "Dashboard | DiaJewel - Diamond & Jewellery Cloud Business App";
+  document.title = "Dashboard | DiaJewSoft";
 
   const [rightColumn, setRightColumn] = useState(true);
   const toggleRightColumn = () => {

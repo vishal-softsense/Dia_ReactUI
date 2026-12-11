@@ -72,7 +72,7 @@ const MonthExpenseReport = () => {
         loadReport();
     }, [loadReport]);
 
-    document.title = `${t("Month Expense Report")} | ${t("Account Report")}`;
+    document.title = `${t("Month Expense Report")} | DiaJewSoft`;
 
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 

@@ -1441,7 +1441,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Sale") : isEdit ? t("Edit Sale") : t("Add Sale");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

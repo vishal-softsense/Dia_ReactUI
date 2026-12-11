@@ -409,7 +409,7 @@ const MixMemoOutReturn = () => {
     };
 
     const title = t("Mix Memo Return");
-    document.title = `${title} | ${t("Memo & Consignment")}`;
+    document.title = `${title} | DiaJewSoft`;
 
     if (loading) {
         return (

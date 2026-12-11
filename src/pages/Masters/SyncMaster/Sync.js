@@ -255,7 +255,7 @@ const Sync = () => {
   const getProviderColor = (name) =>
     PROVIDER_BY_UPPER[String(name || "").toUpperCase()]?.color || "#4A5568";
 
-  document.title = `${t("Sync Master")} | Velzon`;
+  document.title = `${t("Sync Master")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

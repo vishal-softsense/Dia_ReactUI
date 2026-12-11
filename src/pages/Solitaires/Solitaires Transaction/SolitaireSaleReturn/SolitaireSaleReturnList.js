@@ -355,7 +355,7 @@ const SolitaireSaleReturnList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Sale Return List")} | ${t("Admin")}`;
+  document.title = `${t("Sale Return List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

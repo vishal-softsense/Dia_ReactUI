@@ -425,7 +425,7 @@ const SolitaireConsignmentReturnReport = () => {
     if (!res?.success) toast.error(t("Excel export failed."));
   };
 
-  document.title = `${t("Consignment Return Report")} | ${t("Reports")}`;
+  document.title = `${t("Consignment Return Report")} | DiaJewSoft`;
 
   const typeOptions = [
     { value: "ALL", label: t("ALL") },

@@ -1537,7 +1537,7 @@ const SolitairesStockSearchReport = () => {
     return masterDropdowns[typeKey.toUpperCase()] || [];
   };
 
-  document.title = `${t("Solitaire Stock Search")} | ${t("Admin")}`;
+  document.title = `${t("Solitaire Stock Search")} | DiaJewSoft`;
   return (
     <React.Fragment>
       <div className="page-content">

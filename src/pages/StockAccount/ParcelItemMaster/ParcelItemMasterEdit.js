@@ -291,7 +291,7 @@ const ParcelItemMasterEdit = () => {
         }
     ];
 
-    document.title = `${t("Edit Parcel Item Master")} | ${t("Admin")}`;
+    document.title = `${t("Edit Parcel Item Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

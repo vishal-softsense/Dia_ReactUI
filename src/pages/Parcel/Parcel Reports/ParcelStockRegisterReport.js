@@ -437,7 +437,7 @@ const ParcelStockRegisterReport = () => {
   ];
 
   useEffect(() => {
-    document.title = `${t("Parcel Stock History Report")} | ${t("Reports")}`;
+    document.title = `${t("Parcel Stock History Report")} | DiaJewSoft`;
   }, [t]);
 
   useEffect(() => {

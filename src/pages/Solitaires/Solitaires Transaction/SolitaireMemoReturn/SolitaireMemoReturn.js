@@ -357,7 +357,7 @@ const SolitaireMemoReturn = () => {
   };
 
   const title = t("Memo Return");
-  document.title = `${title} | ${t("Memo & Consignment")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

@@ -1084,7 +1084,7 @@ const SolitairePurchaseReturnForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Purchase Return") : isEdit ? t("Edit Purchase Return") : t("Add Purchase Return");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

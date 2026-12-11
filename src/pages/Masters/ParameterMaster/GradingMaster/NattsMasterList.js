@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const NattsMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Natts Master")} | ${t("Admin")}`;
+    document.title = `${t("Natts Master")} | DiaJewSoft`;
 
     const [nattsList, setNattsList] = useState([]);
     const [loading, setLoading] = useState(false);

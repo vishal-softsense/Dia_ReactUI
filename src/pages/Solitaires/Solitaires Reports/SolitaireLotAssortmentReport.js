@@ -349,7 +349,7 @@ const SolitaireLotAssortmentReport = () => {
     printWindow.print();
   };
 
-  document.title = `${t("Lot Assortment Report")} | ${t("Reports")}`;
+  document.title = `${t("Lot Assortment Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

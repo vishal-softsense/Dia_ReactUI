@@ -403,7 +403,7 @@ const MixPurchaseReturnList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Mix Purchase Return List")} | ${t("Admin")}`;
+  document.title = `${t("Mix Purchase Return List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

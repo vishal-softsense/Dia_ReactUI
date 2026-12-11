@@ -335,7 +335,7 @@ const RoughMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("Rough Master")} | ${t("Admin")}`;
+    document.title = `${t("Rough Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

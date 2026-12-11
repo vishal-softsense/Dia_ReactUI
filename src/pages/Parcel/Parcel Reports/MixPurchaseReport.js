@@ -1131,7 +1131,7 @@ const MixPurchaseReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("Mix Purchase Report")} | ${t("Reports")}`;
+    document.title = `${t("Mix Purchase Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -277,7 +277,7 @@ const SolitaireKapanSummaryReport = () => {
     return metric.decimals === 0 ? Math.round(value) : fmt(value, metric.decimals);
   };
 
-  document.title = `${t("Kapan Summary Report")} | ${t("Reports")}`;
+  document.title = `${t("Kapan Summary Report")} | DiaJewSoft`;
 
   return (
     <React.Fragment>

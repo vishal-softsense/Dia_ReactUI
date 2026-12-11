@@ -12,7 +12,7 @@ const ColumnAbbreviationsList = () => {
     const [loading, setLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [columnAbbrList, setColumnAbbrList] = useState([]);
-    
+
     // Import Modal
     const [importModal, setImportModal] = useState(false);
     const [importFile, setImportFile] = useState(null);
@@ -129,8 +129,8 @@ const ColumnAbbreviationsList = () => {
             setColumnAbbrList(prev => prev.map(existing => {
                 const existingCol = existing.ColumnName ?? existing.columnName ?? "";
                 const imported = parsedData.find(p => p.ColumnName.toLowerCase() === existingCol.toLowerCase());
-                return imported ? { 
-                    ...existing, 
+                return imported ? {
+                    ...existing,
                     Abbreviation: imported.Abbreviation,
                     abbreviation: imported.Abbreviation
                 } : existing;
@@ -148,12 +148,12 @@ const ColumnAbbreviationsList = () => {
         return columnAbbrList.filter(item => {
             const name = item.ColumnName || item.columnName || "";
             const value = item.Abbreviation || item.abbreviation || "";
-            return name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                   value.toLowerCase().includes(searchQuery.toLowerCase());
+            return name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                value.toLowerCase().includes(searchQuery.toLowerCase());
         });
     }, [columnAbbrList, searchQuery]);
 
-    document.title = "Column Abbreviations | Velzon";
+    document.title = `${t("Column Abbreviations")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -161,7 +161,7 @@ const ColumnAbbreviationsList = () => {
                 <Container fluid>
                     <BreadCrumb title={t("Column Abbreviations")} pageTitle="Masters" />
                     <ToastContainer autoClose={2000} />
-                    
+
                     <Row>
                         <Col lg={12}>
                             <Card className="shadow">
@@ -169,7 +169,7 @@ const ColumnAbbreviationsList = () => {
                                     <h5 className="card-title mb-0 fs-16 fw-semibold text-primary">
                                         <i className="ri-character-recognition-line align-middle me-1"></i> Column Abbreviations
                                     </h5>
-                                    
+
                                     <div className="d-flex flex-wrap align-items-center gap-2">
                                         <div className="search-box me-md-2">
                                             <input
@@ -243,8 +243,8 @@ const ColumnAbbreviationsList = () => {
 
                     {/* Column Abbreviations Import Modal */}
                     <Modal isOpen={importModal} toggle={() => setImportModal(false)} centered>
-                        <ModalHeader 
-                            className="bg-primary p-3" 
+                        <ModalHeader
+                            className="bg-primary p-3"
                             toggle={() => setImportModal(false)}
                             close={<button className="btn-close btn-close-white" onClick={() => setImportModal(false)}></button>}
                         >
@@ -262,7 +262,7 @@ const ColumnAbbreviationsList = () => {
                                     Excel file must contain two headers: <strong>{t("ColumnName")}</strong> {t("and")} <strong>{t("Abbreviation")}</strong>.
                                 </small>
                             </div>
-                            
+
                             <div className="border-top pt-3">
                                 <Label className="form-label fw-bold text-uppercase fs-12 text-muted mb-2">{t("Download Column Abbreviation Format")}</Label>
                                 <div className="mt-1">

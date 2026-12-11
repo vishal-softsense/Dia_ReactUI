@@ -2040,7 +2040,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
   };
 
   const title = isView ? t("View Mix Consignment") : isEdit ? t("Edit Mix Consignment") : t("Add Mix Consignment");
-  document.title = `${title} | ${t("Admin")}`;
+  document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
     return (

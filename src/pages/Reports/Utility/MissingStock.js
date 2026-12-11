@@ -273,7 +273,7 @@ const MissingStock = () => {
         }
     };
 
-    document.title = `${t("Missing Stock")} | ${t("Utility")}`;
+    document.title = `${t("Missing Stock")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

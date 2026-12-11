@@ -454,7 +454,7 @@ const ProfitLossReport = () => {
         }
     };
 
-    document.title = `${t("Profit and Loss Account")} | ${t("Account Report")}`;
+    document.title = `${t("Profit and Loss Account")} | DiaJewSoft`;
 
     const logoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 

@@ -76,7 +76,7 @@ const Register = () => {
 
     }, [dispatch, success, error, history]);
 
-    document.title = "Basic SignUp | DiaJewel - Diamond & Jewellery Cloud Business App";
+    document.title = "Basic SignUp | DiaJewSoft";
 
     return (
         <React.Fragment>

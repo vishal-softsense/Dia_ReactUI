@@ -335,7 +335,7 @@ const SubTypeMasterList = () => {
             }
         ], [t]);
 
-    document.title = `${t("SubType Master")} | ${t("Admin")}`;
+    document.title = `${t("SubType Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

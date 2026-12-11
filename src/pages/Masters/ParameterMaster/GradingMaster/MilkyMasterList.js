@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const MilkyMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Milky Master")} | ${t("Admin")}`;
+    document.title = `${t("Milky Master")} | DiaJewSoft`;
 
     const [milkyList, setMilkyList] = useState([]);
     const [loading, setLoading] = useState(false);

@@ -201,7 +201,7 @@ const ParcelItemMasterList = () => {
         ],
         [navigate, t, caratFormat]);
 
-    document.title = `${t("Parcel Item Master")} | ${t("Admin")}`;
+    document.title = `${t("Parcel Item Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -395,7 +395,7 @@ const LabMasterList = () => {
         [t]
     );
 
-    document.title = "LAB Master | Admin";
+    document.title = "LAB Master | DiaJewSoft";
 
     return (
         <React.Fragment>

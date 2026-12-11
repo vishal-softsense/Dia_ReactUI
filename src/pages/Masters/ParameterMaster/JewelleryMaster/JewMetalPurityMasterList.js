@@ -374,7 +374,7 @@ const JewMetalPurityMasterList = () => {
         [purities]
     );
 
-    document.title = `${t("Jewellery Metal Purity Master")} | ${t("Admin")}`;
+    document.title = `${t("Jewellery Metal Purity Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -412,7 +412,7 @@ const SizeMasterList = () => {
         [t]
     );
 
-    document.title = `${t("Size Master")} | ${t("Admin")}`;
+    document.title = `${t("Size Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>

@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 const BrownMasterList = () => {
     const { t } = useTranslation();
 
-    document.title = `${t("Brown Master")} | ${t("Admin")}`;
+    document.title = `${t("Brown Master")} | DiaJewSoft`;
 
     const [brownList, setBrownList] = useState([]);
     const [loading, setLoading] = useState(false);

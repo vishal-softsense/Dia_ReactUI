@@ -405,7 +405,7 @@ const ClarityMaster = () => {
         [t]
     );
 
-    document.title = `${t("Clarity Master")} | ${t("Admin")}`;
+    document.title = `${t("Clarity Master")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
