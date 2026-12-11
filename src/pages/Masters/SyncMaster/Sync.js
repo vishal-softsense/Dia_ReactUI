@@ -44,16 +44,16 @@ const DEFAULT_PROVIDER_STATE = {
 
 const SYNC_PROVIDERS = [
   { key: "DiaSense", label: "DiaSense", color: "#06B6D4" },
-  { key: "Parallel", label: "Parallel", color: "#6366F1" },
-  { key: "Nivoda", label: "Nivoda", color: "#2970FF" },
   { key: "RapNet", label: "RapNet", color: "#EF4444" },
+  { key: "VDB", label: "VDB", color: "#10B981" },
+  { key: "Nivoda", label: "Nivoda", color: "#2970FF" },
+  { key: "Parallel", label: "Parallel", color: "#6366F1" },
   { key: "DiamondExe", label: "DiamondExe", color: "#3B82F6" },
   { key: "Ritani", label: "Ritani", color: "#EC4899" },
   { key: "DiamondOnCall", label: "DiamondOnCall", color: "#8B5CF6" },
   { key: "StoneSearch", label: "StoneSearch", color: "#F59E0B" },
   { key: "IDEX", label: "IDEX", color: "#0EA5E9" },
   { key: "TDP", label: "TDP", color: "#F97316" },
-  { key: "VDB", label: "VDB", color: "#10B981" },
   { key: "UniDiamond", label: "UniDiamond", color: "#0891B2" },
   { key: "RareCarat", label: "RareCarat", color: "#7C3AED" },
   { key: "R2Net", label: "R2Net", color: "#14B8A6" }

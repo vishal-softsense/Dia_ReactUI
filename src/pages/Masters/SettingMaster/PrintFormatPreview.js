@@ -47,6 +47,7 @@ const PrintFormatPreview = () => {
   const isClassic = formatName === "Solitaire Memo";
   const isClassicSinglePage = isClassic && sample.items.length >= 11;
   const isClassicDual = isClassic && !isClassicSinglePage;
+  const hasSelfPaperSheet = isIndiaSingle || isUsaSingle || isClassic || isLandscape;
   const logoUrl = resolveCompanyLogoUrl(company.companyLogo);
 
   document.title = `Preview | ${formatName || "Print Format"}`;
@@ -81,7 +82,24 @@ const PrintFormatPreview = () => {
                     ? "single-page-print-host"
                     : isClassicDual
                       ? "classic-print-host"
-                      : undefined
+                      : isLandscape
+                        ? "india-dual-print-host"
+                        : "preview-paper-sheet"
+            }
+            style={
+              !hasSelfPaperSheet && FormatComponent
+                ? {
+                    background: "#fff",
+                    color: "#000",
+                    padding: 16,
+                    border: "1px solid #dee2e6",
+                    borderRadius: 8,
+                    width: "100%",
+                    maxWidth: 960,
+                    margin: "0 auto",
+                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)"
+                  }
+                : undefined
             }
           >
             {FormatComponent ? (
@@ -151,21 +169,41 @@ const PrintFormatPreview = () => {
                 : ""
           }
         />
-        {isUsaSingle || isClassic ? (
-          <style>{`
-            @media screen {
-              .usa-single-print-host,
-              .classic-print-host,
-              .single-page-print-host {
-                display: flex;
-                justify-content: center;
-                background: #e9eef2;
-                padding: 16px 12px 28px;
-                border-radius: 4px;
-              }
+        <style>{`
+          @media screen {
+            #print-format-preview-area.preview-paper-sheet {
+              background: #fff !important;
+              color: #000 !important;
+              --vz-body-color: #000;
+              --bs-body-color: #000;
+              --vz-heading-color: #000;
+              --bs-heading-color: #000;
             }
-          `}</style>
-        ) : null}
+            .usa-single-print-host,
+            .classic-print-host,
+            .single-page-print-host {
+              display: flex;
+              justify-content: center;
+              background: #e9eef2;
+              padding: 16px 12px 28px;
+              border-radius: 6px;
+            }
+            .india-single-print-host,
+            .india-dual-print-host {
+              background: #e9eef2;
+              padding: 16px 12px 24px;
+              border-radius: 6px;
+            }
+            [data-bs-theme="dark"] .usa-single-print-host,
+            [data-bs-theme="dark"] .classic-print-host,
+            [data-bs-theme="dark"] .single-page-print-host,
+            [data-bs-theme="dark"] .india-single-print-host,
+            [data-bs-theme="dark"] .india-dual-print-host {
+              background: #262a2f;
+              border: 1px solid #32383e;
+            }
+          }
+        `}</style>
       </div>
     </React.Fragment>
   );
