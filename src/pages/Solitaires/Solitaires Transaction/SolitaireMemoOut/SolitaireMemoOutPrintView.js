@@ -413,6 +413,10 @@ const SolitaireMemoOutPrintView = () => {
               padding: 16px 12px 28px;
               border-radius: 4px;
             }
+            [data-bs-theme="dark"] #memo-out-print-area {
+              background: #262a2f;
+              border: 1px solid #32383e;
+            }
             #memo-out-print-area .classic-print-container,
             #memo-out-print-area .india-single-print-container,
             #memo-out-print-area .usa-single-print-container,

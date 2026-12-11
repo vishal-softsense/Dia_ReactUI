@@ -339,6 +339,13 @@ const SolitairePartyHoldPrintView = () => {
                 padding: 16px 12px 28px;
                 border-radius: 4px;
               }
+              [data-bs-theme="dark"] .party-hold-print-page .india-single-print-host,
+              [data-bs-theme="dark"] .party-hold-print-page .usa-single-print-host,
+              [data-bs-theme="dark"] .party-hold-print-page .classic-print-host,
+              [data-bs-theme="dark"] .party-hold-print-page .single-page-print-host {
+                background: #262a2f;
+                border: 1px solid #32383e;
+              }
             }
           `}</style>
         ) : null}

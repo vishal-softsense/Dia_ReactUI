@@ -108,7 +108,26 @@ const SolitaireSaleReturnPrintView = () => {
             </Button>
           </div>
 
-          <div ref={printRef} id="salereturn-print-area">
+          <div
+            ref={printRef}
+            id="salereturn-print-area"
+            className="salereturn-print-sheet"
+            style={
+              FormatComponent
+                ? {
+                    background: "#fff",
+                    color: "#000",
+                    padding: 16,
+                    border: "1px solid #dee2e6",
+                    borderRadius: 8,
+                    width: "100%",
+                    maxWidth: isLandscape ? 1100 : 960,
+                    margin: "0 auto",
+                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)"
+                  }
+                : undefined
+            }
+          >
             {FormatComponent ? (
               <FormatComponent
                 data={data}
@@ -124,6 +143,18 @@ const SolitaireSaleReturnPrintView = () => {
         </Container>
 
         <PrintDocumentStyles printAreaId="salereturn-print-area" landscape={isLandscape} />
+        <style>{`
+          @media screen {
+            #salereturn-print-area.salereturn-print-sheet {
+              background: #fff !important;
+              color: #000 !important;
+              --vz-body-color: #000;
+              --bs-body-color: #000;
+              --vz-heading-color: #000;
+              --bs-heading-color: #000;
+            }
+          }
+        `}</style>
         <ToastContainer autoClose={2000} />
       </div>
     </React.Fragment>
