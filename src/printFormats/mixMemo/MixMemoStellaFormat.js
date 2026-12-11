@@ -22,7 +22,23 @@ const FS_META = 11;
 const FS_ITEM_HDR = 12;
 const FS_ITEM = 10;
 const ROW_H = 24;
-const COL_W = ["6%", "12%", "7%", "9%", "28%", "16%", "22%"];
+const COL_W = ["5%", "11%", "5%", "8%", "8%", "8%", "23%", "13%", "19%"];
+const COL_COUNT = 9;
+
+const isJewelleryRow = (item) => {
+  const st = String(getVal(item, "StockType", "stockType") || "").trim().toLowerCase();
+  if (st) return st === "jewellery" || st === "jewelry" || st === "jew";
+  return (Number(getVal(item, "GrossWeight", "grossWeight")) || 0) > 0
+    || (Number(getVal(item, "TotalDiamondCarat", "totalDiamondCarat")) || 0) > 0;
+};
+
+const fmtJewOnlyWt = (item, ...keys) => {
+  if (!isJewelleryRow(item)) return "-";
+  const v = getVal(item, ...keys);
+  if (v === "" || v === null || v === undefined) return "-";
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? fmtCaratNum(n) : "-";
+};
 
 const th = {
   background: "#BFBFBF",
@@ -298,7 +314,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             >
               <thead>
                 <tr style={{ fontSize: FS_ITEM_HDR }}>
-                  {["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader].map((h, col) => (
+                  {["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader].map((h, col) => (
                     <th key={h} style={{ ...th, fontSize: FS_ITEM_HDR, border: "1px solid #000", width: COL_W[col] }}>
                       {h}
                     </th>
@@ -318,13 +334,19 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     <td style={{ ...tdRight, width: COL_W[3], paddingRight: 8, fontSize: FS_ITEM }}>
                       {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
                     </td>
-                    <td style={{ ...td, width: COL_W[4], textAlign: "left", fontSize: FS_ITEM }}>
+                    <td style={{ ...tdRight, width: COL_W[4], paddingRight: 8, fontSize: FS_ITEM }}>
+                      {fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}
+                    </td>
+                    <td style={{ ...tdRight, width: COL_W[5], paddingRight: 8, fontSize: FS_ITEM }}>
+                      {fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}
+                    </td>
+                    <td style={{ ...td, width: COL_W[6], textAlign: "left", fontSize: FS_ITEM }}>
                       {getVal(item, "Description", "description", "ItemName", "itemName")}
                     </td>
-                    <td style={{ ...tdRight, width: COL_W[5], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
+                    <td style={{ ...tdRight, width: COL_W[7], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
                       {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
                     </td>
-                    <td style={{ ...tdRight, width: COL_W[6], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
+                    <td style={{ ...tdRight, width: COL_W[8], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
                       {fmtNum(getItemAmount(item), 2)}
                     </td>
                   </tr>
@@ -332,7 +354,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                 {/* Fill empty rows to capacity on every page — complete set for any record count */}
                 {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i) => (
                   <tr key={`e-${i}`} className="mix-memo-empty-row" style={{ height: ROW_H }}>
-                    {Array.from({ length: 7 }).map((__, c) => (
+                    {Array.from({ length: COL_COUNT }).map((__, c) => (
                       <td
                         key={c}
                         style={{
@@ -351,7 +373,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                 ))}
                 {!isLastPage && (
                   <tr>
-                    {Array.from({ length: 7 }).map((_, c) => (
+                    {Array.from({ length: COL_COUNT }).map((_, c) => (
                       <td key={c} style={{ borderBottom: "1px solid #000", width: COL_W[c] }} />
                     ))}
                   </tr>
@@ -366,11 +388,17 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     <td style={{ ...tdFull, width: COL_W[3], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
                       {fmtCaratNum(totals.wt)}
                     </td>
-                    <td style={{ ...tdFull, width: COL_W[4] }} />
+                    <td style={{ ...tdFull, width: COL_W[4], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
+                      {(Number(totals.grossWt) || 0) > 0 ? fmtCaratNum(totals.grossWt) : "-"}
+                    </td>
+                    <td style={{ ...tdFull, width: COL_W[5], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
+                      {(Number(totals.tdc) || 0) > 0 ? fmtCaratNum(totals.tdc) : "-"}
+                    </td>
+                    <td style={{ ...tdFull, width: COL_W[6] }} />
                     <td
                       style={{
                         ...tdFull,
-                        width: COL_W[5],
+                        width: COL_W[7],
                         paddingLeft: 4,
                         paddingRight: 6,
                         fontSize: FS_ITEM_HDR,
@@ -391,7 +419,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     <td
                       style={{
                         ...tdFull,
-                        width: COL_W[6],
+                        width: COL_W[8],
                         textAlign: "right",
                         paddingRight: 6,
                         paddingLeft: 2,

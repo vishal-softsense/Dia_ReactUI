@@ -8,6 +8,7 @@ const sampleItems = [
     Qty: 1,
     Carats: 1.02,
     weight: 1.02,
+    StockType: "Diamond",
     Rate: 5200,
     Amount: 5304,
     MasterCurrencyAmount: 5304,
@@ -37,6 +38,7 @@ const sampleItems = [
     Qty: 1,
     Carats: 0.71,
     weight: 0.71,
+    StockType: "Diamond",
     Rate: 3100,
     Amount: 2201,
     MasterCurrencyAmount: 2201,
@@ -104,10 +106,18 @@ export function getPrintFormatSample(moduleKey) {
     Information: "Sample goods delivered for examination and inspection only. This is a preview using sample records."
   };
 
-  const items = sampleItems;
+  const isMixWithJewellery = moduleKey === "mixMemo" || moduleKey === "mixSale";
+  const items = isMixWithJewellery
+    ? sampleItems.map((it, idx) =>
+        idx === 2
+          ? { ...it, StockType: "Jewellery", GrossWeight: 5.4, TotalDiamondCarat: 1.51 }
+          : { ...it, StockType: "Diamond" }
+      )
+    : sampleItems;
   const totals = {
     qty: 3,
     wt: 3.24,
+    ...(isMixWithJewellery ? { grossWt: 5.4, tdc: 1.51 } : {}),
     amount: 13696,
     masterAmount: 13696
   };
