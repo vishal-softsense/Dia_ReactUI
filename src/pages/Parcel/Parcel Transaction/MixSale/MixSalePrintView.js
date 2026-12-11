@@ -64,16 +64,18 @@ const MixSalePrintView = () => {
   const totals = useMemo(() => {
     let qty = 0;
     let wt = 0;
+    let grossWt = 0;
     let tdc = 0;
     let amount = 0;
     items.forEach((it) => {
       qty += Number(getVal(it, "Pcs", "pcs", "Qty", "qty")) || 0;
       wt += Number(getVal(it, "Carats", "carats", "Weight", "weight")) || 0;
+      grossWt += Number(getVal(it, "GrossWeight", "grossWeight")) || 0;
       tdc += Number(getVal(it, "TotalDiamondCarat", "totalDiamondCarat")) || 0;
       amount +=
         Number(getVal(it, "Amount", "amount", "MasterCurrencyAmount", "masterCurrencyAmount")) || 0;
     });
-    return { qty, wt, tdc, amount };
+    return { qty, wt, grossWt, tdc, amount };
   }, [items]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);

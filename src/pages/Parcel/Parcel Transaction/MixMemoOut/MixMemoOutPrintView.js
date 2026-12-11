@@ -81,17 +81,21 @@ const MixMemoOutPrintView = () => {
   const totals = useMemo(() => {
     let qty = 0;
     let wt = 0;
+    let grossWt = 0;
+    let tdc = 0;
     let balanceWt = 0;
     let amount = 0;
     items.forEach((it) => {
       qty += Number(getVal(it, "Qty", "qty", "Pcs", "pcs")) || 0;
       wt += Number(getVal(it, "Weight", "weight", "Carats", "carats")) || 0;
+      grossWt += Number(getVal(it, "GrossWeight", "grossWeight")) || 0;
+      tdc += Number(getVal(it, "TotalDiamondCarat", "totalDiamondCarat")) || 0;
       balanceWt += Number(getVal(it, "Balance", "balance")) || 0;
       amount += isCurrentStatus
         ? Number(getVal(it, "BalanceAmt", "balanceAmt", "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount")) || 0
         : Number(getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount")) || 0;
     });
-    return { qty, wt, balanceWt, amount };
+    return { qty, wt, grossWt, tdc, balanceWt, amount };
   }, [items, isCurrentStatus]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);

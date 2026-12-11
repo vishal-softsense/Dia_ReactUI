@@ -14,7 +14,22 @@ const th = { background: "#BFBFBF", border: "1px solid #000", padding: "6px 0", 
 const td = { border: "1px solid #000", padding: "0 6px", textAlign: "center", height: 24 };
 const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "8px 15px 12px 10px", height: 150 };
 
-const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
+const isJewelleryRow = (item) => {
+  const st = String(getVal(item, "StockType", "stockType") || "").trim().toLowerCase();
+  if (st) return st === "jewellery" || st === "jewelry" || st === "jew";
+  return (Number(getVal(item, "GrossWeight", "grossWeight")) || 0) > 0
+    || (Number(getVal(item, "TotalDiamondCarat", "totalDiamondCarat")) || 0) > 0;
+};
+
+const fmtJewOnlyWt = (item, ...keys) => {
+  if (!isJewelleryRow(item)) return "-";
+  const v = getVal(item, ...keys);
+  if (v === "" || v === null || v === undefined) return "-";
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? fmtCarat(n) : "-";
+};
+
+const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false }) => {
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
   const {
     effectiveCurrency,
@@ -114,7 +129,10 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ fontSize: 12 }}>
-                  {["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader].map((h) => (
+                  {(showJewelleryWeights
+                    ? ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
+                    : ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
+                  ).map((h) => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
@@ -127,6 +145,12 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                     <td style={td}>{getVal(item, "Lotno", "lotNo", "lotno")}</td>
                     <td style={td}>{getVal(item, "Pcs", "pcs")}</td>
                     <td style={{ ...td, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
+                    {showJewelleryWeights ? (
+                      <>
+                        <td style={{ ...td, textAlign: "right" }}>{fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}</td>
+                        <td style={{ ...td, textAlign: "right" }}>{fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}</td>
+                      </>
+                    ) : null}
                     <td style={td}>{getVal(item, "ItemName", "itemName")}</td>
                     <td style={{ ...td, textAlign: "right" }}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
                     <td style={{ ...td, textAlign: "right" }}>{fmtNum(getItemAmount(item), 2)}</td>
@@ -134,7 +158,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                 ))}
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => (
                   <tr key={`e-${i}`} style={{ height: 24 }}>
-                    {Array.from({ length: 8 }).map((__, c) => (
+                    {Array.from({ length: showJewelleryWeights ? 10 : 8 }).map((__, c) => (
                       <td key={c} style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000" }}>&nbsp;</td>
                     ))}
                   </tr>
@@ -144,6 +168,16 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl }) => {
                     <td style={td}></td><td style={td}></td><td style={td}></td>
                     <td style={td}>{totals.qty}</td>
                     <td style={{ ...td, textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
+                    {showJewelleryWeights ? (
+                      <>
+                        <td style={{ ...td, textAlign: "right" }}>
+                          {(Number(totals?.grossWt) || 0) > 0 ? fmtCarat(totals.grossWt) : "-"}
+                        </td>
+                        <td style={{ ...td, textAlign: "right" }}>
+                          {(Number(totals?.tdc) || 0) > 0 ? fmtCarat(totals.tdc) : "-"}
+                        </td>
+                      </>
+                    ) : null}
                     <td style={{ ...td, fontWeight: "bold", fontSize: 10 }}>
                       Terms: Due upon receipt
                       <div>Avg Price : {fmtNum(avgPrice, 2)} per Carat</div>
