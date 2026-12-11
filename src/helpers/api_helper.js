@@ -6,13 +6,50 @@ axios.defaults.baseURL = api.API_URL;
 // content type
 axios.defaults.headers.post["Content-Type"] = "application/json";
 
+const clearAuthSession = () => {
+  sessionStorage.removeItem("authUser");
+  localStorage.removeItem("authUser");
+  sessionStorage.removeItem("sidebar_menu_data");
+  localStorage.removeItem("sidebar_menu_data");
+  delete axios.defaults.headers.common["Authorization"];
+};
+
+const isJwtExpired = (token) => {
+  if (!token || typeof token !== "string") return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const base64Url = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const pad = base64Url.length % 4;
+    const base64 = pad ? base64Url + "=".repeat(4 - pad) : base64Url;
+    const payload = JSON.parse(atob(base64));
+    return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+};
+
+const getLoggedinUser = () => {
+  try {
+    const raw = sessionStorage.getItem("authUser") || localStorage.getItem("authUser");
+    if (!raw) return null;
+    const user = JSON.parse(raw);
+    const token = user?.token || user?.accessToken || user?.data?.accessToken || null;
+    if (!user || !token || isJwtExpired(token)) {
+      clearAuthSession();
+      return null;
+    }
+    return user;
+  } catch {
+    clearAuthSession();
+    return null;
+  }
+};
+
 // content type
 // Dynamically inject token before every request to prevent stale token issues
 axios.interceptors.request.use(function (config) {
-  let user = JSON.parse(sessionStorage.getItem("authUser"));
-  if (!user) {
-    user = JSON.parse(localStorage.getItem("authUser"));
-  }
+  const user = getLoggedinUser();
   if (user && user.token) {
     config.headers.Authorization = `Bearer ${user.token}`;
   }
@@ -39,9 +76,23 @@ axios.interceptors.response.use(
           message = error.response?.data?.Data || error.response?.data?.data || error.response?.data?.message || error.response?.data?.Message || "Internal Server Error";
         }
         break;
-      case 401:
+      case 401: {
+        const reqUrl = String(error.config?.url || "").toLowerCase();
+        const isLoginRequest = reqUrl.includes("/api/login");
         message = error.response?.data?.message || error.response?.data?.Message || "Invalid credentials";
+        if (!isLoginRequest) {
+          clearAuthSession();
+          message = "Session expired. Please login again.";
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname !== "/" &&
+            window.location.pathname !== "/login"
+          ) {
+            window.location.replace("/");
+          }
+        }
         break;
+      }
       case 404:
         message = "Sorry! the data you are looking for could not be found";
         break;
@@ -116,16 +167,4 @@ class APIClient {
     return axios.delete(url, { ...config });
   };
 }
-const getLoggedinUser = () => {
-  let user = sessionStorage.getItem("authUser");
-  if (!user) {
-    user = localStorage.getItem("authUser");
-  }
-  if (!user) {
-    return null;
-  } else {
-    return JSON.parse(user);
-  }
-};
-
-export { APIClient, setAuthorization, getLoggedinUser };
+export { APIClient, setAuthorization, getLoggedinUser, clearAuthSession };

@@ -1,5 +1,6 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { getLoggedinUser } from "../helpers/api_helper";
 
 //Dashboard
 import DashboardAnalytics from "../pages/DashboardAnalytics";
@@ -578,21 +579,9 @@ import StockTransfer from "../pages/Reports/Utility/StockTransfer";
 import AddStockTransfer from "../pages/Reports/Utility/AddStockTransfer";
 
 const RootRoute = () => {
-  try {
-    const raw =
-      localStorage.getItem("authUser") || sessionStorage.getItem("authUser");
-    const authUser = raw ? JSON.parse(raw) : null;
-    const token =
-      authUser?.token ||
-      authUser?.accessToken ||
-      authUser?.data?.accessToken ||
-      null;
-
-    if (token) {
-      return <Navigate to="/welcome" replace />;
-    }
-  } catch (_) {
-    // Fall back to the public landing page if auth state can't be read.
+  const authUser = getLoggedinUser();
+  if (authUser) {
+    return <Navigate to="/welcome" replace />;
   }
 
   return <OnePage />;

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { Navigate, Route } from "react-router-dom";
-import { setAuthorization } from "../helpers/api_helper";
+import { getLoggedinUser, setAuthorization } from "../helpers/api_helper";
 import { useDispatch } from "react-redux";
 
 import { useProfile } from "../Components/Hooks/UserHooks";
@@ -10,20 +10,21 @@ import { logoutUser } from "../slices/auth/login/thunk";
 const AuthProtected = (props) =>{
   const dispatch = useDispatch();
   const { userProfile, loading, token } = useProfile();
+  const hasValidSession = Boolean(getLoggedinUser());
   
   useEffect(() => {
-    if (userProfile && !loading && token) {
+    if (userProfile && !loading && token && hasValidSession) {
       setAuthorization(token);
-    } else if (!userProfile && loading && !token) {
+    } else if (!hasValidSession || (!userProfile && loading && !token)) {
       dispatch(logoutUser());
     }
-  }, [token, userProfile, loading, dispatch]);
+  }, [token, userProfile, loading, hasValidSession, dispatch]);
 
   /*
     Navigate is un-auth access protected routes via url
     */
 
-  if (!userProfile && loading && !token) {
+  if (!hasValidSession || (!userProfile && loading && !token)) {
     return (
       <Navigate to={{ pathname: "/", state: { from: props.location } }} />
     );
