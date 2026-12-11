@@ -29,7 +29,7 @@ const fmtJewOnlyWt = (item, ...keys) => {
   return Number.isFinite(n) && n > 0 ? fmtCarat(n) : "-";
 };
 
-const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false }) => {
+const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false, heading = "INVOICE" }) => {
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
   const {
     effectiveCurrency,
@@ -82,7 +82,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                     <div style={{ marginTop: 5 }}><b>Email:</b>&nbsp;&nbsp;{company.companyEmail}</div>
                   </td>
                   <td style={{ width: "32%", verticalAlign: "top" }}>
-                    <div style={{ fontWeight: "bold", fontSize: 24, paddingTop: 5 }}>INVOICE</div>
+                    <div style={{ fontWeight: "bold", fontSize: 24, paddingTop: 5, whiteSpace: "nowrap" }}>{heading}</div>
                     <table style={{ width: "100%", fontSize: 13, marginTop: 10 }}>
                       <tbody>
                         <tr><td style={{ width: "40%" }}><b>Date :</b></td><td>{fmtDateSlash(getVal(data, "TrnDate", "trnDate"))}</td></tr>
