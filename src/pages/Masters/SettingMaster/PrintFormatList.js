@@ -236,7 +236,6 @@ const PrintFormatList = () => {
                                             type="text"
                                             value={selectedPrintSetting.Name || selectedPrintSetting.name || ""}
                                             disabled
-                                            className="bg-light"
                                         />
                                     </div>
 

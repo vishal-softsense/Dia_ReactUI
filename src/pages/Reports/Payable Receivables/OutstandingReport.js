@@ -20,6 +20,7 @@ import ViewportScrollBox from "../../../Components/Common/ViewportScrollBox";
 import { useSettingReportDates } from "../../../Components/Hooks/useSettingReportDates";
 import { exportToExcel } from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
+import useCompanyCurrencySymbols from "../../../Components/Hooks/useCompanyCurrencySymbols";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
 import useViewportTableHeight from "../../../helpers/useViewportTableHeight";
 import {
@@ -163,6 +164,7 @@ const ALL_COLUMNS = [
   { key: "Amount", header: "Tot Amount", align: "right", sum: true, bg: "#fed49c" },
   { key: "PaidAmount", header: "Paid Amount", align: "right", sum: true, bg: "#98ecc2" },
   { key: "ExDiff", header: "Ex. Diff", align: "right", sum: true },
+  { key: "CurrencyRate", header: "Conversion Rate", align: "right", altKeys: ["currencyRate", "Dollarrate", "dollarrate"] },
   { key: "RemainAmount", header: "Remain Amount", align: "right", sum: true, bg: "#FFCCCB" },
   { key: "PostDateAmount", header: "Post Date Amount", align: "right", sum: true },
   { key: "ExportAmount", header: "Export Amount", align: "right", sum: true },
@@ -188,6 +190,7 @@ const PARTYWISE_COLUMNS = [
   { key: "DueDate", header: "Due Date", align: "center" },
   { key: "DueDays", header: "Due", align: "center" },
   { key: "Totcts", header: "Weight", align: "right", sum: true, altKeys: ["totcts"] },
+  { key: "CurrencyRate", header: "Conversion Rate", align: "right", requiredExclude: true, altKeys: ["currencyRate", "Dollarrate", "dollarrate"] },
   { key: "Amount", header: "Amount", align: "right", sum: true },
   { key: "PaidAmount", header: "Paid Amount", align: "right", sum: true },
   { key: "ExDiff", header: "Ex. Diff", align: "right", sum: true, requiredExclude: true },
@@ -223,6 +226,7 @@ const OutstandingReport = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const { caratFormat } = useCaratFormat();
+  const { masterSymbol, stockSymbol } = useCompanyCurrencySymbols();
   const printRef = useRef(null);
   const isPrintingRef = useRef(false);
   const tableScrollRef = useRef(null);
@@ -388,10 +392,34 @@ const OutstandingReport = () => {
     const curList = getOptions("currency", "id");
     const disp = dispList.find((o) => o.value === String(filters.dispCurrency));
     const cur = curList.find((o) => o.value === String(filters.currency));
-    if (disp?.label) return String(disp.label).toUpperCase();
+    if (filters.checkAllCur && disp?.label) return String(disp.label).toUpperCase();
     if (cur?.label) return String(cur.label).toUpperCase();
-    return "USD";
-  }, [filters.currency, filters.dispCurrency, getOptions]);
+    return stockSymbol ? String(stockSymbol).toUpperCase() : "USD";
+  }, [filters.checkAllCur, filters.currency, filters.dispCurrency, getOptions, stockSymbol]);
+
+  const rateCurrencyLabel = useMemo(() => {
+    const curUpper = String(currencyLabel || "").trim().toUpperCase();
+    const stockUpper = String(stockSymbol || "").trim().toUpperCase();
+    const masterUpper = String(masterSymbol || "").trim().toUpperCase();
+    if (masterUpper && stockUpper && masterUpper !== stockUpper) {
+      if (curUpper === stockUpper) return masterUpper;
+      if (curUpper === masterUpper) return stockUpper;
+    } else if (masterUpper && curUpper !== masterUpper && curUpper === "USD") {
+      return masterUpper;
+    }
+    return curUpper || masterUpper || stockUpper || "USD";
+  }, [currencyLabel, masterSymbol, stockSymbol]);
+
+  const getDynamicColHeader = useCallback(
+    (col) => {
+      if (col.key === "CurrencyRate") return `${rateCurrencyLabel} Conversion Rate`;
+      if (col.key === "Amount") return `Tot ${currencyLabel} Amount`;
+      if (col.key === "PaidAmount") return `Paid ${currencyLabel} Amount`;
+      if (col.key === "RemainAmount") return `Remain ${currencyLabel} Amount`;
+      return col.header;
+    },
+    [currencyLabel, rateCurrencyLabel]
+  );
 
   useEffect(() => {
     const loadDropdowns = async () => {
@@ -737,10 +765,7 @@ const OutstandingReport = () => {
   };
 
   const renderHeader = (col) => {
-    let header = col.header;
-    if (col.key === "Amount") header = `Tot ${currencyLabel} Amount`;
-    if (col.key === "PaidAmount") header = `Paid ${currencyLabel} Amount`;
-    if (col.key === "RemainAmount") header = `Remain ${currencyLabel} Amount`;
+    const header = getDynamicColHeader(col);
 
     const isSortable = col.key !== "view";
     const isSorted = sortConfig.key === col.key;
@@ -800,6 +825,7 @@ const OutstandingReport = () => {
           sortConfig.key === "Code" ||
           sortConfig.key === "DueDays" ||
           sortConfig.key === "Rate" ||
+          sortConfig.key === "CurrencyRate" ||
           sortConfig.key === "Disc" ||
           sortConfig.key === "Pcs" ||
           sortConfig.key === "Amount" ||
@@ -942,20 +968,15 @@ const OutstandingReport = () => {
   const companyLogoUrl = resolveCompanyLogoUrl(companyInfo?.companyLogo);
 
   const exportAllExcel = async () => {
-    const amountHeader = `Tot ${currencyLabel} Amount`;
-    const paidHeader = `Paid ${currencyLabel} Amount`;
-    const remainHeader = `Remain ${currencyLabel} Amount`;
-    const cols = ALL_COLUMNS.filter((c) => c.key !== "view").map((c) => {
-      if (c.key === "Amount") return { ...c, header: amountHeader };
-      if (c.key === "PaidAmount") return { ...c, header: paidHeader };
-      if (c.key === "RemainAmount") return { ...c, header: remainHeader };
-      return c;
-    });
+    const cols = ALL_COLUMNS.filter((c) => c.key !== "view").map((c) => ({
+      ...c,
+      header: getDynamicColHeader(c)
+    }));
     const headers = cols.map((c) => c.header);
     const rows = filteredAllRows.map((r) =>
       cols.map((c) => {
         if (c.key === "Totcts") return formatCarat(numVal(r, c.key, ...(c.altKeys || [])), caratFormat);
-        if (c.sum || c.key === "Rate") return fmtFixed(numVal(r, c.key, ...(c.altKeys || [])));
+        if (c.sum || c.key === "Rate" || c.key === "CurrencyRate") return fmtFixed(numVal(r, c.key, ...(c.altKeys || [])));
         return dashText(getRowVal(r, c.key, ...(c.altKeys || [])));
       })
     );
@@ -974,8 +995,9 @@ const OutstandingReport = () => {
   };
 
   const exportInvoiceByPartyExcel = async (mode = "full") => {
-    const cols =
-      mode === "required" ? PARTYWISE_COLUMNS.filter((c) => !c.requiredExclude) : PARTYWISE_COLUMNS;
+    const cols = (
+      mode === "required" ? PARTYWISE_COLUMNS.filter((c) => !c.requiredExclude) : PARTYWISE_COLUMNS
+    ).map((c) => ({ ...c, header: getDynamicColHeader(c) }));
     const headers = ["Party", ...cols.map((c) => c.header)];
     const rows = [];
     let grand = {
@@ -995,7 +1017,7 @@ const OutstandingReport = () => {
           "",
           ...cols.map((c) => {
             if (c.key === "Totcts") return formatCarat(numVal(r, c.key, ...(c.altKeys || [])), caratFormat);
-            if (c.sum || c.key === "Rate") return fmtFixed(numVal(r, c.key, ...(c.altKeys || [])));
+            if (c.sum || c.key === "Rate" || c.key === "CurrencyRate") return fmtFixed(numVal(r, c.key, ...(c.altKeys || [])));
             return dashText(getRowVal(r, c.key, ...(c.altKeys || [])));
           })
         ]);
@@ -1440,7 +1462,7 @@ const OutstandingReport = () => {
     if (col.key === "Totcts") {
       return formatCarat(numVal(row, col.key, ...(col.altKeys || [])), caratFormat);
     }
-    if (col.sum || col.key === "Rate" || col.key === "Amount" || col.key === "PaidAmount" || col.key === "RemainAmount") {
+    if (col.sum || col.key === "Rate" || col.key === "CurrencyRate" || col.key === "Amount" || col.key === "PaidAmount" || col.key === "RemainAmount") {
       return fmtFixed(numVal(row, col.key, ...(col.altKeys || [])), 2);
     }
     return dashText(getRowVal(row, col.key, ...(col.altKeys || [])));
@@ -2394,7 +2416,7 @@ const OutstandingReport = () => {
                               className={`text-center text-nowrap small fw-semibold${col.requiredExclude ? " required-exclude" : ""
                                 }`}
                             >
-                              {t(col.header)}
+                              {t(getDynamicColHeader(col))}
                             </th>
                           ))}
                         </tr>
@@ -2439,7 +2461,7 @@ const OutstandingReport = () => {
                                           : "text-start"
                                         }${col.requiredExclude ? " required-exclude" : ""}`}
                                     >
-                                      {col.sum || col.key === "Rate"
+                                      {col.sum || col.key === "Rate" || col.key === "CurrencyRate"
                                         ? fmtFixed(
                                           numVal(row, col.key, ...(col.altKeys || [])),
                                           col.key === "Totcts" ? 3 : 2
