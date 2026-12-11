@@ -13,7 +13,7 @@ import {
 const th = { border: "2px solid #454545", padding: 4, background: "#c0c0c0", textAlign: "center" };
 const td = { border: "2px solid #454545", textAlign: "center" };
 
-const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) => {
+const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl, heading = "TAX INVOICE" }) => {
   const pages = paginateVariable(items, { single: 15, first: 30, middle: 40, last: 20 });
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const {
@@ -122,7 +122,7 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl }) =
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                 <tbody>
                   <tr>
-                    <td colSpan={2} style={{ textAlign: "center", fontWeight: "bold", padding: "5px 0", fontSize: 14 }}>TAX INVOICE</td>
+                    <td colSpan={2} style={{ textAlign: "center", fontWeight: "bold", padding: "5px 0", fontSize: 14 }}>{heading}</td>
                   </tr>
                   <tr>
                     <td style={{ width: "65%", verticalAlign: "top" }}>

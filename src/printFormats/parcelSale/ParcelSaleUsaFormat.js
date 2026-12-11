@@ -14,7 +14,7 @@ const td = { border: "2px solid #A2A1A1", padding: "0 6px", textAlign: "center",
 const itemTh = { background: "#d9d9d9", border: "1px solid #999", padding: "6px 0", textAlign: "center" };
 const itemTd = { border: "1px solid #999", padding: "0 6px", textAlign: "center", height: 24 };
 
-const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
+const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = "INVOICE" }) => {
   const pages = paginateVariable(items, { single: 23, first: 34, middle: 34, last: 23 });
   const {
     effectiveCurrency,
@@ -65,7 +65,7 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl }) => {
               </div>
             </td>
             <td style={{ width: "45%", verticalAlign: "top", textAlign: "right" }}>
-              <div style={{ fontWeight: "bold", fontSize: 22, marginBottom: 5 }}>INVOICE</div>
+              <div style={{ fontWeight: "bold", fontSize: 22, marginBottom: 5, whiteSpace: "nowrap" }}>{heading}</div>
               <table style={{ width: 350, borderCollapse: "collapse", fontSize: 15, marginLeft: "auto", marginTop: 5 }}>
                 <tbody>
                   {[
