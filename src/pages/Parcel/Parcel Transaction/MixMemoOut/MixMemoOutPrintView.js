@@ -304,9 +304,11 @@ const MixMemoOutPrintView = () => {
                   ? "5mm"
                   : isDualFormat
                     ? "4mm 6mm"
-                    : isFullMemoFormat
-                      ? "5mm 8mm"
-                      : "8mm"
+                    : isStellaFormat
+                      ? "4mm 7mm"
+                      : isFullMemoFormat
+                        ? "5mm 8mm"
+                        : "8mm"
               } !important;
               border: none !important;
               border-radius: 0 !important;
@@ -316,7 +318,7 @@ const MixMemoOutPrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              ${isStellaFormat ? "zoom: 0.90;" : isUsaFormat ? "zoom: 0.88;" : ""}
+              ${isStellaFormat ? "zoom: 0.88;" : isUsaFormat ? "zoom: 0.88;" : ""}
             }
             #mix-memo-out-print-area,
             #mix-memo-out-print-area * {
@@ -351,8 +353,8 @@ const MixMemoOutPrintView = () => {
             #mix-memo-out-print-area .mix-memo-address-box {
               margin: 0 !important;
               padding: ${isFullMemoFormat ? "4px 10px 6px 8px" : isDualFormat ? "2px 8px 3px 6px" : "8px 15px 12px 10px"} !important;
-              height: ${isDualFormat ? "68px" : isFullMemoFormat ? "115px" : "150px"} !important;
-              max-height: ${isDualFormat ? "68px" : isFullMemoFormat ? "115px" : "none"} !important;
+              height: ${isDualFormat ? "68px" : isStellaFormat ? "102px" : isFullMemoFormat ? "115px" : "150px"} !important;
+              max-height: ${isDualFormat ? "68px" : isStellaFormat ? "102px" : isFullMemoFormat ? "115px" : "none"} !important;
               border-radius: 12px !important;
             }
             #mix-memo-out-print-area .mix-memo-address-box legend {
@@ -382,19 +384,21 @@ const MixMemoOutPrintView = () => {
             }
             #mix-memo-out-print-area .mix-memo-stella-items .mix-memo-item-row td,
             #mix-memo-out-print-area .mix-memo-stella-items .mix-memo-empty-row td {
-              height: 18px !important;
-              max-height: 18px !important;
-              line-height: 18px !important;
-              padding-top: 0 !important;
-              padding-bottom: 0 !important;
+              height: 16px !important;
+              max-height: 16px !important;
+              line-height: 1.25 !important;
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
             }
             #mix-memo-out-print-area .mix-memo-usa-items thead th,
             #mix-memo-out-print-area .mix-memo-stella-items thead th {
               padding: 3px 0 !important;
             }
-            #mix-memo-out-print-area .mix-memo-usa-signature,
-            #mix-memo-out-print-area .mix-memo-stella-signature {
+            #mix-memo-out-print-area .mix-memo-usa-signature {
               margin-top: 10px !important;
+            }
+            #mix-memo-out-print-area .mix-memo-stella-signature {
+              margin-top: 6px !important;
             }
             #mix-memo-out-print-area .mix-memo-usa-conditions {
               margin: 10px 0 !important;
@@ -412,18 +416,18 @@ const MixMemoOutPrintView = () => {
             /* Stella info/conditions — auto height so signature+conditions stay on same print page */
             #mix-memo-out-print-area .mix-memo-stella-info {
               height: auto !important;
-              max-height: 64px !important;
-              margin: 6px 0 !important;
-              font-size: 10px !important;
-              line-height: 1.3 !important;
+              max-height: 58px !important;
+              margin: 4px 0 !important;
+              font-size: 9.5px !important;
+              line-height: 1.25 !important;
               overflow: hidden !important;
             }
             #mix-memo-out-print-area .mix-memo-stella-conditions {
-              margin: 6px 0 !important;
-              font-size: 10px !important;
-              line-height: 1.3 !important;
+              margin: 4px 0 !important;
+              font-size: 9.5px !important;
+              line-height: 1.25 !important;
               height: auto !important;
-              max-height: 56px !important;
+              max-height: 48px !important;
               overflow: hidden !important;
             }
             #mix-memo-out-print-area .mix-memo-stella-footer-block {

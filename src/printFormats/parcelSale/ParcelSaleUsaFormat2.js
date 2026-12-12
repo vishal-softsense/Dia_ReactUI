@@ -10,9 +10,11 @@ import {
   resolveTransactionPrintTotals
 } from "../shared/printUtils";
 
-const th = { background: "#BFBFBF", border: "1px solid #000", padding: "6px 0", textAlign: "center" };
-const td = { border: "1px solid #000", padding: "0 6px", textAlign: "center", height: 24 };
-const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "8px 15px 12px 10px", height: 150 };
+const th = { background: "#BFBFBF", border: "1px solid #000", padding: "4px 2px", textAlign: "center", whiteSpace: "nowrap" };
+const td = { border: "1px solid #000", padding: "1px 4px", textAlign: "center", height: 19, lineHeight: 1.2 };
+const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "6px 12px 8px 10px", height: 105, boxSizing: "border-box" };
+const COL_W_WITH_JEW = ["4%", "7%", "14%", "4%", "7%", "7%", "7%", "24%", "11%", "15%"];
+const COL_W_NO_JEW = ["5%", "8%", "15%", "5%", "8%", "32%", "12%", "15%"];
 
 const isJewelleryRow = (item) => {
   const st = String(getVal(item, "StockType", "stockType") || "").trim().toLowerCase();
@@ -30,6 +32,8 @@ const fmtJewOnlyWt = (item, ...keys) => {
 };
 
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false, heading = "INVOICE" }) => {
+  const showJewCols = Boolean(showJewelleryWeights) && (items || []).some(isJewelleryRow);
+  const colW = showJewCols ? COL_W_WITH_JEW : COL_W_NO_JEW;
   const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
   const {
     effectiveCurrency,
@@ -60,33 +64,33 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
   const information = company.information || "";
 
   return (
-    <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+    <div className="parcel-sale-usa2-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
         const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 24 : isLastPage ? 14 : 24;
         let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
         return (
-          <div key={pageIdx} className={isLastPage ? "" : "page-break"}>
-            <table style={{ width: "100%", marginBottom: 10 }}>
+          <div key={pageIdx} className={`parcel-sale-usa2-page${isLastPage ? "" : " page-break"}`}>
+            <table style={{ width: "100%", marginBottom: 6 }}>
               <tbody>
                 <tr>
                   <td style={{ width: "13%", verticalAlign: "top" }}>
-                    {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+                    {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 76 }} /> : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
                     <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
-                    <div style={{ marginTop: 3 }}>{company.companyAddress}</div>
+                    <div style={{ marginTop: 2 }}>{company.companyAddress}</div>
                     <div>{company.companyAddress1}</div>
                     <div>{company.companyAddress2}</div>
-                    <div style={{ marginTop: 5 }}><b>Tel:</b>&nbsp;&nbsp;{company.companyPhone}</div>
-                    <div style={{ marginTop: 5 }}><b>Email:</b>&nbsp;&nbsp;{company.companyEmail}</div>
+                    <div style={{ marginTop: 3 }}><b>Tel:</b>&nbsp;&nbsp;{company.companyPhone}</div>
+                    <div style={{ marginTop: 2 }}><b>Email:</b>&nbsp;&nbsp;{company.companyEmail}</div>
                   </td>
                   <td style={{ width: "32%", verticalAlign: "top" }}>
-                    <div style={{ fontWeight: "bold", fontSize: 24, paddingTop: 5, whiteSpace: "nowrap" }}>{heading}</div>
-                    <table style={{ width: "100%", fontSize: 13, marginTop: 10 }}>
+                    <div style={{ fontWeight: "bold", fontSize: 24, paddingTop: 2, whiteSpace: "nowrap" }}>{heading}</div>
+                    <table style={{ width: "100%", fontSize: 13, marginTop: 6 }}>
                       <tbody>
                         <tr><td style={{ width: "40%" }}><b>Date :</b></td><td>{fmtDateSlash(getVal(data, "TrnDate", "trnDate"))}</td></tr>
-                        <tr><td style={{ padding: "5px 0" }}><b>Memo # :</b></td><td>{getVal(data, "InvNo", "invNo")}</td></tr>
+                        <tr><td style={{ padding: "3px 0" }}><b>Memo # :</b></td><td>{getVal(data, "InvNo", "invNo")}</td></tr>
                         <tr><td><b>Printed On :</b></td><td>{fmtDateSlash(getVal(data, "RoundDate", "roundDate") || new Date())}</td></tr>
                       </tbody>
                     </table>
@@ -94,25 +98,25 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 </tr>
               </tbody>
             </table>
-            <table style={{ width: "100%", marginTop: 10 }}>
+            <table style={{ width: "100%", marginTop: 6 }}>
               <tbody>
                 <tr>
                   {["Consigned To:", "Ship To:"].map((legend, i) => (
                     <td key={legend} style={{ width: "50%", paddingRight: i === 0 ? 20 : 0, paddingLeft: i === 1 ? 20 : 0 }}>
-                      <fieldset style={addressBox}>
+                      <fieldset className="parcel-sale-usa2-address-box" style={addressBox}>
                         <legend style={{ float: "none", width: "auto", lineHeight: 1.2, fontWeight: "bold", fontSize: 13, padding: "0 10px", marginLeft: 10, marginBottom: 2, background: "#fff", border: "none" }}>{legend}</legend>
-                        <div style={{ fontSize: 13 }}>{getVal(data, "PartyName", "partyName")}</div>
-                        <div>{getVal(data, "AddressLine1", "addressLine1")}</div>
-                        <div>{getVal(data, "AddressLine2", "addressLine2")}</div>
-                        <div>{getVal(data, "AddressLine3", "addressLine3")}</div>
+                        <div style={{ fontSize: 13, lineHeight: 1.3 }}>{getVal(data, "PartyName", "partyName")}</div>
+                        <div style={{ fontSize: 11, lineHeight: 1.3 }}>{getVal(data, "AddressLine1", "addressLine1")}</div>
+                        <div style={{ fontSize: 11, lineHeight: 1.3 }}>{getVal(data, "AddressLine2", "addressLine2")}</div>
+                        <div style={{ fontSize: 11, lineHeight: 1.3 }}>{getVal(data, "AddressLine3", "addressLine3")}</div>
                       </fieldset>
                     </td>
                   ))}
                 </tr>
               </tbody>
             </table>
-            <div style={{ fontSize: 11, textAlign: "justify", height: 80, margin: "13px 0", fontFamily: "Segoe UI" }}>{information}</div>
-            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 10, fontSize: 11 }}>
+            <div className="parcel-sale-usa2-info" style={{ fontSize: 10.5, textAlign: "justify", maxHeight: 62, margin: "6px 0", lineHeight: 1.28, overflow: "hidden", fontFamily: "Segoe UI" }}>{information}</div>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 6, fontSize: 11 }}>
               <thead>
                 <tr>{["CONTACT", "SALES PERSON", "CUST ORDER #", "SHIP VIA", "TRACKING #"].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
               </thead>
@@ -126,78 +130,78 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 </tr>
               </tbody>
             </table>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="parcel-sale-usa2-items" style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
               <thead>
-                <tr style={{ fontSize: 12 }}>
-                  {(showJewelleryWeights
+                <tr style={{ fontSize: 11 }}>
+                  {(showJewCols
                     ? ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
                     : ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
-                  ).map((h) => (
-                    <th key={h} style={th}>{h}</th>
+                  ).map((h, idx) => (
+                    <th key={h} style={{ ...th, width: colW[idx] }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {pageItems.map((item, idx) => (
-                  <tr key={idx} style={{ fontSize: 11 }}>
-                    <td style={td}>{srNo++}</td>
-                    <td style={td}>{getVal(item, "MemoNo", "memoNo")}</td>
-                    <td style={td}>{getVal(item, "Lotno", "lotNo", "lotno")}</td>
-                    <td style={td}>{getVal(item, "Pcs", "pcs")}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
-                    {showJewelleryWeights ? (
+                  <tr key={idx} className="parcel-sale-usa2-item-row" style={{ fontSize: 10.5 }}>
+                    <td style={{ ...td, width: colW[0] }}>{srNo++}</td>
+                    <td style={{ ...td, width: colW[1], whiteSpace: "nowrap" }}>{getVal(item, "MemoNo", "memoNo")}</td>
+                    <td style={{ ...td, width: colW[2], whiteSpace: "nowrap" }}>{getVal(item, "Lotno", "lotNo", "lotno")}</td>
+                    <td style={{ ...td, width: colW[3] }}>{getVal(item, "Pcs", "pcs")}</td>
+                    <td style={{ ...td, width: colW[4], textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
+                    {showJewCols ? (
                       <>
-                        <td style={{ ...td, textAlign: "right" }}>{fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}</td>
-                        <td style={{ ...td, textAlign: "right" }}>{fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}</td>
+                        <td style={{ ...td, width: colW[5], textAlign: "right" }}>{fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}</td>
+                        <td style={{ ...td, width: colW[6], textAlign: "right" }}>{fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}</td>
                       </>
                     ) : null}
-                    <td style={td}>{getVal(item, "ItemName", "itemName")}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmtNum(getItemAmount(item), 2)}</td>
+                    <td style={{ ...td, width: colW[showJewCols ? 7 : 5], textAlign: "left" }}>{getVal(item, "ItemName", "itemName")}</td>
+                    <td style={{ ...td, width: colW[showJewCols ? 8 : 6], textAlign: "right", whiteSpace: "nowrap" }}>{fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}</td>
+                    <td style={{ ...td, width: colW[showJewCols ? 9 : 7], textAlign: "right", whiteSpace: "nowrap" }}>{fmtNum(getItemAmount(item), 2)}</td>
                   </tr>
                 ))}
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => (
-                  <tr key={`e-${i}`} style={{ height: 24 }}>
-                    {Array.from({ length: showJewelleryWeights ? 10 : 8 }).map((__, c) => (
-                      <td key={c} style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000" }}>&nbsp;</td>
+                  <tr key={`e-${i}`} className="parcel-sale-usa2-empty-row" style={{ height: 19 }}>
+                    {Array.from({ length: showJewCols ? 10 : 8 }).map((__, c) => (
+                      <td key={c} style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000", width: colW[c] }}>&nbsp;</td>
                     ))}
                   </tr>
                 ))}
                 {isLastPage && (
                   <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
-                    <td style={td}></td><td style={td}></td><td style={td}></td>
-                    <td style={td}>{totals.qty}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
-                    {showJewelleryWeights ? (
+                    <td style={{ ...td, width: colW[0] }}></td><td style={{ ...td, width: colW[1] }}></td><td style={{ ...td, width: colW[2] }}></td>
+                    <td style={{ ...td, width: colW[3] }}>{totals.qty}</td>
+                    <td style={{ ...td, width: colW[4], textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
+                    {showJewCols ? (
                       <>
-                        <td style={{ ...td, textAlign: "right" }}>
+                        <td style={{ ...td, width: colW[5], textAlign: "right" }}>
                           {(Number(totals?.grossWt) || 0) > 0 ? fmtCarat(totals.grossWt) : "-"}
                         </td>
-                        <td style={{ ...td, textAlign: "right" }}>
+                        <td style={{ ...td, width: colW[6], textAlign: "right" }}>
                           {(Number(totals?.tdc) || 0) > 0 ? fmtCarat(totals.tdc) : "-"}
                         </td>
                       </>
                     ) : null}
-                    <td style={{ ...td, fontWeight: "bold", fontSize: 10 }}>
+                    <td style={{ ...td, width: colW[showJewCols ? 7 : 5], fontWeight: "bold", fontSize: 10 }}>
                       Terms: Due upon receipt
                       <div>Avg Price : {fmtNum(avgPrice, 2)} per Carat</div>
                     </td>
-                    <td style={{ ...td, textAlign: "left", lineHeight: 1.8 }}>
+                    <td style={{ ...td, width: colW[showJewCols ? 8 : 6], textAlign: "left", lineHeight: 1.4, fontSize: 11.5 }}>
                       Sub Total
                       <br />
                       Charges
                       <br />
                       Discount
                       <br />
-                      <b style={{ fontSize: 15 }}>TOTAL</b>
+                      <b style={{ fontSize: 13.5 }}>TOTAL</b>
                       {extraCurrencyTotals.map((ex) => (
                         <React.Fragment key={ex.symbol}>
                           <br />
-                          <b style={{ fontSize: 13 }}>{`TOTAL ${ex.symbol}`}</b>
+                          <b style={{ fontSize: 12 }}>{`TOTAL ${ex.symbol}`}</b>
                         </React.Fragment>
                       ))}
                     </td>
-                    <td style={{ ...td, textAlign: "right", lineHeight: 1.8, whiteSpace: "nowrap" }}>
+                    <td style={{ ...td, width: colW[showJewCols ? 9 : 7], textAlign: "right", lineHeight: 1.4, fontSize: 11.5, whiteSpace: "nowrap" }}>
                       {fmtNum(subTotal, 2)}
                       <br />
                       {fmtNum(chargesVal, 2)}
@@ -216,33 +220,35 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 )}
               </tbody>
             </table>
-            {isLastPage && (
-              <table style={{ fontFamily: "Verdana", fontSize: 13, marginTop: 10 }}>
+            <div className="parcel-sale-usa2-footer-block">
+              {isLastPage && (
+                <table className="parcel-sale-usa2-payment" style={{ fontFamily: "Verdana", fontSize: 11.5, lineHeight: 1.25, marginTop: 6 }}>
+                  <tbody>
+                    <tr><td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 3 }}>Payment Instruction:</td></tr>
+                    <tr><td colSpan={2}>{company.companyName}</td></tr>
+                    <tr><td colSpan={2}>{company.companyAddress}</td></tr>
+                    <tr><td style={{ width: 130, paddingTop: 3 }}>Bank Name :</td><td style={{ paddingLeft: 30 }}>{getVal(data, "bnm", "BankName")}</td></tr>
+                    <tr><td>Account No :</td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "BankAccNo")}</strong></td></tr>
+                    <tr><td>Routing Number :</td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "ABARoutingNumber")}</strong></td></tr>
+                    <tr><td><b>Swift Code :</b></td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "SwiftCode")}</strong></td></tr>
+                    <tr><td><b>ZELLE Id :</b></td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "ZelleID")}</strong></td></tr>
+                  </tbody>
+                </table>
+              )}
+              <div style={{ marginTop: 8 }}>
+                <span style={{ fontSize: 12 }}>Signature:</span>
+                <span style={{ display: "inline-block", borderBottom: "1px solid #000", width: 280, marginLeft: 10 }} />
+              </div>
+              <div className="parcel-sale-usa2-conditions" style={{ fontSize: 10, textAlign: "justify", margin: "5px 0", lineHeight: 1.25, fontFamily: "Segoe UI" }}>{conditions}</div>
+              <table style={{ width: "100%", fontSize: 11.5 }}>
                 <tbody>
-                  <tr><td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 6 }}>Payment Instruction:</td></tr>
-                  <tr><td colSpan={2}>{company.companyName}</td></tr>
-                  <tr><td colSpan={2}>{company.companyAddress}</td></tr>
-                  <tr><td style={{ width: 140, paddingTop: 6 }}>Bank Name :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "bnm", "BankName")}</td></tr>
-                  <tr><td>Account No :</td><td style={{ paddingLeft: 40 }}><strong>{getVal(data, "BankAccNo")}</strong></td></tr>
-                  <tr><td>Routing Number :</td><td style={{ paddingLeft: 40 }}><strong>{getVal(data, "ABARoutingNumber")}</strong></td></tr>
-                  <tr><td><b>Swift Code :</b></td><td style={{ paddingLeft: 40 }}><strong>{getVal(data, "SwiftCode")}</strong></td></tr>
-                  <tr><td><b>ZELLE Id :</b></td><td style={{ paddingLeft: 40 }}><strong>{getVal(data, "ZelleID")}</strong></td></tr>
+                  <tr>
+                    <td style={{ width: "50%" }}>{company.companyFooter}</td>
+                    <td style={{ width: "50%", textAlign: "right" }}>{pageIdx + 1}</td>
+                  </tr>
                 </tbody>
               </table>
-            )}
-            <div style={{ marginTop: 15 }}>
-              <span style={{ fontSize: 13 }}>Signature:</span>
-              <span style={{ display: "inline-block", borderBottom: "1px solid #000", width: 300, marginLeft: 10 }} />
             </div>
-            <div style={{ fontSize: 11, textAlign: "justify", margin: "10px 0", fontFamily: "Segoe UI" }}>{conditions}</div>
-            <table style={{ width: "100%" }}>
-              <tbody>
-                <tr>
-                  <td style={{ width: "50%" }}>{company.companyFooter}</td>
-                  <td style={{ width: "50%", textAlign: "right" }}>{pageIdx + 1}</td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         );
       })}
