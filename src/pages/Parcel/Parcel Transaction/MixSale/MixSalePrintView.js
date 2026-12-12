@@ -226,13 +226,37 @@ const MixSalePrintView = () => {
             #mix-sale-print-area .mix-sale-print-page-next {
               margin-top: 10px !important;
             }
-            #mix-sale-print-area .mix-sale-usa-page:last-child {
+            #mix-sale-print-area .mix-sale-usa-page:last-child,
+            #mix-sale-print-area .parcel-sale-usa2-page:last-child {
               page-break-after: avoid !important;
               break-after: avoid !important;
             }
-            #mix-sale-print-area .mix-sale-usa-footer-block {
+            #mix-sale-print-area .mix-sale-usa-footer-block,
+            #mix-sale-print-area .parcel-sale-usa2-footer-block {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+            }
+            #mix-sale-print-area .parcel-sale-usa2-root {
+              zoom: 0.90;
+            }
+            #mix-sale-print-area .parcel-sale-usa2-address-box {
+              height: 98px !important;
+              max-height: 98px !important;
+              padding: 4px 10px 6px 8px !important;
+            }
+            #mix-sale-print-area .parcel-sale-usa2-info {
+              max-height: 54px !important;
+              margin: 4px 0 !important;
+              font-size: 9.5px !important;
+              line-height: 1.25 !important;
+            }
+            #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-item-row td,
+            #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-empty-row td {
+              height: 16px !important;
+              max-height: 16px !important;
+              line-height: 1.2 !important;
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
             }
             .page-break {
               page-break-after: always !important;
