@@ -21,9 +21,9 @@ const FS_PARTY_ADDR = 11; // AddressLine 1,2,3 — small
 const FS_META = 11;
 const FS_ITEM_HDR = 12;
 const FS_ITEM = 10;
-const ROW_H = 24;
-const COL_W = ["5%", "11%", "5%", "8%", "8%", "8%", "23%", "13%", "19%"];
-const COL_COUNT = 9;
+const ROW_H = 19;
+const COL_W_WITH_JEW = ["4%", "15%", "4%", "7%", "7%", "7%", "29%", "12%", "15%"];
+const COL_W_NO_JEW = ["5%", "15%", "5%", "8%", "39%", "12%", "16%"];
 
 const isJewelleryRow = (item) => {
   const st = String(getVal(item, "StockType", "stockType") || "").trim().toLowerCase();
@@ -43,20 +43,22 @@ const fmtJewOnlyWt = (item, ...keys) => {
 const th = {
   background: "#BFBFBF",
   border: "1px solid #000",
-  padding: "6px 0",
+  padding: "4px 2px",
   textAlign: "center",
   fontFamily: FONT_BODY,
-  fontWeight: "bold"
+  fontWeight: "bold",
+  whiteSpace: "nowrap"
 };
 const td = {
   borderLeft: "1px solid #000",
   borderRight: "1px solid #000",
   borderTop: "none",
   borderBottom: "none",
-  padding: "0 4px",
+  padding: "1px 4px",
   textAlign: "center",
   verticalAlign: "middle",
   height: ROW_H,
+  lineHeight: 1.2,
   fontFamily: FONT_BODY
 };
 const tdFull = {
@@ -66,6 +68,9 @@ const tdFull = {
 const tdRight = { ...td, textAlign: "right", paddingRight: 6, paddingLeft: 2 };
 
 const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentStatus }) => {
+  const hasJewellery = (items || []).some(isJewelleryRow);
+  const colW = hasJewellery ? COL_W_WITH_JEW : COL_W_NO_JEW;
+  const colCount = colW.length;
   const pages = paginateStella(items, ITEMS_PER_PAGE, LAST_PAGE_ITEMS);
   const conditions = company.memoConditions || company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const information = company.information || getVal(data, "Information") || "";
@@ -96,8 +101,8 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
         style={{
           border: "1px solid #000",
           borderRadius: 12,
-          padding: "8px 15px 12px 10px",
-          height: 150,
+          padding: "6px 12px 8px 10px",
+          height: 120,
           margin: 0,
           fontFamily: FONT_BODY,
           boxSizing: "border-box"
@@ -120,26 +125,26 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
         >
           {legend}
         </legend>
-        <div style={{ fontSize: FS, lineHeight: 1.5, marginBottom: 4, fontFamily: FONT_BODY }}>
+        <div style={{ fontSize: FS, lineHeight: 1.35, marginBottom: 2, fontFamily: FONT_BODY }}>
           {partyName}
         </div>
         {addr1 ? (
-          <div className="mix-memo-addr-line" style={{ lineHeight: 1.5, fontSize: FS_PARTY_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+          <div className="mix-memo-addr-line" style={{ lineHeight: 1.3, fontSize: FS_PARTY_ADDR, marginBottom: 2, fontFamily: FONT_BODY }}>
             {addr1}
           </div>
         ) : null}
         {addr2 ? (
-          <div className="mix-memo-addr-line" style={{ lineHeight: 1.5, fontSize: FS_PARTY_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+          <div className="mix-memo-addr-line" style={{ lineHeight: 1.3, fontSize: FS_PARTY_ADDR, marginBottom: 2, fontFamily: FONT_BODY }}>
             {addr2}
           </div>
         ) : null}
         {addr3 ? (
-          <div className="mix-memo-addr-line" style={{ lineHeight: 1.5, fontSize: FS_PARTY_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+          <div className="mix-memo-addr-line" style={{ lineHeight: 1.3, fontSize: FS_PARTY_ADDR, marginBottom: 2, fontFamily: FONT_BODY }}>
             {addr3}
           </div>
         ) : null}
         {hasCityStateZip ? (
-          <div className="mix-memo-addr-line" style={{ lineHeight: 1.5, fontSize: FS_PARTY_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+          <div className="mix-memo-addr-line" style={{ lineHeight: 1.3, fontSize: FS_PARTY_ADDR, marginBottom: 2, fontFamily: FONT_BODY }}>
             {city ? <span><strong>City:</strong> {city}&nbsp;&nbsp;&nbsp;&nbsp;</span> : null}
             {state ? <span><strong>State:</strong> {state}&nbsp;&nbsp;&nbsp;&nbsp;</span> : null}
             {zip ? <span><strong>Zipcode:</strong> {zip}</span> : null}
@@ -171,19 +176,19 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             }}
           >
             {/* HEADER — MVC */}
-            <table style={{ width: "100%", paddingBottom: 10, fontFamily: FONT_BODY }}>
+            <table style={{ width: "100%", paddingBottom: 6, fontFamily: FONT_BODY }}>
               <tbody>
                 <tr>
                   <td style={{ width: "13%", verticalAlign: "top" }}>
                     {logoUrl ? (
-                      <img src={logoUrl} alt="Logo" className="mix-memo-stella-logo" style={{ width: 90 }} />
+                      <img src={logoUrl} alt="Logo" className="mix-memo-stella-logo" style={{ width: 78 }} />
                     ) : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
                     <div className="mix-memo-company-name" style={{ fontWeight: "bold", fontSize: FS_COMPANY, fontFamily: FONT_BODY }}>
                       {company.companyName}
                     </div>
-                    <div className="mix-memo-company-detail" style={{ marginTop: 3, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
+                    <div className="mix-memo-company-detail" style={{ marginTop: 2, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
                       {company.companyAddress}
                     </div>
                     <div className="mix-memo-company-detail" style={{ fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
@@ -192,10 +197,10 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     <div className="mix-memo-company-detail" style={{ fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
                       {company.companyAddress2}
                     </div>
-                    <div className="mix-memo-company-detail" style={{ marginTop: 5, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
+                    <div className="mix-memo-company-detail" style={{ marginTop: 3, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
                       <b>Tel:</b>&nbsp;&nbsp;{company.companyPhone}
                     </div>
-                    <div className="mix-memo-company-detail" style={{ marginTop: 5, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
+                    <div className="mix-memo-company-detail" style={{ marginTop: 2, fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
                       <b>Email:</b>&nbsp;&nbsp;{company.companyEmail}
                     </div>
                   </td>
@@ -206,7 +211,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                         textAlign: "left",
                         fontWeight: "bold",
                         fontSize: FS_TITLE,
-                        paddingTop: 5,
+                        paddingTop: 2,
                         fontFamily: FONT_BODY,
                         whiteSpace: "nowrap"
                       }}
@@ -216,7 +221,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     {isCurrentStatus ? (
                       <div style={{ fontWeight: "bold", fontSize: FS, color: "#555", marginTop: 2 }}>CURRENT STATUS</div>
                     ) : null}
-                    <table style={{ width: "100%", fontSize: FS, marginTop: 10, fontFamily: FONT_BODY }}>
+                    <table style={{ width: "100%", fontSize: FS, marginTop: 6, fontFamily: FONT_BODY }}>
                       <tbody>
                         <tr>
                           <td style={{ width: "40%" }}>
@@ -226,11 +231,11 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                           <td>{fmtDateSlash(getVal(data, "TrnDate", "trnDate"))}</td>
                         </tr>
                         <tr>
-                          <td style={{ padding: "5px 0" }}>
+                          <td style={{ padding: "3px 0" }}>
                             <b>Memo # :</b>
                           </td>
-                          <td style={{ width: "5%", padding: "5px 0" }} />
-                          <td style={{ padding: "5px 0" }}>{getVal(data, "InvNo", "invNo")}</td>
+                          <td style={{ width: "5%", padding: "3px 0" }} />
+                          <td style={{ padding: "3px 0" }}>{getVal(data, "InvNo", "invNo")}</td>
                         </tr>
                         <tr>
                           <td>
@@ -247,7 +252,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             </table>
 
             {/* Consigned To / Ship To */}
-            <table style={{ width: "100%", marginTop: 10 }}>
+            <table style={{ width: "100%", marginTop: 6 }}>
               <tbody>
                 <tr>
                   <td style={{ width: "50%", paddingRight: 20, verticalAlign: "top" }}>
@@ -260,15 +265,15 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               </tbody>
             </table>
 
-            {/* Information — MVC margin; auto height (max 80) so print doesn't spill conditions to next page */}
+            {/* Information — MVC margin; auto height so print doesn't spill footer to next page */}
             <div
               className="mix-memo-stella-info"
               style={{
-                fontSize: FS_META,
+                fontSize: 10.5,
                 textAlign: "justify",
-                maxHeight: 80,
-                margin: "10px 0",
-                lineHeight: 1.35,
+                maxHeight: 68,
+                margin: "6px 0",
+                lineHeight: 1.28,
                 overflow: "hidden",
                 fontFamily: "Segoe UI, Verdana, Arial, sans-serif"
               }}
@@ -281,7 +286,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                marginBottom: 8,
+                marginBottom: 6,
                 fontSize: FS_META,
                 fontFamily: FONT_BODY
               }}
@@ -314,95 +319,115 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             >
               <thead>
                 <tr style={{ fontSize: FS_ITEM_HDR }}>
-                  {["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader].map((h, col) => (
-                    <th key={h} style={{ ...th, fontSize: FS_ITEM_HDR, border: "1px solid #000", width: COL_W[col] }}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
+                      {(hasJewellery
+                        ? ["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
+                        : ["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
+                      ).map((h, col) => (
+                        <th key={h} style={{ ...th, fontSize: FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
               </thead>
               <tbody>
-                {pageItems.map((item, idx) => (
-                  <tr key={idx} className="mix-memo-item-row" style={{ fontSize: FS_ITEM, fontFamily: FONT_BODY, height: ROW_H }}>
-                    <td style={{ ...td, width: COL_W[0], fontSize: FS_ITEM }}>{srNo++}</td>
-                    <td style={{ ...td, width: COL_W[1], textAlign: "left", paddingLeft: 8, fontSize: FS_ITEM }}>
-                      {getVal(item, "Lotno", "lotNo", "StockNo", "stockNo")}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[2], paddingRight: 5, fontSize: FS_ITEM }}>
-                      {getVal(item, "Qty", "qty", "Pcs", "pcs")}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[3], paddingRight: 8, fontSize: FS_ITEM }}>
-                      {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[4], paddingRight: 8, fontSize: FS_ITEM }}>
-                      {fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[5], paddingRight: 8, fontSize: FS_ITEM }}>
-                      {fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}
-                    </td>
-                    <td style={{ ...td, width: COL_W[6], textAlign: "left", fontSize: FS_ITEM }}>
-                      {getVal(item, "Description", "description", "ItemName", "itemName")}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[7], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
-                      {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
-                    </td>
-                    <td style={{ ...tdRight, width: COL_W[8], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
-                      {fmtNum(getItemAmount(item), 2)}
-                    </td>
-                  </tr>
-                ))}
+                {pageItems.map((item, idx) => {
+                  const descCol = hasJewellery ? 6 : 4;
+                  const priceCol = hasJewellery ? 7 : 5;
+                  const amtCol = hasJewellery ? 8 : 6;
+                  return (
+                    <tr key={idx} className="mix-memo-item-row" style={{ fontSize: FS_ITEM, fontFamily: FONT_BODY, height: ROW_H }}>
+                      <td style={{ ...td, width: colW[0], fontSize: FS_ITEM }}>{srNo++}</td>
+                      <td style={{ ...td, width: colW[1], textAlign: "left", paddingLeft: 4, paddingRight: 4, fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
+                        {getVal(item, "Lotno", "lotNo", "StockNo", "stockNo")}
+                      </td>
+                      <td style={{ ...tdRight, width: colW[2], paddingRight: 5, fontSize: FS_ITEM }}>
+                        {getVal(item, "Qty", "qty", "Pcs", "pcs")}
+                      </td>
+                      <td style={{ ...tdRight, width: colW[3], paddingRight: 8, fontSize: FS_ITEM }}>
+                        {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
+                      </td>
+                      {hasJewellery ? (
+                        <>
+                          <td style={{ ...tdRight, width: colW[4], paddingRight: 8, fontSize: FS_ITEM }}>
+                            {fmtJewOnlyWt(item, "GrossWeight", "grossWeight")}
+                          </td>
+                          <td style={{ ...tdRight, width: colW[5], paddingRight: 8, fontSize: FS_ITEM }}>
+                            {fmtJewOnlyWt(item, "TotalDiamondCarat", "totalDiamondCarat")}
+                          </td>
+                        </>
+                      ) : null}
+                      <td style={{ ...td, width: colW[descCol], textAlign: "left", fontSize: FS_ITEM }}>
+                        {getVal(item, "Description", "description", "ItemName", "itemName")}
+                      </td>
+                      <td style={{ ...tdRight, width: colW[priceCol], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
+                        {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
+                      </td>
+                      <td style={{ ...tdRight, width: colW[amtCol], fontSize: FS_ITEM, whiteSpace: "nowrap" }}>
+                        {fmtNum(getItemAmount(item), 2)}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {/* Fill empty rows to capacity on every page — complete set for any record count */}
                 {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i) => (
                   <tr key={`e-${i}`} className="mix-memo-empty-row" style={{ height: ROW_H }}>
-                    {Array.from({ length: COL_COUNT }).map((__, c) => (
-                      <td
-                        key={c}
-                        style={{
-                          borderLeft: "1px solid #000",
-                          borderRight: "1px solid #000",
-                          borderTop: "none",
-                          borderBottom: "none",
-                          height: ROW_H,
-                          width: COL_W[c]
-                        }}
-                      >
-                        &nbsp;
-                      </td>
-                    ))}
+                      {
+                        Array.from({ length: colCount }).map((__, c) => (
+                          <td
+                            key={c}
+                            style={{
+                              borderLeft: "1px solid #000",
+                              borderRight: "1px solid #000",
+                              borderTop: "none",
+                              borderBottom: "none",
+                              height: ROW_H,
+                          width: colW[c]
+                            }}
+                          >
+                            &nbsp;
+                          </td>
+                        ))
+                      }
                   </tr>
                 ))}
                 {!isLastPage && (
                   <tr>
-                    {Array.from({ length: COL_COUNT }).map((_, c) => (
-                      <td key={c} style={{ borderBottom: "1px solid #000", width: COL_W[c] }} />
-                    ))}
+                    {
+                        Array.from({ length: colCount }).map((_, c) => (
+                          <td key={c} style={{ borderBottom: "1px solid #000", width: colW[c] }} />
+                        ))
+                      }
                   </tr>
                 )}
                 {isLastPage && (
                   <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
-                    <td style={{ ...tdFull, width: COL_W[0] }} />
-                    <td style={{ ...tdFull, width: COL_W[1] }} />
-                    <td style={{ ...tdFull, width: COL_W[2], textAlign: "right", paddingRight: 5, verticalAlign: "top", fontSize: FS }}>
+                    <td style={{ ...tdFull, width: colW[0] }} />
+                    <td style={{ ...tdFull, width: colW[1] }} />
+                    <td style={{ ...tdFull, width: colW[2], textAlign: "right", paddingRight: 5, verticalAlign: "top", fontSize: FS }}>
                       {totals.qty}
                     </td>
-                    <td style={{ ...tdFull, width: COL_W[3], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
+                    <td style={{ ...tdFull, width: colW[3], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
                       {fmtCaratNum(totals.wt)}
                     </td>
-                    <td style={{ ...tdFull, width: COL_W[4], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
-                      {(Number(totals.grossWt) || 0) > 0 ? fmtCaratNum(totals.grossWt) : "-"}
-                    </td>
-                    <td style={{ ...tdFull, width: COL_W[5], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
-                      {(Number(totals.tdc) || 0) > 0 ? fmtCaratNum(totals.tdc) : "-"}
-                    </td>
-                    <td style={{ ...tdFull, width: COL_W[6] }} />
+                    {hasJewellery ? (
+                      <>
+                        <td style={{ ...tdFull, width: colW[4], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
+                          {(Number(totals.grossWt) || 0) > 0 ? fmtCaratNum(totals.grossWt) : "-"}
+                        </td>
+                        <td style={{ ...tdFull, width: colW[5], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
+                          {(Number(totals.tdc) || 0) > 0 ? fmtCaratNum(totals.tdc) : "-"}
+                        </td>
+                      </>
+                    ) : null}
+                    <td style={{ ...tdFull, width: colW[hasJewellery ? 6 : 4] }} />
                     <td
                       style={{
                         ...tdFull,
-                        width: COL_W[7],
+                        width: colW[hasJewellery ? 7 : 5],
                         paddingLeft: 4,
                         paddingRight: 6,
                         fontSize: FS_ITEM_HDR,
-                        lineHeight: 1.8,
+                        lineHeight: 1.45,
                         textAlign: "right",
                         height: "auto",
                         verticalAlign: "top"
@@ -414,17 +439,17 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                       <br />
                       Discount
                       <br />
-                      <b style={{ fontSize: 15 }}>TOTAL</b>
+                      <b style={{ fontSize: 14 }}>TOTAL</b>
                     </td>
                     <td
                       style={{
                         ...tdFull,
-                        width: COL_W[8],
+                        width: colW[hasJewellery ? 8 : 6],
                         textAlign: "right",
                         paddingRight: 6,
                         paddingLeft: 2,
-                        fontSize: FS,
-                        lineHeight: 1.8,
+                        fontSize: 12,
+                        lineHeight: 1.45,
                         height: "auto",
                         verticalAlign: "top",
                         whiteSpace: "nowrap"
@@ -444,27 +469,27 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             </table>
 
             <div className="mix-memo-stella-footer-block">
-              <div className="mix-memo-stella-signature" style={{ marginTop: 10 }}>
-                <span style={{ fontSize: FS, fontFamily: FONT_BODY }}>Signature:</span>
+              <div className="mix-memo-stella-signature" style={{ marginTop: 6 }}>
+                <span style={{ fontSize: 12, fontFamily: FONT_BODY }}>Signature:</span>
                 <span
                   style={{
                     display: "inline-block",
                     borderBottom: "1px solid #000",
-                    width: 300,
+                    width: 280,
                     marginLeft: 10
                   }}
                 />
               </div>
 
-              {/* MemoConditions — auto height (max 80) so it stays with signature on print */}
+              {/* MemoConditions — compact auto height so signature+conditions stay on same print page */}
               <div
                 className="mix-memo-stella-conditions"
                 style={{
-                  fontSize: FS_META,
+                  fontSize: 10,
                   textAlign: "justify",
-                  maxHeight: 80,
-                  margin: "8px 0",
-                  lineHeight: 1.35,
+                  maxHeight: 60,
+                  margin: "5px 0",
+                  lineHeight: 1.25,
                   overflow: "hidden",
                   fontFamily: "Segoe UI, Verdana, Arial, sans-serif"
                 }}
@@ -472,20 +497,20 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                 {conditions}
               </div>
 
-              <table className="mix-memo-footer" style={{ width: "100%", fontFamily: FONT_BODY, fontSize: FS }}>
+              <table className="mix-memo-footer" style={{ width: "100%", fontFamily: FONT_BODY, fontSize: 12 }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "50%", textAlign: "left", fontSize: FS }}>{company.companyFooter}</td>
-                    <td style={{ width: "50%", textAlign: "right", fontSize: FS }}>{pageIdx + 1}</td>
+                    <td style={{ width: "50%", textAlign: "left", fontSize: 12 }}>{company.companyFooter}</td>
+                    <td style={{ width: "50%", textAlign: "right", fontSize: 12 }}>{pageIdx + 1}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
-        );
+              );
       })}
-    </div>
-  );
-};
+          </div>
+        );
+      };
 
-export default MixMemoStellaFormat;
+      export default MixMemoStellaFormat;
