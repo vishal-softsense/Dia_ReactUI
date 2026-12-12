@@ -979,6 +979,7 @@ export const GET_ParcelStockRegister_LOTS = "/api/ParcelStockRegisterReport/get-
 export const JEWELLERY_STOCK_SEARCH_REPORT = "/api/JewelleryStockReport/search";
 export const JEWELLERY_STOCK_SEARCH_DROPDOWNS = "/api/JewelleryStockReport/dropdowns";
 export const JEWELLERY_STOCK_SEARCH_STOCK_IDS = "/api/JewelleryStockReport/stock-ids";
+export const JEWELLERY_STOCK_SEARCH_LOT_NOS = "/api/JewelleryStockReport/lot-nos";
 export const JEWELLERY_STOCK_SEARCH_EMAIL_SETTINGS = "/api/JewelleryStockReport/email-settings";
 export const JEWELLERY_STOCK_SEARCH_EMAIL_STOCK_LIST = "/api/JewelleryStockReport/email-stock-list";
 

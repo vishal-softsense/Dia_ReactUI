@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Container, Row, Col, Card, CardBody, CardHeader, Spinner, Table, Modal, ModalHeader, ModalBody, Badge, Input, Nav, NavItem, NavLink, TabContent, TabPane, Progress } from 'reactstrap';
 import Select from 'react-select';
 import CountUp from 'react-countup';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useParcelDashboardData, buildDashboardPeriodParams } from './useParcelDashboardData';
 import { exportToExcel } from '../../helpers/excel_helper';
 import useCaratFormat from '../../Components/Hooks/useCaratFormat';
@@ -125,7 +125,6 @@ const getAvatarColorClass = (name) => {
 
 const ParcelDashboard = () => {
     document.title = "Parcel Dashboard | Premium Jewellery ERP";
-    const navigate = useNavigate();
     const { caratFormat } = useCaratFormat();
 
     const {
@@ -1064,6 +1063,8 @@ const ParcelDashboard = () => {
                                                                                 {partyName ? (
                                                                                     <Link
                                                                                         to={outstandingUrl}
+                                                                                        target="_blank"
+                                                                                        rel="noopener noreferrer"
                                                                                         className="text-primary text-decoration-underline text-truncate"
                                                                                         style={{ maxWidth: '170px' }}
                                                                                         title={`Open Outstanding Report for ${partyName}`}
@@ -1077,6 +1078,8 @@ const ParcelDashboard = () => {
                                                                         <td className={`text-end fw-bold ${isPayable ? 'text-danger' : 'text-success'}`}>
                                                                             <Link
                                                                                 to={outstandingUrl}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
                                                                                 className={`${isPayable ? 'text-danger' : 'text-success'} text-decoration-underline`}
                                                                                 title={`Open Outstanding Report for ${partyName}`}
                                                                             >
@@ -1088,6 +1091,8 @@ const ParcelDashboard = () => {
                                                                         <td className={`text-end fw-bold ${isPayable ? 'text-danger' : 'text-primary'}`}>
                                                                             <Link
                                                                                 to={getPartyLedgerUrl(partyCode, partyName)}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
                                                                                 className={`${isPayable ? 'text-danger' : 'text-primary'} text-decoration-underline`}
                                                                                 title={`Open Account Ledger for ${partyName}`}
                                                                             >
@@ -1175,12 +1180,14 @@ const ParcelDashboard = () => {
                                                                         key={i}
                                                                         className="fs-12 border-bottom border-light-subtle"
                                                                         style={invoiceUrl ? { cursor: 'pointer' } : undefined}
-                                                                        onClick={() => invoiceUrl && navigate(invoiceUrl)}
+                                                                        onClick={() => invoiceUrl && window.open(invoiceUrl, '_blank', 'noopener,noreferrer')}
                                                                     >
                                                                         <td className="fw-semibold">
                                                                             {invoiceUrl ? (
                                                                                 <Link
                                                                                     to={invoiceUrl}
+                                                                                    target="_blank"
+                                                                                    rel="noopener noreferrer"
                                                                                     className="text-primary text-decoration-underline"
                                                                                     title={`Open Invoice #${od.invNo}`}
                                                                                     onClick={(e) => e.stopPropagation()}
@@ -1362,10 +1369,11 @@ const ParcelDashboard = () => {
                                                                 {partyName ? (
                                                                     <Link
                                                                         to={outstandingUrl}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
                                                                         className="text-primary text-decoration-underline text-truncate"
                                                                         style={{ maxWidth: '200px' }}
                                                                         title={`Open Outstanding Report for ${partyName}`}
-                                                                        onClick={() => setDetailsModal(false)}
                                                                     >
                                                                         {partyName}
                                                                     </Link>
@@ -1381,9 +1389,10 @@ const ParcelDashboard = () => {
                                                         <td className={`text-end fw-bold ${isPay ? 'text-danger' : 'text-success'}`}>
                                                             <Link
                                                                 to={outstandingUrl}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
                                                                 className={`${isPay ? 'text-danger' : 'text-success'} text-decoration-underline`}
                                                                 title={`Open Outstanding Report for ${partyName}`}
-                                                                onClick={() => setDetailsModal(false)}
                                                             >
                                                                 {formatUsd(getLedgerUsd(item))}
                                                             </Link>
@@ -1393,9 +1402,10 @@ const ParcelDashboard = () => {
                                                         <td className={`text-end fw-bold ${isPay ? 'text-danger' : 'text-primary'}`}>
                                                             <Link
                                                                 to={getPartyLedgerUrl(partyCode, partyName)}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
                                                                 className={`${isPay ? 'text-danger' : 'text-primary'} text-decoration-underline`}
                                                                 title={`Open Account Ledger for ${partyName}`}
-                                                                onClick={() => setDetailsModal(false)}
                                                             >
                                                                 {formatUsd(item.outstandingAmt)}
                                                             </Link>
@@ -1452,19 +1462,19 @@ const ParcelDashboard = () => {
                                                         style={invoiceUrl ? { cursor: 'pointer' } : undefined}
                                                         onClick={() => {
                                                             if (!invoiceUrl) return;
-                                                            setDetailsModal(false);
-                                                            navigate(invoiceUrl);
+                                                            window.open(invoiceUrl, '_blank', 'noopener,noreferrer');
                                                         }}
                                                     >
                                                         <td className="fw-bold py-2.5">
                                                             {invoiceUrl ? (
                                                                 <Link
                                                                     to={invoiceUrl}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
                                                                     className="text-primary text-decoration-underline"
                                                                     title={`Open Invoice #${item.invNo}`}
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
-                                                                        setDetailsModal(false);
                                                                     }}
                                                                 >
                                                                     #{item.invNo}
