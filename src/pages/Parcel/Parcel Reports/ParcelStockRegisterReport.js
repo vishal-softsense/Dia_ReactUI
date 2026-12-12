@@ -56,7 +56,7 @@ const trnTypeOptions = [
   { value: "STKTRN", label: "Stock Transfer" }
 ];
 
-// MVC Transaction dropdown (.chkTypeall / selectedTypesTrn) — defaults match cshtml checked attrs
+// Transaction dropdown (.chkTypeall / selectedTypesTrn) — default to ALL transactions selected
 const transactionTypeOptions = [
   { value: "ALL", label: "All" },
   { value: "MEMOIN", label: "Memo In" },
@@ -66,7 +66,7 @@ const transactionTypeOptions = [
   { value: "STKTRN", label: "Stock Transfer" }
 ];
 
-const DEFAULT_TRANSACTION_TYPES = ["PUR", "SALE", "STKTRN"];
+const DEFAULT_TRANSACTION_TYPES = ["ALL"];
 
 const formatDateYMDToDMY = (dateStr) => {
   if (!dateStr || typeof dateStr !== "string") return dateStr || "";
@@ -296,7 +296,7 @@ const ParcelStockRegisterReport = () => {
   });
   // TYPE (.chkType) — MVC default: none selected ("Select Types")
   const [selectedTypes, setSelectedTypes] = useState([]);
-  // Transaction (.chkTypeall) — default checked: PUR, SALE, STKTRN (MEMOIN & MEMOOUT unchecked)
+  // Transaction (.chkTypeall) — default checked: ALL
   const [selectedTypesTrn, setSelectedTypesTrn] = useState(DEFAULT_TRANSACTION_TYPES);
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const [trnDropdownOpen, setTrnDropdownOpen] = useState(false);

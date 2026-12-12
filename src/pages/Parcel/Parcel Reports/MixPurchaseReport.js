@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flexRender } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import {
@@ -360,6 +360,7 @@ const MixPurchaseReport = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat();
     const { fromDate, toDate, getDates, mergeDates } = useSettingReportDates();
+    const hasUserEditedDatesRef = useRef(false);
     const { masterSymbol, stockSymbol } = useCompanyCurrencySymbols();
     const masterAmtHeader = masterSymbol ? `${masterSymbol} Amount` : t("Master Amount");
     const stockAmtHeader = stockSymbol ? `${stockSymbol} Amount` : t("Stock Amount");
@@ -555,6 +556,7 @@ const MixPurchaseReport = () => {
     }, []);
 
     useEffect(() => {
+        if (hasUserEditedDatesRef.current) return;
         setFilters((prev) => mergeDates(prev));
     }, [fromDate, toDate, mergeDates]);
 
@@ -580,8 +582,8 @@ const MixPurchaseReport = () => {
     };
 
     const buildPayload = () => ({
-        FromDate: filters.fromDate,
-        ToDate: filters.toDate,
+        FromDate: filters.fromDate || null,
+        ToDate: filters.toDate || null,
         Currency: filters.currency || null,
         InvNo: filters.invNo || null,
         Party: filters.party || null,
@@ -594,6 +596,7 @@ const MixPurchaseReport = () => {
     });
 
     const handleClear = async () => {
+        hasUserEditedDatesRef.current = false;
         const d = await getDates();
         setHasSearched(false);
         setViewType("table");
@@ -624,6 +627,13 @@ const MixPurchaseReport = () => {
     };
 
     const loadReportData = async (mode) => {
+        const fromKey = filters.fromDate ? getReportDateSortKey(filters.fromDate) : "00000000";
+        const toKey = filters.toDate ? getReportDateSortKey(filters.toDate) : "00000000";
+        if (fromKey !== "00000000" && toKey !== "00000000" && fromKey > toKey) {
+            toast.warning(t("From Date cannot be greater than To Date."));
+            return;
+        }
+
         setLoading(true);
         try {
             const response = await getMixPurchaseReport(buildPayload());
@@ -650,9 +660,25 @@ const MixPurchaseReport = () => {
 
     const handleGroupedReport = () => loadReportData("grouped");
 
+    const filteredReportRows = useMemo(() => {
+        const fromKey = filters.fromDate ? getReportDateSortKey(filters.fromDate) : "00000000";
+        const toKey = filters.toDate ? getReportDateSortKey(filters.toDate) : "00000000";
+        const hasFrom = fromKey !== "00000000";
+        const hasTo = toKey !== "00000000";
+        if (!hasFrom && !hasTo) return reportRows || [];
+
+        return (reportRows || []).filter((r) => {
+            const rowKey = getReportDateSortKey(getRowDateRaw(r));
+            if (rowKey === "00000000") return true;
+            if (hasFrom && rowKey < fromKey) return false;
+            if (hasTo && rowKey > toKey) return false;
+            return true;
+        });
+    }, [reportRows, filters.fromDate, filters.toDate]);
+
     const groupedReportData = useMemo(
-        () => buildGroupedReportSections(reportRows, filters.groupBy || "InvNo"),
-        [reportRows, filters.groupBy]
+        () => buildGroupedReportSections(filteredReportRows, filters.groupBy || "InvNo"),
+        [filteredReportRows, filters.groupBy]
     );
 
     const companyLogoUrl = useMemo(() => resolveCompanyLogoUrl(companyInfo?.companyLogo), [companyInfo?.companyLogo]);
@@ -783,7 +809,7 @@ const MixPurchaseReport = () => {
 
     const groupedVisibleRows = useMemo(() => {
         const grouped = {};
-        (reportRows || []).forEach((r) => {
+        (filteredReportRows || []).forEach((r) => {
             const invNoVal = getRowVal(r, "Invno", "invno", "InvNo", "invNo");
             const key = invNoVal !== "" ? String(invNoVal) : "UNKNOWN";
             if (!grouped[key]) grouped[key] = [];
@@ -845,7 +871,7 @@ const MixPurchaseReport = () => {
         });
 
         return out;
-    }, [reportRows]);
+    }, [filteredReportRows]);
 
     const renderSubRows = useCallback(
         (row) => {
@@ -1041,7 +1067,7 @@ const MixPurchaseReport = () => {
     );
 
     const handleExcel = async () => {
-        if (!reportRows || reportRows.length === 0) {
+        if (!filteredReportRows || filteredReportRows.length === 0) {
             toast.warning(t("No data available to export."));
             return;
         }
@@ -1071,7 +1097,7 @@ const MixPurchaseReport = () => {
             stockAmtHeader,
             "Stock Type"
         ];
-        const rows = reportRows.map((row) => [
+        const rows = filteredReportRows.map((row) => [
             dashText(getRowVal(row, "Invno", "invno", "InvNo", "invNo")),
             dashText(getRowVal(row, "BillNo", "billNo", "billno")),
             dashText(getRowVal(row, "ShapeId", "shapeId")),
@@ -1096,11 +1122,11 @@ const MixPurchaseReport = () => {
             fmtFixed(getRowVal(row, "StockCurrencyAmount", "stockCurrencyAmount"), 2),
             dashText(getRowVal(row, "StockType", "stockType"))
         ]);
-        const totalIssueCarat = reportRows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
-        const totalCarat = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
-        const totalAmt = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
-        const totalINR = reportRows.reduce((s, r) => s + Number(getRowVal(r, "MasterCurrencyAmount", "masterCurrencyAmount") || 0), 0);
-        const totalUSD = reportRows.reduce((s, r) => s + Number(getRowVal(r, "StockCurrencyAmount", "stockCurrencyAmount") || 0), 0);
+        const totalIssueCarat = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
+        const totalCarat = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
+        const totalAmt = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
+        const totalINR = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "MasterCurrencyAmount", "masterCurrencyAmount") || 0), 0);
+        const totalUSD = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "StockCurrencyAmount", "stockCurrencyAmount") || 0), 0);
         const totalRate = totalCarat > 0 ? totalAmt / totalCarat : 0;
         rows.push([
             "Total:",
@@ -1180,14 +1206,14 @@ const MixPurchaseReport = () => {
                                             color="primary"
                                             className="btn-sm rounded-2 px-3 py-1"
                                             onClick={handlePrintGroupedReport}
-                                            disabled={reportRows.length === 0}
+                                            disabled={filteredReportRows.length === 0}
                                         >
                                             <i className="ri-printer-line align-middle me-1" />
                                             {t("print")}
                                         </Button>
                                     )}
                                     {viewType === "table" && (
-                                        <Button color="success" className="btn-sm rounded-2 px-3 py-1" onClick={handleExcel} disabled={reportRows.length === 0}>
+                                        <Button color="success" className="btn-sm rounded-2 px-3 py-1" onClick={handleExcel} disabled={filteredReportRows.length === 0}>
                                             {t("Excel")}
                                         </Button>
                                     )}
@@ -1209,8 +1235,12 @@ const MixPurchaseReport = () => {
                                                         type="date"
                                                         className="form-control form-control-sm"
                                                         style={{ height: "35px" }}
-                                                        value={filters.fromDate}
-                                                        onChange={(e) => setFilters((prev) => ({ ...prev, fromDate: e.target.value }))}
+                                                        value={filters.fromDate || ""}
+                                                        max={filters.toDate || undefined}
+                                                        onChange={(e) => {
+                                                            hasUserEditedDatesRef.current = true;
+                                                            setFilters((prev) => ({ ...prev, fromDate: e.target.value }));
+                                                        }}
                                                     />
                                                 </FormGroup>
                                             </Col>
@@ -1221,8 +1251,12 @@ const MixPurchaseReport = () => {
                                                         type="date"
                                                         className="form-control form-control-sm"
                                                         style={{ height: "35px" }}
-                                                        value={filters.toDate}
-                                                        onChange={(e) => setFilters((prev) => ({ ...prev, toDate: e.target.value }))}
+                                                        value={filters.toDate || ""}
+                                                        min={filters.fromDate || undefined}
+                                                        onChange={(e) => {
+                                                            hasUserEditedDatesRef.current = true;
+                                                            setFilters((prev) => ({ ...prev, toDate: e.target.value }));
+                                                        }}
                                                     />
                                                 </FormGroup>
                                             </Col>
