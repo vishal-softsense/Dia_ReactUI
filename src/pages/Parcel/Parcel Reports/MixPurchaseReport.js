@@ -43,15 +43,10 @@ const MONTH_MAP = {
     jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
 };
 
-const parseReportDateParts = (value) => {
+const parseReportDateParts = (value, preferMdy = false) => {
     if (value === null || value === undefined || value === "") return null;
     const text = String(value).trim();
     if (!text) return null;
-
-    const dmyMatch = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (dmyMatch) {
-        return { day: Number(dmyMatch[1]), month: Number(dmyMatch[2]), year: Number(dmyMatch[3]) };
-    }
 
     const dmyMmm = text.match(/^(\d{1,2})[-/]([A-Za-z]{3,9})[-/](\d{4})/);
     if (dmyMmm) {
@@ -68,13 +63,27 @@ const parseReportDateParts = (value) => {
         return { day: Number(isoMatch[3]), month: Number(isoMatch[2]), year: Number(isoMatch[1]) };
     }
 
+    const numMatch = text.match(/^(\d{1,2})([-/])(\d{1,2})\2(\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?\s*(AM|PM)?)?/i);
+    if (numMatch) {
+        const n1 = Number(numMatch[1]);
+        const sep = numMatch[2];
+        const n2 = Number(numMatch[3]);
+        const year = Number(numMatch[4]);
+        const hasAmPm = Boolean(numMatch[5]);
+
+        if (n2 > 12 || ((hasAmPm || (preferMdy && sep === "/")) && n1 <= 12)) {
+            return { day: n2, month: n1, year };
+        }
+        return { day: n1, month: n2, year };
+    }
+
     return null;
 };
 
 /** Display date in DD-MMM-YYYY format (e.g. 19-Nov-2025) */
-const formatReportDisplayDate = (value) => {
+const formatReportDisplayDate = (value, preferMdy = false) => {
     if (value === null || value === undefined || value === "") return "-";
-    const parts = parseReportDateParts(value);
+    const parts = parseReportDateParts(value, preferMdy);
     if (!parts) {
         const text = String(value).trim();
         return text || "-";
@@ -86,8 +95,8 @@ const formatReportDisplayDate = (value) => {
 };
 
 /** Sort key for date ordering: YYYYMMDD */
-const getReportDateSortKey = (value) => {
-    const parts = parseReportDateParts(value);
+const getReportDateSortKey = (value, preferMdy = false) => {
+    const parts = parseReportDateParts(value, preferMdy);
     if (!parts) return "00000000";
     const m = String(parts.month).padStart(2, "0");
     const d = String(parts.day).padStart(2, "0");
@@ -660,6 +669,16 @@ const MixPurchaseReport = () => {
 
     const handleGroupedReport = () => loadReportData("grouped");
 
+    const isServerMdyDates = useMemo(() => {
+        return (reportRows || []).some((r) => {
+            const raw = String(getRowDateRaw(r) ?? "").trim();
+            return (
+                /^\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(AM|PM)$/i.test(raw) ||
+                /^\d{1,2}\/(1[3-9]|2\d|3[01])\/\d{4}/.test(raw)
+            );
+        });
+    }, [reportRows]);
+
     const filteredReportRows = useMemo(() => {
         const fromKey = filters.fromDate ? getReportDateSortKey(filters.fromDate) : "00000000";
         const toKey = filters.toDate ? getReportDateSortKey(filters.toDate) : "00000000";
@@ -668,13 +687,13 @@ const MixPurchaseReport = () => {
         if (!hasFrom && !hasTo) return reportRows || [];
 
         return (reportRows || []).filter((r) => {
-            const rowKey = getReportDateSortKey(getRowDateRaw(r));
+            const rowKey = getReportDateSortKey(getRowDateRaw(r), isServerMdyDates);
             if (rowKey === "00000000") return true;
             if (hasFrom && rowKey < fromKey) return false;
             if (hasTo && rowKey > toKey) return false;
             return true;
         });
-    }, [reportRows, filters.fromDate, filters.toDate]);
+    }, [reportRows, filters.fromDate, filters.toDate, isServerMdyDates]);
 
     const groupedReportData = useMemo(
         () => buildGroupedReportSections(filteredReportRows, filters.groupBy || "InvNo"),
@@ -718,8 +737,8 @@ const MixPurchaseReport = () => {
         sections.forEach((section) => {
             const infoText =
                 filters.groupBy === "PartyName"
-                    ? `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`
-                    : `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(getRowVal(section.first, "Party", "party"))} &nbsp;|&nbsp; <strong>${escapeHtml(t("Inv No"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`;
+                    ? `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first), isServerMdyDates))}`
+                    : `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(getRowVal(section.first, "Party", "party"))} &nbsp;|&nbsp; <strong>${escapeHtml(t("Inv No"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first), isServerMdyDates))}`;
 
             bodyRows += `<tr class="invoice-info"><td colspan="7">${infoText}</td></tr>`;
 
@@ -864,14 +883,14 @@ const MixPurchaseReport = () => {
         });
 
         out.sort((a, b) => {
-            const ak = getReportDateSortKey(getRowDateRaw(a));
-            const bk = getReportDateSortKey(getRowDateRaw(b));
+            const ak = getReportDateSortKey(getRowDateRaw(a), isServerMdyDates);
+            const bk = getReportDateSortKey(getRowDateRaw(b), isServerMdyDates);
             if (ak !== bk) return ak < bk ? -1 : 1;
             return String(a.Invno ?? "").localeCompare(String(b.Invno ?? ""), undefined, { numeric: true });
         });
 
         return out;
-    }, [filteredReportRows]);
+    }, [filteredReportRows, isServerMdyDates]);
 
     const renderSubRows = useCallback(
         (row) => {
@@ -962,10 +981,10 @@ const MixPurchaseReport = () => {
             {
                 header: t("Date"),
                 id: "ConDATE",
-                accessorFn: (row) => formatReportDisplayDate(getRowDateRaw(row)),
+                accessorFn: (row) => formatReportDisplayDate(getRowDateRaw(row), isServerMdyDates),
                 sortingFn: (rowA, rowB) => {
-                    const a = getReportDateSortKey(getRowDateRaw(rowA.original));
-                    const b = getReportDateSortKey(getRowDateRaw(rowB.original));
+                    const a = getReportDateSortKey(getRowDateRaw(rowA.original), isServerMdyDates);
+                    const b = getReportDateSortKey(getRowDateRaw(rowB.original), isServerMdyDates);
                     return a < b ? -1 : a > b ? 1 : 0;
                 },
                 filterFn: (row, columnId, filterValue) => {
@@ -1063,7 +1082,7 @@ const MixPurchaseReport = () => {
             },
             { header: t("Stock Type"), accessorKey: "StockType", cell: ({ row }) => dashText(getRowVal(row.original, "StockType", "stockType")) }
         ],
-        [expandedInvnos, t, masterAmtHeader, stockAmtHeader, caratFormat]
+        [expandedInvnos, t, masterAmtHeader, stockAmtHeader, caratFormat, isServerMdyDates]
     );
 
     const handleExcel = async () => {
@@ -1106,7 +1125,7 @@ const MixPurchaseReport = () => {
             dashText(getRowVal(row, "ClarityId", "clarityId")),
             dashText(getRowVal(row, "SieveId", "sieveId")),
             dashText(getRowVal(row, "Party", "party")),
-            formatReportDisplayDate(getRowVal(row, "ConDATE", "conDATE", "condate", "Date", "date")),
+            formatReportDisplayDate(getRowVal(row, "ConDATE", "conDATE", "condate", "Date", "date"), isServerMdyDates),
             dashText(getRowVal(row, "Item", "item")),
             formatCarat(getRowVal(row, "IssueCarats", "issueCarats"), caratFormat),
             fmtFixed(getRowVal(row, "Discount", "discount"), 2),
@@ -1589,14 +1608,14 @@ const MixPurchaseReport = () => {
                                                                     <>
                                                                         <strong>{t("Party")}:</strong> {dashText(section.groupKey)} &nbsp;|&nbsp;
                                                                         <strong>{t("Date")}:</strong>{" "}
-                                                                        {dashText(formatReportDisplayDate(getRowDueDateRaw(section.first)))}
+                                                                        {dashText(formatReportDisplayDate(getRowDueDateRaw(section.first), isServerMdyDates))}
                                                                     </>
                                                                 ) : (
                                                                     <>
                                                                         <strong>{t("Party")}:</strong> {dashText(getRowVal(section.first, "Party", "party"))} &nbsp;|&nbsp;
                                                                         <strong>{t("Inv No")}:</strong> {dashText(section.groupKey)} &nbsp;|&nbsp;
                                                                         <strong>{t("Date")}:</strong>{" "}
-                                                                        {dashText(formatReportDisplayDate(getRowDueDateRaw(section.first)))}
+                                                                        {dashText(formatReportDisplayDate(getRowDueDateRaw(section.first), isServerMdyDates))}
                                                                     </>
                                                                 )}
                                                             </td>
