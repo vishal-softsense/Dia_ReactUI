@@ -1181,6 +1181,7 @@ export const getParcelStockSearchDropdowns = () => api.get(url.Parcel_STOCK_SEAR
 export const getJewelleryStockSearchReport = (filter) => api.create(url.JEWELLERY_STOCK_SEARCH_REPORT, filter);
 export const getJewelleryStockSearchDropdowns = () => api.get(url.JEWELLERY_STOCK_SEARCH_DROPDOWNS);
 export const getJewelleryStockIds = (searchText) => api.create(url.JEWELLERY_STOCK_SEARCH_STOCK_IDS, { searchText });
+export const getJewelleryLotNos = (searchText) => api.create(url.JEWELLERY_STOCK_SEARCH_LOT_NOS, { searchText });
 export const getJewelleryStockEmailSettings = () => api.get(url.JEWELLERY_STOCK_SEARCH_EMAIL_SETTINGS);
 export const sendJewelleryStockEmail = (data) => api.create(url.JEWELLERY_STOCK_SEARCH_EMAIL_STOCK_LIST, data);
 export const getJewelleryQuotationReport = (filter) => api.create(url.JEWELLERY_QUOTATION_REPORT, filter);

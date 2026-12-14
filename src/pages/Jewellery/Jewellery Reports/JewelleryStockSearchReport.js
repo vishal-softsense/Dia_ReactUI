@@ -24,7 +24,7 @@ import { exportToExcel, loadExcelJS } from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat, truncateCaratNumber } from "../../../helpers/caratFormatDefaults";
 import useViewportTableHeight from "../../../helpers/useViewportTableHeight";
-import { getAddMountingStockData, getAllLotNoList, getJewelleryStockEmailSettings, getJewelleryStockIds, getJewelleryStockSearchDropdowns, getJewelleryStockSearchReport, getJewPurity, getSettingData, sendJewelleryStockEmail } from "../../../helpers/fakebackend_helper";
+import { getAddMountingStockData, getJewelleryLotNos, getJewelleryStockEmailSettings, getJewelleryStockIds, getJewelleryStockSearchDropdowns, getJewelleryStockSearchReport, getJewPurity, getParcelLots, getSettingData, sendJewelleryStockEmail } from "../../../helpers/fakebackend_helper";
 import {
   checkGoogleDriveFileExists,
   collectDriveImageCandidates,
@@ -960,6 +960,7 @@ const CustomMenuList = (props) => {
           background: "var(--vz-tertiary-bg, #f8f9fa)",
           borderColor: "var(--vz-border-color, #dee2e6)",
         }}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onSelectAll}
       >
         <input
@@ -1143,16 +1144,29 @@ const JewelleryStockSearchReport = () => {
   const loadLotOptions = useCallback(async (searchText = "") => {
     setLoadingLots(true);
     try {
-      const res = await getAllLotNoList(searchText || "", "");
+      let res;
+      try {
+        res = await getJewelleryLotNos(searchText || "");
+      } catch {
+        // Fallback when backend has not been restarted yet with /api/JewelleryStockReport/lot-nos
+        res = await getParcelLots(searchText || "");
+      }
       const list = Array.isArray(res) ? res : res?.data ?? res?.Data ?? [];
+      const seen = new Set();
       setLotNoOptions(
         (Array.isArray(list) ? list : [])
           .map((item) => {
-            const value = String(item?.id ?? item?.ID ?? item?.name ?? item?.Name ?? "").trim();
-            const label = String(item?.text ?? item?.TextName ?? item?.textName ?? value).trim();
+            const value = String(getItemField(item, "Name", "name", "ID", "id") || "").trim();
+            const label = String(getItemField(item, "TextName", "textName", "text", "Name", "name") || value).trim();
             return value ? { value, label: label || value } : null;
           })
-          .filter(Boolean)
+          .filter((opt) => {
+            if (!opt) return false;
+            const key = opt.value.toUpperCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          })
       );
     } catch {
       setLotNoOptions([]);
@@ -1226,36 +1240,58 @@ const JewelleryStockSearchReport = () => {
 
   const selectedLotValues = useMemo(() => {
     return filters.jewLotNo
-      ? filters.jewLotNo.split("\n").map((v) => v.trim()).filter(Boolean)
+      ? filters.jewLotNo.split(/[\r\n,]+/).map((v) => v.trim()).filter(Boolean)
       : [];
   }, [filters.jewLotNo]);
 
+  const selectedLotLookup = useMemo(() => {
+    return new Set(selectedLotValues.map((v) => v.toUpperCase()));
+  }, [selectedLotValues]);
+
   const lotSelectValue = useMemo(() => {
     return selectedLotValues.map((val) => {
-      const match = lotNoOptions.find((o) => o.value === val);
+      const valUpper = val.toUpperCase();
+      const match = lotNoOptions.find((o) => o.value.toUpperCase() === valUpper);
       return match || { value: val, label: String(val).toUpperCase() };
     });
   }, [lotNoOptions, selectedLotValues]);
 
   const isAllLotSelected = useMemo(() => {
     if (lotNoOptions.length === 0) return false;
-    return lotNoOptions.every((option) => selectedLotValues.includes(option.value));
-  }, [lotNoOptions, selectedLotValues]);
+    return lotNoOptions.every((option) => selectedLotLookup.has(option.value.toUpperCase()));
+  }, [lotNoOptions, selectedLotLookup]);
 
   const handleSelectAllLots = () => {
     if (isAllLotSelected) {
-      const currentOptionValues = lotNoOptions.map((o) => o.value);
-      const updated = selectedLotValues.filter((v) => !currentOptionValues.includes(v));
+      const currentOptionLookup = new Set(lotNoOptions.map((o) => o.value.toUpperCase()));
+      const updated = selectedLotValues.filter((v) => !currentOptionLookup.has(v.toUpperCase()));
       setFilters((prev) => ({ ...prev, jewLotNo: updated.join("\n") }));
     } else {
-      const currentOptionValues = lotNoOptions.map((o) => o.value);
-      const union = Array.from(new Set([...selectedLotValues, ...currentOptionValues]));
-      setFilters((prev) => ({ ...prev, jewLotNo: union.join("\n") }));
+      const merged = [...selectedLotValues];
+      const seen = new Set(merged.map((v) => v.toUpperCase()));
+      lotNoOptions.forEach((opt) => {
+        const key = opt.value.toUpperCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(opt.value);
+        }
+      });
+      setFilters((prev) => ({ ...prev, jewLotNo: merged.join("\n") }));
     }
   };
 
   const handleLotDropdownChange = (selectedOptions) => {
-    const values = selectedOptions ? selectedOptions.map((opt) => opt.value) : [];
+    const values = [];
+    const seen = new Set();
+    (selectedOptions || []).forEach((opt) => {
+      const val = String(opt?.value || "").trim();
+      if (!val) return;
+      const key = val.toUpperCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        values.push(val);
+      }
+    });
     setFilters((prev) => ({ ...prev, jewLotNo: values.join("\n") }));
   };
 
@@ -2696,7 +2732,7 @@ ${hideCss} { display: none; }
         <Container fluid>
           <BreadCrumb title={t("Jewellery Stock Search")} pageTitle={t("Reports")} />
 
-          <div className="card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between mb-3 p-3 rounded-3 shadow-sm border gap-2">
+          <div className={`card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between rounded-3 shadow-sm border gap-2 ${showReport ? "mb-2 px-3 py-2" : "mb-3 p-3"}`}>
             <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
               <i className={showReport ? "ri-database-2-line fs-20 text-primary" : "ri-search-eye-line fs-20 text-primary"} />
               {showReport ? t("Jewellery Stock Search Results") : t("Jewellery Stock Search Filters")}
@@ -2757,15 +2793,15 @@ ${hideCss} { display: none; }
             <Card className="shadow-lg border-0 rounded-3 mb-4">
               <CardBody className="bg-light-subtle">
                 <Row className="g-3">
-                  <Col lg={10} md={9}>
+                  <Col lg={8} md={12}>
                     <Row className="g-3">
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Stock Till Date")}
                           <input type="date" className="form-control form-control-sm" style={{ height: 35 }} name="date" value={filters.date || ""} onChange={handleFilterChange} />
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Show")}
                           <Input type="select" bsSize="sm" name="show" value={filters.show} onChange={handleFilterChange} style={{ height: 35 }}>
@@ -2775,7 +2811,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Hold/UnHold")}
                           <Input type="select" bsSize="sm" name="holdUnHold" value={filters.holdUnHold} onChange={handleFilterChange} style={{ height: 35 }}>
@@ -2785,7 +2821,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Status")}
                           <Input type="select" bsSize="sm" name="status" value={filters.status} onChange={handleFilterChange} style={{ height: 35 }}>
@@ -2801,7 +2837,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Category")}
                           <Input type="select" bsSize="sm" value={filters.jewCategory} onChange={(e) => handleNativeSelect("jewCategory", e.target.value)} style={{ height: 35 }}>
@@ -2810,7 +2846,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Sub Category")}
                           <Input type="select" bsSize="sm" value={filters.jewSubCategory} onChange={(e) => handleNativeSelect("jewSubCategory", e.target.value)} style={{ height: 35 }}>
@@ -2819,13 +2855,13 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Jewellery Size")}
                           <Input type="number" bsSize="sm" name="jewSize" value={filters.jewSize} onChange={handleFilterChange} style={{ height: 35 }} />
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Jewellery Certificate")}
                           <Input type="select" bsSize="sm" name="jewCertificate" value={filters.jewCertificate} onChange={handleFilterChange} style={{ height: 35 }}>
@@ -2835,13 +2871,13 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Certificate No")}
                           <Input bsSize="sm" name="jewCertificateNo" value={filters.jewCertificateNo} onChange={handleFilterChange} style={{ height: 35 }} />
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Metal Type")}
                           <Input type="select" bsSize="sm" value={filters.jewMetalType} onChange={(e) => handleMetalChange(e.target.value)} style={{ height: 35 }}>
@@ -2850,7 +2886,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Color")}
                           <Input type="select" bsSize="sm" value={filters.jewColor} onChange={(e) => handleNativeSelect("jewColor", e.target.value)} style={{ height: 35 }}>
@@ -2859,7 +2895,7 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                      <Col lg={3} md={4} sm={6}>
                         <FormGroup className="mb-0">
                           {fieldLabel("Purity")}
                           <Input type="select" bsSize="sm" value={filters.jewPurity} onChange={(e) => handleNativeSelect("jewPurity", e.target.value)} disabled={!filters.jewMetalType} style={{ height: 35 }}>
@@ -2868,7 +2904,62 @@ ${hideCss} { display: none; }
                           </Input>
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
+                    </Row>
+                    <Row className="g-3 mt-0 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5">
+                      <Col>
+                        <FormGroup className="mb-0">
+                          {fieldLabel("Stone Type")}
+                          <Input type="select" bsSize="sm" value={filters.diamondType} onChange={(e) => handleNativeSelect("diamondType", e.target.value)} style={{ height: 35 }}>
+                            <option value="">Select Stone Type</option>
+                            {dropdownOptions.stoneType.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </Input>
+                        </FormGroup>
+                      </Col>
+                      <Col>
+                        <FormGroup className="mb-0">
+                          {fieldLabel("Shape")}
+                          <Select isMulti placeholder="Shape" options={dropdownOptions.shape} value={dropdownOptions.shape.filter((o) => filters.diamondShape.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondShape", sel)} styles={selectStyles} classNamePrefix="jew-select" />
+                        </FormGroup>
+                      </Col>
+                      <Col>
+                        <FormGroup className="mb-0">
+                          {fieldLabel("Size")}
+                          <Select isMulti placeholder="Size" options={dropdownOptions.size} value={dropdownOptions.size.filter((o) => filters.diamondSize.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondSize", sel)} styles={selectStyles} classNamePrefix="jew-select" />
+                        </FormGroup>
+                      </Col>
+                      <Col>
+                        <FormGroup className="mb-0">
+                          {fieldLabel("Color")}
+                          <Select isMulti placeholder="Color" options={dropdownOptions.diamondColor} value={dropdownOptions.diamondColor.filter((o) => filters.diamondColor.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondColor", sel)} styles={selectStyles} classNamePrefix="jew-select" />
+                        </FormGroup>
+                      </Col>
+                      <Col>
+                        <FormGroup className="mb-0">
+                          {fieldLabel("Clarity")}
+                          <Select isMulti placeholder="Clarity" options={dropdownOptions.clarity} value={dropdownOptions.clarity.filter((o) => filters.diamondClarity.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondClarity", sel)} styles={selectStyles} classNamePrefix="jew-select" />
+                        </FormGroup>
+                      </Col>
+                    </Row>
+                  </Col>
+
+                  <Col lg={4} md={12}>
+                    <Row className="g-3">
+                      <Col sm={6}>
+                        <FormGroup className="mb-2">
+                          <div className="d-flex align-items-center justify-content-between gap-2 mb-1" style={{ minHeight: 30 }}>
+                            <Label className="fw-medium mb-0">{t("Enter Lot No")}</Label>
+                          </div>
+                          <Input
+                            type="textarea"
+                            rows="7"
+                            name="jewLotNo"
+                            value={filters.jewLotNo}
+                            onChange={handleFilterChange}
+                            placeholder={t("Search by lot no")}
+                            className="form-control-sm"
+                            style={{ resize: "none" }}
+                          />
+                        </FormGroup>
                         <FormGroup className="mb-0">
                           {fieldLabel("Lot No")}
                           <Select
@@ -2883,8 +2974,10 @@ ${hideCss} { display: none; }
                                 setLotSearchValue(newValue);
                                 debouncedLoadLotOptions(newValue);
                               } else if (actionMeta.action === "menu-close") {
-                                setLotSearchValue("");
-                                debouncedLoadLotOptions("");
+                                if (lotSearchValue) {
+                                  setLotSearchValue("");
+                                  loadLotOptions("");
+                                }
                               }
                             }}
                             placeholder={t("Lot No")}
@@ -2906,101 +2999,68 @@ ${hideCss} { display: none; }
                           />
                         </FormGroup>
                       </Col>
-                      <Col lg={2} md={4} sm={6}>
-                        <FormGroup className="mb-0">
-                          {fieldLabel("Stone Type")}
-                          <Input type="select" bsSize="sm" value={filters.diamondType} onChange={(e) => handleNativeSelect("diamondType", e.target.value)} style={{ height: 35 }}>
-                            <option value="">Select Stone Type</option>
-                            {dropdownOptions.stoneType.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                          </Input>
+
+                      <Col sm={6}>
+                        <FormGroup className="mb-2">
+                          <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                            <Label className="fw-medium mb-0">{t("Jewellery Stock ID")}</Label>
+                            <Input type="select" bsSize="sm" name="filters" value={filters.filters} onChange={handleFilterChange} style={{ maxWidth: 108, height: 30 }}>
+                              <option value="LotNo">Lot No</option>
+                              <option value="LotNo Not">Lot No Not</option>
+                              <option value="LotNo Like">Lot No Like</option>
+                              <option value="CertNo">Cert No</option>
+                              <option value="CertNo Not">Cert No Not</option>
+                            </Input>
+                          </div>
+                          <Input
+                            type="textarea"
+                            rows="7"
+                            name="stockId"
+                            value={filters.stockId}
+                            onChange={handleFilterChange}
+                            placeholder={t("Search by stock id")}
+                            className="form-control-sm"
+                            style={{ resize: "none" }}
+                          />
                         </FormGroup>
-                      </Col>
-                      <Col lg={2} md={4} sm={6}>
                         <FormGroup className="mb-0">
-                          {fieldLabel("Shape")}
-                          <Select isMulti placeholder="Shape" options={dropdownOptions.shape} value={dropdownOptions.shape.filter((o) => filters.diamondShape.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondShape", sel)} styles={selectStyles} classNamePrefix="jew-select" />
-                        </FormGroup>
-                      </Col>
-                      <Col lg={2} md={4} sm={6}>
-                        <FormGroup className="mb-0">
-                          {fieldLabel("Size")}
-                          <Select isMulti placeholder="Size" options={dropdownOptions.size} value={dropdownOptions.size.filter((o) => filters.diamondSize.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondSize", sel)} styles={selectStyles} classNamePrefix="jew-select" />
-                        </FormGroup>
-                      </Col>
-                      <Col lg={2} md={4} sm={6}>
-                        <FormGroup className="mb-0">
-                          {fieldLabel("Color")}
-                          <Select isMulti placeholder="Color" options={dropdownOptions.diamondColor} value={dropdownOptions.diamondColor.filter((o) => filters.diamondColor.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondColor", sel)} styles={selectStyles} classNamePrefix="jew-select" />
-                        </FormGroup>
-                      </Col>
-                      <Col lg={2} md={4} sm={6}>
-                        <FormGroup className="mb-0">
-                          {fieldLabel("Clarity")}
-                          <Select isMulti placeholder="Clarity" options={dropdownOptions.clarity} value={dropdownOptions.clarity.filter((o) => filters.diamondClarity.includes(o.value))} onChange={(sel) => handleMultiSelectChange("diamondClarity", sel)} styles={selectStyles} classNamePrefix="jew-select" />
+                          <Label className="fw-medium mb-1">{t("Show Stock ID")}</Label>
+                          <Select
+                            isMulti
+                            name="showStockId"
+                            options={stockIdOptions}
+                            value={stockSelectValue}
+                            onChange={handleStockIdDropdownChange}
+                            inputValue={stockSearchValue}
+                            onInputChange={(newValue, actionMeta) => {
+                              if (actionMeta.action === "input-change") {
+                                setStockSearchValue(newValue);
+                                debouncedLoadStockIdOptions(newValue);
+                              } else if (actionMeta.action === "menu-close") {
+                                setStockSearchValue("");
+                                debouncedLoadStockIdOptions("");
+                              }
+                            }}
+                            placeholder={t("Select Stock ID")}
+                            isLoading={loadingStockIds}
+                            classNamePrefix="react-select"
+                            closeMenuOnSelect={false}
+                            components={{
+                              Option: CustomOption,
+                              MenuList: CustomMenuList,
+                              MultiValue: () => null,
+                              ValueContainer: CustomValueContainer
+                            }}
+                            isAllSelected={isAllStockSelected}
+                            onSelectAll={handleSelectAllStockIds}
+                            t={t}
+                            isSearchable={true}
+                            hideSelectedOptions={false}
+                            styles={selectStyles}
+                          />
                         </FormGroup>
                       </Col>
                     </Row>
-                  </Col>
-
-                  <Col lg={2} md={3}>
-                    <FormGroup className="mb-2">
-                      <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <Label className="fw-medium mb-0">{t("Jewellery Stock ID")}</Label>
-                        <Input type="select" bsSize="sm" name="filters" value={filters.filters} onChange={handleFilterChange} style={{ maxWidth: 108, height: 30 }}>
-                          <option value="LotNo">Lot No</option>
-                          <option value="LotNo Not">Lot No Not</option>
-                          <option value="LotNo Like">Lot No Like</option>
-                          <option value="CertNo">Cert No</option>
-                          <option value="CertNo Not">Cert No Not</option>
-                        </Input>
-                      </div>
-                      <Input
-                        type="textarea"
-                        rows="7"
-                        name="stockId"
-                        value={filters.stockId}
-                        onChange={handleFilterChange}
-                        placeholder={t("Search by stock id")}
-                        className="form-control-sm"
-                        style={{ resize: "none" }}
-                      />
-                    </FormGroup>
-                    <FormGroup className="mb-0">
-                      <Label className="fw-medium mb-1">{t("Show Stock ID")}</Label>
-                      <Select
-                        isMulti
-                        name="showStockId"
-                        options={stockIdOptions}
-                        value={stockSelectValue}
-                        onChange={handleStockIdDropdownChange}
-                        inputValue={stockSearchValue}
-                        onInputChange={(newValue, actionMeta) => {
-                          if (actionMeta.action === "input-change") {
-                            setStockSearchValue(newValue);
-                            debouncedLoadStockIdOptions(newValue);
-                          } else if (actionMeta.action === "menu-close") {
-                            setStockSearchValue("");
-                            debouncedLoadStockIdOptions("");
-                          }
-                        }}
-                        placeholder={t("Select Stock ID")}
-                        isLoading={loadingStockIds}
-                        classNamePrefix="react-select"
-                        closeMenuOnSelect={false}
-                        components={{
-                          Option: CustomOption,
-                          MenuList: CustomMenuList,
-                          MultiValue: () => null,
-                          ValueContainer: CustomValueContainer
-                        }}
-                        isAllSelected={isAllStockSelected}
-                        onSelectAll={handleSelectAllStockIds}
-                        t={t}
-                        isSearchable={true}
-                        hideSelectedOptions={false}
-                        styles={selectStyles}
-                      />
-                    </FormGroup>
                   </Col>
                 </Row>
               </CardBody>
@@ -3008,7 +3068,7 @@ ${hideCss} { display: none; }
           )}
 
           {showReport && (
-            <Card className="shadow-lg border-0 rounded-3 mb-4 jew-report-card">
+            <Card className="shadow-lg border-0 rounded-3 mb-2 jew-report-card">
               <CardBody className="p-0">
                 <div ref={reportRef} id="jew-report-print-root" className="jew-report-shell">
                   <ReportCompanyHeader companyInfo={companyInfo} />
@@ -3139,56 +3199,63 @@ ${hideCss} { display: none; }
         }
         .jew-report-header {
           flex: 0 0 auto;
-          padding: 14px 18px 12px;
+          padding: 8px 14px;
           border-bottom: 1px solid var(--vz-border-color, #dee2e6);
           background: var(--vz-secondary-bg, #fff);
         }
         .jew-report-header-inner {
           display: flex;
           justify-content: space-between;
-          align-items: flex-start;
-          gap: 1rem;
+          align-items: center;
+          gap: 0.75rem;
           flex-wrap: wrap;
         }
-        .jew-company-block { display: flex; gap: 14px; align-items: flex-start; }
+        .jew-company-block { display: flex; gap: 10px; align-items: center; flex: 1 1 auto; min-width: 0; }
         .jew-logo-wrap { flex-shrink: 0; }
-        .jew-company-logo { max-height: 86px; width: 92px; object-fit: contain; }
+        .jew-company-logo { max-height: 46px; width: 52px; object-fit: contain; }
         .jew-logo-placeholder {
-          width: 92px; height: 70px; display: flex; align-items: center; justify-content: center;
+          width: 52px; height: 42px; display: flex; align-items: center; justify-content: center;
           border: 1px dashed var(--vz-border-color, #adb5bd); border-radius: 6px;
-          font-size: 11px; color: var(--vz-secondary-color, #878a99);
+          font-size: 9px; color: var(--vz-secondary-color, #878a99);
           background: var(--vz-tertiary-bg, #f3f6f9);
         }
         .jew-company-text {
-          font-size: 13px; line-height: 1.7; color: var(--vz-body-color, #212529);
+          display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px;
+          font-size: 11.5px; line-height: 1.35; color: var(--vz-body-color, #212529);
         }
         .jew-company-name {
-          font-size: 14px; font-weight: 700; color: var(--vz-body-color, #212529); margin-bottom: 2px;
+          flex: 1 0 100%;
+          font-size: 13px; font-weight: 700; color: var(--vz-body-color, #212529); margin-bottom: 1px;
         }
         .jew-report-title {
-          font-size: 20px; font-weight: 700; color: var(--vz-body-color, #212529);
-          padding-top: 8px; white-space: nowrap;
+          font-size: 16px; font-weight: 700; color: var(--vz-body-color, #212529);
+          padding-top: 0; white-space: nowrap;
         }
         .jew-report-scroll {
           flex: 1 1 auto;
-          min-height: 0;
+          min-height: clamp(280px, 52vh, 420px);
           overflow: auto;
           background: var(--vz-body-bg, #f3f6f9);
         }
         .jew-report-footer-bar {
           flex: 0 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 8px;
           border-top: 1px solid var(--vz-border-color, #dee2e6);
           background: var(--vz-secondary-bg, #fff);
-          padding: 8px 16px;
+          padding: 6px 14px;
         }
         .jew-report-footer {
           font-size: 12px;
           color: var(--vz-secondary-color, #878a99);
-          margin-top: 2px;
+          margin-top: 0;
         }
         .jew-table-wrap { min-width: 100%; padding: 0 0px; }
         .jew-entry-info {
-          font-size: 13px;
+          font-size: 12.5px;
           color: var(--vz-body-color, #495057);
           font-weight: 500;
         }
@@ -3199,7 +3266,7 @@ ${hideCss} { display: none; }
           font-size: 12px;
           color: var(--vz-body-color, #212529);
           background: var(--vz-secondary-bg, #fff);
-          margin-bottom: 16px !important;
+          margin-bottom: 0 !important;
         }
         .jew-stock-report-table thead {
           position: sticky;
@@ -3214,7 +3281,7 @@ ${hideCss} { display: none; }
           white-space: nowrap;
           font-size: 12px;
           font-weight: 600;
-          padding: 6px 8px;
+          padding: 4px 6px;
           text-align: center !important;
           vertical-align: middle !important;
         }
@@ -3232,7 +3299,7 @@ ${hideCss} { display: none; }
         .jew-stock-report-table td {
           border-right: 1px solid rgba(0, 0, 0, 0.15) !important;
           border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
-          padding: 5px 6px;
+          padding: 3px 6px;
           vertical-align: middle;
           background: var(--vz-secondary-bg, #fff);
         }
@@ -3242,7 +3309,8 @@ ${hideCss} { display: none; }
         .group-header td {
           background: #e8edf2 !important;
           font-weight: 700 !important;
-          font-size: 14px;
+          font-size: 12px;
+          padding: 4px 8px;
           text-align: left !important;
           color: var(--vz-body-color, #212529) !important;
         }
@@ -3253,6 +3321,7 @@ ${hideCss} { display: none; }
           z-index: 3;
           background: #e2e8f0 !important;
           font-weight: 800 !important;
+          padding: 5px 6px;
           color: var(--vz-body-color, #212529) !important;
           border-top: 2px solid rgba(0, 0, 0, 0.25) !important;
           border-bottom: 2px solid rgba(0, 0, 0, 0.25) !important;
@@ -3260,10 +3329,16 @@ ${hideCss} { display: none; }
         }
         .subtotal td { font-weight: 600; }
         .jew-thumb-img {
-          width: 85px; height: 75px; object-fit: cover;
+          width: 60px; height: 50px; object-fit: cover;
           border: 1px solid var(--vz-border-color, #ced4da);
           border-radius: 4px;
           background: var(--vz-tertiary-bg, #f3f6f9);
+        }
+        @media (max-width: 767.98px) {
+          .jew-report-header { padding: 6px 10px; }
+          .jew-company-logo, .jew-logo-placeholder { width: 40px; height: 36px; max-height: 36px; }
+          .jew-report-title { font-size: 14px; }
+          .jew-report-scroll { min-height: clamp(320px, 60vh, 520px); }
         }
         .jew-video-icon {
           font-size: 16px; cursor: pointer; color: var(--vz-body-color, #212529);
