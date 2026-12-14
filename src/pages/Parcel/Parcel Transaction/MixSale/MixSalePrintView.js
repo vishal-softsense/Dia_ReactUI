@@ -171,7 +171,7 @@ const MixSalePrintView = () => {
           .page-break { page-break-after: always; break-after: page; }
           .mix-sale-print-page-next { margin-top: 24px; }
           @media print {
-            @page { size: A4 portrait; margin: 8mm; }
+            @page { size: A4 portrait; margin: 5mm; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -202,7 +202,7 @@ const MixSalePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 6mm 8mm !important;
+              padding: 3mm 6mm !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -216,12 +216,45 @@ const MixSalePrintView = () => {
               print-color-adjust: exact !important;
             }
             #mix-sale-print-area .mix-sale-item-thumb {
-              width: 70px !important;
-              height: 50px !important;
+              width: 54px !important;
+              height: 38px !important;
               max-width: 100% !important;
               object-fit: contain !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-dense-last {
+              zoom: 0.90;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-address-box {
+              height: 112px !important;
+              max-height: 112px !important;
+              padding: 6px 12px 6px 10px !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-dense-last .mix-sale-usa-address-box {
+              height: 94px !important;
+              max-height: 94px !important;
+              padding: 4px 10px 4px 8px !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-info {
+              height: auto !important;
+              max-height: none !important;
+              margin: 6px 0 !important;
+              font-size: 10px !important;
+              line-height: 1.28 !important;
+              overflow: visible !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-item-row td {
+              height: 29px !important;
+              line-height: 1.3 !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-dense-last .mix-sale-usa-items .mix-sale-item-row td {
+              height: 19px !important;
+              line-height: 1.2 !important;
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
             }
             #mix-sale-print-area .mix-sale-print-page-next {
               margin-top: 10px !important;

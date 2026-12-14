@@ -13,8 +13,8 @@ import {
 const th = { background: "#BFBFBF", border: "1px solid #000", padding: "4px 2px", textAlign: "center", whiteSpace: "nowrap" };
 const td = { border: "1px solid #000", padding: "1px 4px", textAlign: "center", height: 19, lineHeight: 1.2 };
 const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "6px 12px 8px 10px", height: 105, boxSizing: "border-box" };
-const COL_W_WITH_JEW = ["4%", "7%", "14%", "4%", "7%", "7%", "7%", "24%", "11%", "15%"];
-const COL_W_NO_JEW = ["5%", "8%", "15%", "5%", "8%", "32%", "12%", "15%"];
+const COL_W_WITH_JEW = ["4%", "7%", "14%", "4%", "7%", "6%", "6%", "24%", "13%", "15%"];
+const COL_W_NO_JEW = ["5%", "8%", "15%", "5%", "8%", "31%", "13%", "15%"];
 
 const isJewelleryRow = (item) => {
   const st = String(getVal(item, "StockType", "stockType") || "").trim().toLowerCase();
@@ -34,7 +34,7 @@ const fmtJewOnlyWt = (item, ...keys) => {
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false, heading = "INVOICE" }) => {
   const showJewCols = Boolean(showJewelleryWeights) && (items || []).some(isJewelleryRow);
   const colW = showJewCols ? COL_W_WITH_JEW : COL_W_NO_JEW;
-  const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
+  const pages = paginateVariable(items, { single: 15, first: 15, middle: 24, last: 14 });
   const {
     effectiveCurrency,
     amountHeader,
@@ -67,7 +67,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
     <div className="parcel-sale-usa2-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
-        const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 24 : isLastPage ? 14 : 24;
+        const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 15 : isLastPage ? 14 : 24;
         let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
         return (
           <div key={pageIdx} className={`parcel-sale-usa2-page${isLastPage ? "" : " page-break"}`}>
@@ -186,34 +186,22 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                       Terms: Due upon receipt
                       <div>Avg Price : {fmtNum(avgPrice, 2)} per Carat</div>
                     </td>
-                    <td style={{ ...td, width: colW[showJewCols ? 8 : 6], textAlign: "left", lineHeight: 1.4, fontSize: 11.5 }}>
-                      Sub Total
-                      <br />
-                      Charges
-                      <br />
-                      Discount
-                      <br />
-                      <b style={{ fontSize: 13.5 }}>TOTAL</b>
+                    <td style={{ ...td, width: colW[showJewCols ? 8 : 6], textAlign: "right", lineHeight: 1.5, fontSize: 11.5, whiteSpace: "nowrap", verticalAlign: "top" }}>
+                      <div>Sub Total</div>
+                      <div>Charges</div>
+                      <div>Discount</div>
+                      <div><b>TOTAL</b></div>
                       {extraCurrencyTotals.map((ex) => (
-                        <React.Fragment key={ex.symbol}>
-                          <br />
-                          <b style={{ fontSize: 12 }}>{`TOTAL ${ex.symbol}`}</b>
-                        </React.Fragment>
+                        <div key={ex.symbol}><b>{`TOTAL ${ex.symbol}`}</b></div>
                       ))}
                     </td>
-                    <td style={{ ...td, width: colW[showJewCols ? 9 : 7], textAlign: "right", lineHeight: 1.4, fontSize: 11.5, whiteSpace: "nowrap" }}>
-                      {fmtNum(subTotal, 2)}
-                      <br />
-                      {fmtNum(chargesVal, 2)}
-                      <br />
-                      {fmtNum(discountVal, 2)}
-                      <br />
-                      <b>{fmtNum(finalTotal, 2)}</b>
+                    <td style={{ ...td, width: colW[showJewCols ? 9 : 7], textAlign: "right", lineHeight: 1.5, fontSize: 11.5, whiteSpace: "nowrap", verticalAlign: "top" }}>
+                      <div>{fmtNum(subTotal, 2)}</div>
+                      <div>{fmtNum(chargesVal, 2)}</div>
+                      <div>{fmtNum(discountVal, 2)}</div>
+                      <div><b>{fmtNum(finalTotal, 2)}</b></div>
                       {extraCurrencyTotals.map((ex) => (
-                        <React.Fragment key={ex.symbol}>
-                          <br />
-                          <b>{fmtNum(ex.amount, 2)}</b>
-                        </React.Fragment>
+                        <div key={ex.symbol}><b>{fmtNum(ex.amount, 2)}</b></div>
                       ))}
                     </td>
                   </tr>
