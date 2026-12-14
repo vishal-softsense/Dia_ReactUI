@@ -23,26 +23,27 @@ const SINGLE_PAGE = 20;
 const FIRST_PAGE = 20;
 const MIDDLE_PAGE = 20;
 const LAST_PAGE = 14;
-/** Non-last pages only — fill table height (MVC pageFillRows) */
-const PAGE_FILL_ROWS = 28;
-/** SoftSense Jewellery_SaleUSA_Print thumb — small enough for ITEM col, clear on print */
-const ITEM_IMG_W = 70;
-const ITEM_IMG_H = 50;
+const ITEM_ROW_H = 20;
+const ITEM_FULL_PAGE_ROW_H = 29;
+/** SoftSense Jewellery_SaleUSA_Print thumb — compact for ITEM col when image exists */
+const ITEM_IMG_W = 54;
+const ITEM_IMG_H = 38;
 
 const th = {
   background: "#BFBFBF",
   border: "1px solid #000",
-  padding: "6px 0",
+  padding: "3px 4px",
   textAlign: "center",
-  fontWeight: "bold"
+  fontWeight: "bold",
+  whiteSpace: "nowrap"
 };
 
 const topCell = {
   border: "1px solid #000",
-  padding: "0 6px",
+  padding: "1px 6px",
   textAlign: "center",
   verticalAlign: "middle",
-  height: 24,
+  height: 18,
   fontSize: 11
 };
 
@@ -51,10 +52,11 @@ const itemCell = {
   borderRight: "1px solid #000",
   borderTop: "none",
   borderBottom: "none",
-  padding: "0 6px",
+  padding: "1px 6px",
   textAlign: "center",
   verticalAlign: "middle",
-  height: ITEM_IMG_H,
+  height: ITEM_ROW_H,
+  lineHeight: 1.2,
   fontSize: 11
 };
 
@@ -197,7 +199,7 @@ const PrintItemThumb = ({ item }) => {
 
   const displaySrc = src || fallbacks[idx] || "";
   if (!displaySrc) {
-    return <div style={{ height: ITEM_IMG_H, width: ITEM_IMG_W }} />;
+    return null;
   }
 
   return (
@@ -228,11 +230,14 @@ const formatTdc = (item) => {
 };
 
 const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
+  const hasLikelyImages = (items || []).some((it) =>
+    Boolean(getVal(it, "ImagePath", "imagePath", "AssetImagePath", "assetImagePath", "Image", "image"))
+  );
   const pages = paginateVariable(items, {
-    single: SINGLE_PAGE,
-    first: FIRST_PAGE,
-    middle: MIDDLE_PAGE,
-    last: LAST_PAGE
+    single: hasLikelyImages ? 12 : SINGLE_PAGE,
+    first: hasLikelyImages ? 14 : FIRST_PAGE,
+    middle: hasLikelyImages ? 14 : MIDDLE_PAGE,
+    last: hasLikelyImages ? 10 : LAST_PAGE
   });
 
   const stockSymbol =
@@ -309,31 +314,31 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     return s;
   };
 
-  const renderHeader = () => (
+  const renderHeader = (isFullGridPage = false) => (
     <>
-      <table style={{ width: "100%", paddingBottom: 10 }}>
+      <table style={{ width: "100%", paddingBottom: isFullGridPage ? 10 : 6 }}>
         <tbody>
           <tr>
             <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: isFullGridPage ? 86 : 76 }} /> : null}
             </td>
             <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
               <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
-              <div style={{ marginTop: 3 }}>{company.companyAddress}</div>
+              <div style={{ marginTop: 2 }}>{company.companyAddress}</div>
               <div>{company.companyAddress1}</div>
               <div>{company.companyAddress2}</div>
-              <div style={{ marginTop: 5 }}>
+              <div style={{ marginTop: 3 }}>
                 <b>Tel:</b>&nbsp;&nbsp;{company.companyPhone}
               </div>
-              <div style={{ marginTop: 5 }}>
+              <div style={{ marginTop: 2 }}>
                 <b>Email:</b>&nbsp;&nbsp;{company.companyEmail}
               </div>
             </td>
             <td style={{ width: "32%", verticalAlign: "top" }}>
-              <div style={{ textAlign: "left", fontWeight: "bold", fontSize: 24, paddingTop: 5 }}>
+              <div style={{ textAlign: "left", fontWeight: "bold", fontSize: 24, paddingTop: 2, whiteSpace: "nowrap" }}>
                 GENERAL INVOICE
               </div>
-              <table style={{ width: "100%", fontSize: 13, marginTop: 10 }}>
+              <table style={{ width: "100%", fontSize: 13, marginTop: isFullGridPage ? 8 : 6 }}>
                 <tbody>
                   <tr>
                     <td style={{ width: "40%" }}>
@@ -343,11 +348,11 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td>{fmtDateSlash(getVal(data, "TrnDate", "trnDate"))}</td>
                   </tr>
                   <tr>
-                    <td style={{ padding: "5px 0" }}>
+                    <td style={{ padding: "3px 0" }}>
                       <b>Memo # :</b>
                     </td>
-                    <td style={{ width: "5%", padding: "5px 0" }} />
-                    <td style={{ padding: "5px 0" }}>{getVal(data, "InvNo", "invNo")}</td>
+                    <td style={{ width: "5%", padding: "3px 0" }} />
+                    <td style={{ padding: "3px 0" }}>{getVal(data, "InvNo", "invNo")}</td>
                   </tr>
                   <tr>
                     <td>
@@ -363,21 +368,23 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
         </tbody>
       </table>
 
-      <table style={{ width: "100%", marginTop: 10 }}>
+      <table style={{ width: "100%", marginTop: isFullGridPage ? 8 : 4 }}>
         <tbody>
           <tr>
             {["Bill To:", "Ship To:"].map((label) => (
               <td
                 key={label}
-                style={{ width: "50%", padding: label === "Bill To:" ? "0 20px 0 0" : "0 0 0 20px" }}
+                style={{ width: "50%", padding: label === "Bill To:" ? "0 20px 0 0" : "0 0 0 20px", verticalAlign: "top" }}
               >
                 <fieldset
+                  className="mix-sale-usa-address-box"
                   style={{
                     border: "1px solid #000",
                     borderRadius: 12,
-                    padding: "8px 15px 12px 10px",
-                    height: 150,
-                    margin: 0
+                    padding: "6px 12px 8px 10px",
+                    height: isFullGridPage ? 116 : 98,
+                    margin: 0,
+                    boxSizing: "border-box"
                   }}
                 >
                   <legend
@@ -396,14 +403,14 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                   >
                     {label}
                   </legend>
-                  <div style={{ fontSize: 13, marginBottom: 5 }}>{getVal(data, "PartyName", "partyName")}</div>
-                  <div style={{ lineHeight: 1.6, fontSize: 12, marginBottom: 5 }}>
+                  <div style={{ fontSize: 13, lineHeight: 1.35, marginBottom: 2 }}>{getVal(data, "PartyName", "partyName")}</div>
+                  <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2 }}>
                     {getVal(data, "AddressLine1", "addressLine1")}
                   </div>
-                  <div style={{ lineHeight: 1.6, fontSize: 12, marginBottom: 5 }}>
+                  <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2 }}>
                     {getVal(data, "AddressLine2", "addressLine2")}
                   </div>
-                  <div style={{ lineHeight: 1.6, fontSize: 12, marginBottom: 5 }}>
+                  <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2 }}>
                     {getVal(data, "AddressLine3", "addressLine3")}
                   </div>
                 </fieldset>
@@ -415,21 +422,22 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
 
       {company.information ? (
         <div
+          className="mix-sale-usa-info"
           style={{
-            fontSize: 11,
+            fontSize: isFullGridPage ? 10.5 : 10,
             textAlign: "justify",
-            margin: "7px 0",
+            margin: isFullGridPage ? "8px 0" : "5px 0",
+            lineHeight: isFullGridPage ? 1.3 : 1.25,
             fontFamily: "Segoe UI"
-
           }}
         >
           {company.information}
         </div>
       ) : (
-        <div style={{ margin: "7px 0", minHeight: 14 }} />
+        <div style={{ margin: "3px 0", minHeight: 2 }} />
       )}
 
-      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 10, fontSize: 11 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: isFullGridPage ? 8 : 4, fontSize: 11 }}>
         <thead>
           <tr>
             {["DESC", "SALES PERSON", "CUST ORDER #", "SHIP VIA", "TRACKING #"].map((h) => (
@@ -441,13 +449,13 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
         </thead>
         <tbody>
           <tr>
-            <td style={{ ...topCell, textAlign: "left" }}>
+            <td style={{ ...topCell, height: isFullGridPage ? 22 : 18, textAlign: "left" }}>
               {displayOrBlank("InvDisc", "invDisc", "Description", "description")}
             </td>
-            <td style={topCell}>{displayOrBlank("SalesPersons", "salesPersons", "SalesPerson", "salesPerson")}</td>
-            <td style={topCell} />
-            <td style={topCell}>{displayOrBlank("ShipVia", "shipVia")}</td>
-            <td style={topCell}>{displayOrBlank("Tracking", "tracking")}</td>
+            <td style={{ ...topCell, height: isFullGridPage ? 22 : 18 }}>{displayOrBlank("SalesPersons", "salesPersons", "SalesPerson", "salesPerson")}</td>
+            <td style={{ ...topCell, height: isFullGridPage ? 22 : 18 }} />
+            <td style={{ ...topCell, height: isFullGridPage ? 22 : 18 }}>{displayOrBlank("ShipVia", "shipVia")}</td>
+            <td style={{ ...topCell, height: isFullGridPage ? 22 : 18 }}>{displayOrBlank("Tracking", "tracking")}</td>
           </tr>
         </tbody>
       </table>
@@ -458,28 +466,33 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     <div className="mix-sale-usa-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
+        const isFullGridPage = !isLastPage;
+        const rowCellStyle = {
+          ...itemCell,
+          height: isFullGridPage ? (hasLikelyImages ? 42 : ITEM_FULL_PAGE_ROW_H) : ITEM_ROW_H
+        };
         const srNoStart = pages.slice(0, pageIdx).reduce((sum, p) => sum + p.length, 0) + 1;
         let srNo = srNoStart;
 
         return (
           <div
             key={pageIdx}
-            className={`mix-sale-usa-page${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-sale-print-page-next" : ""}`}
+            className={`mix-sale-usa-page${isFullGridPage ? " mix-sale-usa-page-full" : ""}${isLastPage && pageItems.length >= 15 ? " mix-sale-usa-page-dense-last" : ""}${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-sale-print-page-next" : ""}`}
           >
-            {renderHeader()}
+            {renderHeader(isFullGridPage)}
 
-            <table className="mix-sale-usa-items" style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="mix-sale-usa-items" style={{ width: "100%", borderCollapse: "collapse", borderBottom: "1px solid #000" }}>
               <thead>
-                <tr style={{ fontSize: 12 }}>
+                <tr style={{ fontSize: 11 }}>
                   {[
-                    ["Sr No", "5%"],
-                    ["ITEM", "7%"],
-                    ["MemoNo", "10%"],
-                    ["Stock #", "10%"],
-                    ["QTY", "8%"],
-                    ["WT.", "9%"],
-                    ["TDC", "9%"],
-                    ["DESCRIPTION", "22%"],
+                    ["Sr No", "4%"],
+                    ["ITEM", "6%"],
+                    ["MemoNo", "8%"],
+                    ["Stock #", "9%"],
+                    ["QTY", "5%"],
+                    ["WT.", "8%"],
+                    ["TDC", "7%"],
+                    ["DESCRIPTION", "27%"],
                     ["Price/Carat", "13%"],
                     [amountHeader, "13%"]
                   ].map(([h, w]) => (
@@ -492,63 +505,41 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
               <tbody>
                 {pageItems.map((item, idx) => (
                   <tr key={idx} className="mix-sale-item-row" style={{ fontSize: 11 }}>
-                    <td style={itemCell}>{srNo++}</td>
+                    <td style={rowCellStyle}>{srNo++}</td>
                     <td
                       style={{
-                        ...itemCell,
-                        padding: "4px 0",
-                        height: ITEM_IMG_H,
+                        ...rowCellStyle,
+                        padding: "2px",
                         verticalAlign: "middle"
                       }}
                     >
                       <PrintItemThumb item={item} />
                     </td>
-                    <td style={itemCell}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
-                    <td style={{ ...itemCell, textAlign: "left", paddingLeft: 15 }}>{getStockNo(item)}</td>
-                    <td style={{ ...itemCell, textAlign: "center" }}>
+                    <td style={rowCellStyle}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
+                    <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 8 }}>{getStockNo(item)}</td>
+                    <td style={{ ...rowCellStyle, textAlign: "center" }}>
                       {getVal(item, "Pcs", "pcs", "Qty", "qty")}
                     </td>
-                    <td style={{ ...itemCell, textAlign: "right", paddingRight: 20 }}>
+                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>
                       {fmtCaratNum(getVal(item, "Carats", "carats", "Weight", "weight"))}
                     </td>
-                    <td style={{ ...itemCell, textAlign: "right", paddingRight: 20 }}>{formatTdc(item)}</td>
-                    <td style={{ ...itemCell, textAlign: "left" }}>
+                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>{formatTdc(item)}</td>
+                    <td style={{ ...rowCellStyle, textAlign: "left" }}>
                       {getVal(item, "ItemName", "itemName", "Description", "description")}
                     </td>
-                    <td style={{ ...itemCell, textAlign: "right" }}>
+                    <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                       {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
                     </td>
-                    <td style={{ ...itemCell, textAlign: "right" }}>
+                    <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                       {fmtNum(getVal(item, "Amount", "amount", "MasterCurrencyAmount", "masterCurrencyAmount"), 2)}
                     </td>
                   </tr>
                 ))}
 
-                {/* Empty rows on non-last pages only (MVC) — last/single page skips fillers so totals+payment fit */}
-                {!isLastPage &&
-                  Array.from({ length: Math.max(0, PAGE_FILL_ROWS - pageItems.length) }).map((_, i) => (
-                    <tr key={`empty-${i}`} className="mix-sale-empty-row">
-                      {Array.from({ length: COL_COUNT }).map((__, col) => (
-                        <td
-                          key={col}
-                          style={{
-                            ...itemCell,
-                            borderLeft: "1px solid #000",
-                            borderRight: "1px solid #000",
-                            borderTop: "none",
-                            borderBottom: "none"
-                          }}
-                        >
-                          &nbsp;
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-
                 {!isLastPage && (
                   <tr>
                     {Array.from({ length: COL_COUNT }).map((_, col) => (
-                      <td key={col} style={{ borderBottom: "1px solid #000" }} />
+                      <td key={col} style={{ borderBottom: "1px solid #000", height: 0, padding: 0 }} />
                     ))}
                   </tr>
                 )}
@@ -616,25 +607,20 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       style={{
                         borderLeft: "1px solid #000",
                         borderRight: "1px solid #000",
-                        paddingLeft: 10,
-                        fontSize: 12,
-                        lineHeight: 1.8,
+                        padding: "2px 6px",
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
                         textAlign: "right",
-                        verticalAlign: "top"
+                        verticalAlign: "top",
+                        whiteSpace: "nowrap"
                       }}
                     >
-                      Sub Total
-                      <br />
-                      Charges
-                      <br />
-                      Discount
-                      <br />
-                      <b style={{ fontSize: 15 }}>TOTAL</b>
+                      <div>Sub Total</div>
+                      <div>Charges</div>
+                      <div>Discount</div>
+                      <div><b>TOTAL</b></div>
                       {extraCurrencyTotals.map((ex) => (
-                        <React.Fragment key={ex.symbol}>
-                          <br />
-                          <b style={{ fontSize: 13 }}>{`TOTAL ${ex.symbol}`}</b>
-                        </React.Fragment>
+                        <div key={ex.symbol}><b>{`TOTAL ${ex.symbol}`}</b></div>
                       ))}
                     </td>
                     <td
@@ -642,25 +628,19 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                         borderLeft: "1px solid #000",
                         borderRight: "1px solid #000",
                         textAlign: "right",
-                        fontSize: 13,
-                        lineHeight: 1.8,
+                        fontSize: 11.5,
+                        lineHeight: 1.5,
                         verticalAlign: "top",
-                        padding: "0 6px",
+                        padding: "2px 6px",
                         whiteSpace: "nowrap"
                       }}
                     >
-                      {fmtNum(totalAmount, 2)}
-                      <br />
-                      {chargesVal > 0 ? fmtNum(chargesVal, 2) : ""}
-                      <br />
-                      {discountVal > 0 ? fmtNum(discountVal, 2) : ""}
-                      <br />
-                      <b>{fmtNum(finalTotal, 2)}</b>
+                      <div>{fmtNum(totalAmount, 2)}</div>
+                      <div>{chargesVal > 0 ? fmtNum(chargesVal, 2) : "\u00A0"}</div>
+                      <div>{discountVal > 0 ? fmtNum(discountVal, 2) : "\u00A0"}</div>
+                      <div><b>{fmtNum(finalTotal, 2)}</b></div>
                       {extraCurrencyTotals.map((ex) => (
-                        <React.Fragment key={ex.symbol}>
-                          <br />
-                          <b>{fmtNum(ex.amount, 2)}</b>
-                        </React.Fragment>
+                        <div key={ex.symbol}><b>{fmtNum(ex.amount, 2)}</b></div>
                       ))}
                     </td>
                   </tr>
@@ -674,19 +654,22 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                   style={{
                     width: "100%",
                     fontFamily: "Verdana",
-                    fontSize: 13,
+                    fontSize: 11,
+                    lineHeight: 1.2,
                     borderCollapse: "collapse",
-                    marginTop: 10
+                    marginTop: 4
                   }}
                 >
                   <tbody>
+                    {getVal(data, "InvFeesDescription", "invFeesDescription") ? (
+                      <tr>
+                        <td colSpan={2} style={{ fontWeight: "bold", color: "red", paddingBottom: 2 }}>
+                          {getVal(data, "InvFeesDescription", "invFeesDescription")}
+                        </td>
+                      </tr>
+                    ) : null}
                     <tr>
-                      <td colSpan={2} style={{ fontWeight: "bold", color: "red", paddingBottom: 6 }}>
-                        {getVal(data, "InvFeesDescription", "invFeesDescription")}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 6 }}>
+                      <td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 2 }}>
                         Payment Instruction:
                       </td>
                     </tr>
@@ -697,18 +680,18 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td colSpan={2}>{company.companyAddress}</td>
                     </tr>
                     <tr>
-                      <td style={{ width: 140, paddingTop: 6 }}>Bank Name :</td>
-                      <td style={{ paddingLeft: 40 }}>{getVal(data, "bnm", "Bnm")}</td>
+                      <td style={{ width: 130, paddingTop: 2 }}>Bank Name :</td>
+                      <td style={{ paddingLeft: 30 }}>{getVal(data, "bnm", "Bnm")}</td>
                     </tr>
                     <tr>
                       <td>Account No :</td>
-                      <td style={{ paddingLeft: 40 }}>
+                      <td style={{ paddingLeft: 30 }}>
                         <b>{getVal(data, "BankAccNo", "bankAccNo")}</b>
                       </td>
                     </tr>
                     <tr>
                       <td>Routing Number :</td>
-                      <td style={{ paddingLeft: 40 }}>
+                      <td style={{ paddingLeft: 30 }}>
                         <b>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</b>
                       </td>
                     </tr>
@@ -716,7 +699,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td>
                         <b>Swift Code :</b>
                       </td>
-                      <td style={{ paddingLeft: 40 }}>
+                      <td style={{ paddingLeft: 30 }}>
                         <b>{getVal(data, "SwiftCode", "swiftCode")}</b>
                       </td>
                     </tr>
@@ -724,34 +707,34 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <td>
                         <b>ZELLE Id :</b>
                       </td>
-                      <td style={{ paddingLeft: 40 }}>
+                      <td style={{ paddingLeft: 30 }}>
                         <b>{getVal(data, "ZelleID", "zelleID")}</b>
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                <div style={{ marginTop: 15 }}>
-                  <span style={{ fontSize: 13 }}>Signature:</span>
+                <div style={{ marginTop: 6 }}>
+                  <span style={{ fontSize: 11.5 }}>Signature:</span>
                   <span
                     style={{
                       display: "inline-block",
                       borderBottom: "1px solid #000",
-                      width: 300,
+                      width: 280,
                       marginLeft: 10
                     }}
                   />
                 </div>
 
                 {company.saleConditions ? (
-                  <div style={{ fontSize: 11, textAlign: "justify", margin: "10px 0", fontFamily: "Segoe UI" }}>
+                  <div style={{ fontSize: 9.5, textAlign: "justify", margin: "4px 0", lineHeight: 1.2, fontFamily: "Segoe UI" }}>
                     {company.saleConditions}
                   </div>
                 ) : null}
               </div>
             )}
 
-            <table style={{ width: "100%", marginTop: 6 }}>
+            <table style={{ width: "100%", marginTop: 4, fontSize: 11.5 }}>
               <tbody>
                 <tr>
                   <td style={{ width: "50%", textAlign: "left" }}>{company.companyFooter || "Powered by SoftOnCloud"}</td>
