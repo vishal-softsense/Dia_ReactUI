@@ -33,9 +33,6 @@ const SettingMasterList = () => {
     const [settingModal, setSettingModal] = useState(false);
     const [uploadingLogo, setUploadingLogo] = useState(false);
     const tableScrollRef = useRef(null);
-    const tableMaxHeight = useViewportTableHeight(tableScrollRef, {
-        deps: [loading, activeTab, settingsList.length, searchQuery],
-    });
 
     const resolveCompanyLogoUrl = (path) => {
         if (!path || typeof path !== "string" || !path.trim()) {
@@ -224,6 +221,11 @@ const SettingMasterList = () => {
         });
     }, [settingsList, searchQuery]);
 
+    const tableMaxHeight = useViewportTableHeight(tableScrollRef, {
+        bottomGap: 4,
+        deps: [loading, activeTab, settingsList.length, filteredSettings.length, searchQuery],
+    });
+
     const isPasswordSetting = (name) => {
         return name === "RapPassword" || name === "Password";
     };
@@ -258,8 +260,8 @@ const SettingMasterList = () => {
 
                     <Row>
                         <Col lg={12}>
-                            <Card className="shadow-lg border-0 overflow-hidden">
-                                <CardHeader className="bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
+                            <Card className="shadow-lg border-0 overflow-hidden mb-0">
+                                <CardHeader className="bg-transparent border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3">
                                     <h5 className="card-title mb-0 fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
                                         <i className="ri-settings-4-line align-middle text-primary fs-20"></i>
                                         {t("System & Company Settings Manager")}
@@ -269,7 +271,7 @@ const SettingMasterList = () => {
                                         <div className="search-box">
                                             <input
                                                 type="text"
-                                                className="form-control"
+                                                className="form-control form-control-sm"
                                                 value={searchQuery}
                                                 onChange={e => setSearchQuery(e.target.value)}
                                                 placeholder={t("Search settings...")}
@@ -279,18 +281,18 @@ const SettingMasterList = () => {
                                     </div>
                                 </CardHeader>
                                 <CardBody className="p-0">
-                                    <Row className="g-0">
-                                        <Col md={3} className="bg-light border-end">
-                                            <div className="p-3">
-                                                <p className="text-muted text-uppercase fs-11 fw-semibold mb-3">{t("Select Category")}</p>
-                                                <Nav pills className="flex-column gap-2">
+                                    <Row className="g-0 align-items-stretch">
+                                        <Col md={3} className="bg-light border-end setting-category-col">
+                                            <div className="p-2 p-md-3 setting-category-pane">
+                                                <p className="text-muted text-uppercase fs-11 fw-semibold mb-2">{t("Select Category")}</p>
+                                                <Nav pills className="flex-column gap-1 setting-category-nav">
                                                     {tabs.map((tab) => {
                                                         const color = getTabColor(tab.id);
                                                         return (
                                                             <NavItem key={tab.id}>
                                                                 <NavLink
-                                                                    className={classnames("d-flex justify-content-between align-items-center py-3 border-0 rounded-3 cursor-pointer transition-all", {
-                                                                        "bg-white shadow text-dark border-start-3": activeTab === tab.id,
+                                                                    className={classnames("d-flex justify-content-between align-items-center py-2 px-2 border-0 rounded-3 cursor-pointer transition-all", {
+                                                                        "bg-white shadow-sm text-dark border-start-3": activeTab === tab.id,
                                                                         "text-muted": activeTab !== tab.id
                                                                     })}
                                                                     onClick={() => handleTabChange(tab)}
@@ -298,8 +300,8 @@ const SettingMasterList = () => {
                                                                 >
                                                                     <div className="d-flex align-items-center gap-2">
                                                                         <div
-                                                                            className="rounded-circle d-flex align-items-center justify-content-center"
-                                                                            style={{ width: "28px", height: "28px", backgroundColor: `${color}15`, color: color }}
+                                                                            className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                                                            style={{ width: "26px", height: "26px", backgroundColor: `${color}15`, color: color }}
                                                                         >
                                                                             <i className={classnames(tab.icon, "fs-14")}></i>
                                                                         </div>
@@ -313,11 +315,11 @@ const SettingMasterList = () => {
                                             </div>
                                         </Col>
 
-                                        <Col md={9}>
-                                            <div className="p-3 p-lg-4">
-                                                <div className="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 border-bottom">
+                                        <Col md={9} className="d-flex flex-column">
+                                            <div className="p-3 pb-2 d-flex flex-column flex-grow-1 setting-content-pane">
+                                                <div className="mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 border-bottom">
                                                     <div>
-                                                        <h4 className="fw-bold mb-1" style={{ color: getTabColor(activeTab) }}>
+                                                        <h4 className="fw-bold mb-1 fs-18" style={{ color: getTabColor(activeTab) }}>
                                                             {t(activeTabObj.label || activeTab)} {t("Settings")}
                                                         </h4>
                                                         <p className="text-muted mb-0 fs-12">
@@ -334,15 +336,15 @@ const SettingMasterList = () => {
                                                 ) : (
                                                     <div
                                                         ref={tableScrollRef}
-                                                        className="table-responsive table-card viewport-table-scroll"
+                                                        className="table-responsive viewport-table-scroll border rounded-2 setting-table-scroll"
                                                         style={{ maxHeight: tableMaxHeight }}
                                                     >
                                                         <table className="table table-hover align-middle table-nowrap mb-0">
                                                             <thead className="table-light sticky-top" style={{ zIndex: 2 }}>
                                                                 <tr>
-                                                                    <th className="py-3 fs-12 text-uppercase text-muted fw-semibold">{t("Setting Name")}</th>
-                                                                    <th className="py-3 fs-12 text-uppercase text-muted fw-semibold">{t("Setting Value")}</th>
-                                                                    <th className="py-3 fs-12 text-uppercase text-muted fw-semibold text-end" style={{ width: "120px" }}>{t("Actions")}</th>
+                                                                    <th className="py-2 fs-12 text-uppercase text-muted fw-semibold">{t("Setting Name")}</th>
+                                                                    <th className="py-2 fs-12 text-uppercase text-muted fw-semibold">{t("Setting Value")}</th>
+                                                                    <th className="py-2 fs-12 text-uppercase text-muted fw-semibold text-end" style={{ width: "120px" }}>{t("Actions")}</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
@@ -498,6 +500,35 @@ const SettingMasterList = () => {
 
                 </Container>
             </div>
+            <style>{`
+                .setting-table-scroll {
+                    min-height: 0;
+                }
+                @media (min-width: 768px) {
+                    .setting-category-pane {
+                        max-height: calc(100vh - 235px);
+                        overflow-y: auto;
+                        scrollbar-width: thin;
+                    }
+                    .setting-content-pane {
+                        min-height: 0;
+                    }
+                }
+                @media (max-width: 767.98px) {
+                    .setting-category-col {
+                        border-right: 0 !important;
+                        border-bottom: 1px solid var(--vz-border-color, #dee2e6);
+                    }
+                    .setting-category-nav {
+                        display: grid !important;
+                        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+                        gap: 6px !important;
+                    }
+                    .setting-table-scroll {
+                        min-height: clamp(240px, 48vh, 420px);
+                    }
+                }
+            `}</style>
         </React.Fragment>
     );
 };
