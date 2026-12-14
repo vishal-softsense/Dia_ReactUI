@@ -534,9 +534,18 @@ export const resolveTransactionPrintTotals = (data, items = [], company = {}) =>
   };
 };
 
+const normalizeCurrencyCode = (symbol) => {
+  const s = String(symbol || "").trim().toUpperCase();
+  if (!s) return "";
+  if (s === "₹" || s === "RS" || s === "RS.") return "INR";
+  if (s === "$" || s === "US$" || s === "US $") return "USD";
+  return s;
+};
+
 /**
  * Computes converted grand totals for any company extra currencies (e.g. AED in a
  * 3-currency INR/USD/AED TabCurrencyMaster setup, or non-INR local Master=THB/AED in a 2-currency setup).
+ * When `onlyMasterCurrency` is true, returns only the Master Currency total if the invoice currency differs.
  */
 export const getPrintExtraCurrencyTotals = ({
   data,
@@ -545,11 +554,12 @@ export const getPrintExtraCurrencyTotals = ({
   finalTotal = 0,
   isUsd = true,
   isMaster = false,
-  currentCurrency = ""
+  currentCurrency = "",
+  onlyMasterCurrency = false
 }) => {
   const extras = Array.isArray(company?.extraCurrencies) ? company.extraCurrencies : [];
   const masterSym = String(
-    company?.masterSymbol || getVal(data, "MasterSymbol", "masterSymbol") || ""
+    getVal(data, "MasterSymbol", "masterSymbol") || company?.masterSymbol || ""
   ).trim();
   const activeCur = String(
     currentCurrency || getVal(data, "Currency", "currency", "Symbol", "symbol") || ""
@@ -557,7 +567,11 @@ export const getPrintExtraCurrencyTotals = ({
     .trim()
     .toUpperCase();
   const masterUpper = masterSym.toUpperCase();
-  const effectiveIsMaster = Boolean(isMaster) || (Boolean(masterUpper) && activeCur === masterUpper);
+  const activeNorm = normalizeCurrencyCode(activeCur);
+  const masterNorm = normalizeCurrencyCode(masterSym);
+  const effectiveIsMaster = onlyMasterCurrency
+    ? Boolean(masterNorm) && activeNorm === masterNorm
+    : Boolean(isMaster) || (Boolean(masterUpper) && activeCur === masterUpper);
 
   const rawStockFinal = Number(getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount")) || 0;
   const rawMasterFinal = Number(getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount")) || 0;
@@ -580,6 +594,42 @@ export const getPrintExtraCurrencyTotals = ({
   } else {
     const convRate = stockRateHeader > 1 ? stockRateHeader : masterRateHeader;
     stockTotal = convRate > 0 ? (Number(finalTotal) || 0) / convRate : 0;
+  }
+
+  if (onlyMasterCurrency) {
+    if (!masterSym || effectiveIsMaster) return [];
+
+    const stockSymNorm = normalizeCurrencyCode(
+      getVal(data, "StockSymbol", "stockSymbol") || company?.stockSymbol || "USD"
+    );
+    const itemsMasterSum = (items || []).reduce((sum, it) => {
+      const v = Number(getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount")) || 0;
+      return sum + v;
+    }, 0);
+
+    let masterTotal = 0;
+    if (rawMasterFinal > 0) {
+      masterTotal = rawMasterFinal;
+    } else if (masterNorm === stockSymNorm) {
+      masterTotal = stockTotal;
+    } else {
+      const extraMaster = extras.find(
+        (cur) => normalizeCurrencyCode(cur?.symbol ?? cur?.Symbol) === masterNorm
+      );
+      const extraRate = Number(extraMaster?.stockCurrencyRate ?? extraMaster?.StockCurrencyRate ?? 0);
+      if (extraRate > 0) {
+        const op = String(
+          extraMaster?.stockCurrencyOperator ?? extraMaster?.StockCurrencyOperator ?? "*"
+        ).trim();
+        masterTotal = op === "/" ? stockTotal * extraRate : stockTotal / extraRate;
+      } else if (masterRateHeader > 0 && (masterRateHeader !== 1 || itemsMasterSum <= 0)) {
+        masterTotal = stockTotal * masterRateHeader;
+      } else {
+        masterTotal = itemsMasterSum;
+      }
+    }
+
+    return [{ symbol: masterSym, rate: masterRateHeader, amount: masterTotal }];
   }
 
   const results = [];

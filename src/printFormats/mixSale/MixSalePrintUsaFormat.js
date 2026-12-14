@@ -300,7 +300,8 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     finalTotal,
     isUsd,
     isMaster,
-    currentCurrency: rawCurrency || (isUsd ? stockSymbol : (isMaster ? masterSymbol : ""))
+    currentCurrency: rawCurrency || (isUsd ? stockSymbol : (isMaster ? masterSymbol : "")),
+    onlyMasterCurrency: true
   });
 
   const printedOn =
