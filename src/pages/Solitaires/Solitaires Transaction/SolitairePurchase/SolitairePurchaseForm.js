@@ -1017,7 +1017,12 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         decimalPlaces: 2
       });
 
-      setItems(rows.map((r, idx) => mapItemFromApi(r, idx)));
+      setItems(
+        rows.map((r, idx) => ({
+          ...mapItemFromApi(r, idx),
+          _isExistingLot: !isConsignmentMode && Boolean(getStrVal(r, "LotNo").trim())
+        }))
+      );
 
       const loadedCurCode = String(getVal(h, "CurCode") || "");
       if (loadedCurCode) {
@@ -1094,7 +1099,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     if (readOnly) return;
     if (field === "lotNo") {
       setItems((prev) => {
-        if (idx < 0 || idx >= prev.length) return prev;
+        if (idx < 0 || idx >= prev.length || prev[idx]?._isExistingLot) return prev;
         const copy = [...prev];
         copy[idx] = { ...copy[idx], lotNo: rawValue };
         return copy;
@@ -1129,6 +1134,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
   const onFillGridFieldBlur = (idx, field) => {
     if (readOnly) return;
     if (field === "lotNo") {
+      if (items[idx]?._isExistingLot) return;
       const trimmedLot = String(items[idx]?.lotNo ?? "").trim();
       const hasDup =
         trimmedLot &&
@@ -1279,6 +1285,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     const row = {
       ...entry,
       _rowKey: isEditingRow ? items[editIndex]?._rowKey || nextPurRowKey() : nextPurRowKey(),
+      _isExistingLot: isEditingRow ? !!items[editIndex]?._isExistingLot : false,
       lotNo,
       itemName: entry.itemName || lotSel?.label || "",
       weight: truncateCaratNumber(weight, caratFormat),
@@ -2784,8 +2791,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                               }
                             }}
                             isLoading={lotLoading}
+                            isDisabled={readOnly || (editIndex >= 0 && !!items[editIndex]?._isExistingLot)}
+                            isClearable={!(editIndex >= 0 && !!items[editIndex]?._isExistingLot)}
                             placeholder={t("Lot...")}
-                            isClearable
                           />
                         </Col>
                         <Col xs={12} sm={6} md={2}>
@@ -2978,7 +2986,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                                       <div className="d-inline-flex align-items-center gap-1">
                                         <Input
                                           type="text"
-                                          className="form-control-sm pur-edit-lotno"
+                                          className={`form-control-sm pur-edit-lotno${r._isExistingLot ? " custom-readonly-input" : ""}`}
                                           style={{
                                             height: 28,
                                             minWidth: 95,
@@ -2989,6 +2997,8 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                                           }}
                                           value={r.lotNo ?? ""}
                                           placeholder={t("Auto")}
+                                          disabled={!!r._isExistingLot}
+                                          title={r._isExistingLot ? t("Existing Lot Number can only be edited in Item Master.") : ""}
                                           onChange={(e) => onFillGridFieldChange(idx, "lotNo", e.target.value)}
                                           onBlur={() => onFillGridFieldBlur(idx, "lotNo")}
                                           onKeyDown={(e) => {
