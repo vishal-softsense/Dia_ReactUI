@@ -328,6 +328,19 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                   onChange={(e) => updateSetting("offsetYmm", Number(e.target.value))}
                 />
               </div>
+              <div className="col-6 col-md-2">
+                <Label className="form-label fs-11 text-muted mb-1">Rotation</Label>
+                <Input
+                  type="select"
+                  bsSize="sm"
+                  value={settings.printRotation || "0"}
+                  onChange={(e) => updateSetting("printRotation", e.target.value)}
+                >
+                  <option value="0">Normal (0&deg;)</option>
+                  <option value="90">Rotate 90&deg;</option>
+                  <option value="270">Rotate 270&deg;</option>
+                </Input>
+              </div>
 
               {zebraConnected && zebraPrinters.length > 0 && (
                 <div className="col-12 col-md-3">
