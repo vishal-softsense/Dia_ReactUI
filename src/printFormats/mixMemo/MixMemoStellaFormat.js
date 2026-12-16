@@ -22,7 +22,7 @@ const FS_META = 11;
 const FS_ITEM_HDR = 12;
 const FS_ITEM = 10;
 const ROW_H = 19;
-const COL_W_WITH_JEW = ["4%", "15%", "4%", "7%", "7%", "7%", "29%", "12%", "15%"];
+const COL_W_WITH_JEW = ["5%", "14%", "4.5%", "6.5%", "9%", "7.5%", "27.5%", "12%", "14%"];
 const COL_W_NO_JEW = ["5%", "15%", "5%", "8%", "39%", "12%", "16%"];
 
 const isJewelleryRow = (item) => {
@@ -318,12 +318,12 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               style={{ width: "100%", borderCollapse: "collapse", fontFamily: FONT_BODY, tableLayout: "fixed" }}
             >
               <thead>
-                <tr style={{ fontSize: FS_ITEM_HDR }}>
+                <tr style={{ fontSize: hasJewellery ? 11 : FS_ITEM_HDR }}>
                       {(hasJewellery
                         ? ["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
                         : ["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
                       ).map((h, col) => (
-                        <th key={h} style={{ ...th, fontSize: FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
+                        <th key={h} style={{ ...th, fontSize: hasJewellery ? 11 : FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
                           {h}
                         </th>
                       ))}
