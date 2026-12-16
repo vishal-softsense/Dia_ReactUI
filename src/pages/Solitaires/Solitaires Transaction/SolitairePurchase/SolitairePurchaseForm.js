@@ -282,7 +282,11 @@ const mapGradingFromSource = (src) => ({
   countryOfMfg: getStrVal(src, "CountryOfMfg")
 });
 
+let nextPurRowKeySeq = 1;
+const nextPurRowKey = () => `pur-row-${nextPurRowKeySeq++}`;
+
 const mapItemFromApi = (r, idx) => ({
+  _rowKey: nextPurRowKey(),
   srNo: idx + 1,
   lotNo: getStrVal(r, "LotNo"),
   itemName: getStrVal(r, "ItemName"),
@@ -368,6 +372,7 @@ const parseLabNumeric = (value) => {
 };
 
 const emptyItem = () => ({
+  _rowKey: nextPurRowKey(),
   lotNo: "",
   itemName: "",
   weight: "",
@@ -1012,7 +1017,12 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         decimalPlaces: 2
       });
 
-      setItems(rows.map((r, idx) => mapItemFromApi(r, idx)));
+      setItems(
+        rows.map((r, idx) => ({
+          ...mapItemFromApi(r, idx),
+          _isExistingLot: !isConsignmentMode && Boolean(getStrVal(r, "LotNo").trim())
+        }))
+      );
 
       const loadedCurCode = String(getVal(h, "CurCode") || "");
       if (loadedCurCode) {
@@ -1084,9 +1094,18 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     });
   };
 
-  /** MVC RecalcPurGridRow — Fill DataTable: only mrp / back / rate editable. */
+  /** MVC RecalcPurGridRow — Fill DataTable: lotNo, mrp, back, rate editable. */
   const onFillGridFieldChange = (idx, field, rawValue) => {
     if (readOnly) return;
+    if (field === "lotNo") {
+      setItems((prev) => {
+        if (idx < 0 || idx >= prev.length || prev[idx]?._isExistingLot) return prev;
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], lotNo: rawValue };
+        return copy;
+      });
+      return;
+    }
     setItems((prev) => {
       if (idx < 0 || idx >= prev.length) return prev;
       const copy = [...prev];
@@ -1111,9 +1130,32 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     });
   };
 
-  /** MVC blur formatting: MRP → toString(), Back/Rate → toFixed(2). */
+  /** MVC blur formatting: LotNo → trimmed string, MRP → toString(), Back/Rate → toFixed(2). */
   const onFillGridFieldBlur = (idx, field) => {
     if (readOnly) return;
+    if (field === "lotNo") {
+      if (items[idx]?._isExistingLot) return;
+      const trimmedLot = String(items[idx]?.lotNo ?? "").trim();
+      const hasDup =
+        trimmedLot &&
+        items.some(
+          (x, i) =>
+            i !== idx &&
+            String(x.lotNo || "").trim().toLowerCase() === trimmedLot.toLowerCase()
+        );
+      if (hasDup) {
+        toast.warning(t(`Lot number ${trimmedLot} already exists.`));
+      }
+      setItems((prev) => {
+        if (idx < 0 || idx >= prev.length) return prev;
+        const copy = [...prev];
+        const clean = String(copy[idx]?.lotNo ?? "").trim();
+        if (copy[idx].lotNo === clean) return prev;
+        copy[idx] = { ...copy[idx], lotNo: clean };
+        return copy;
+      });
+      return;
+    }
     setItems((prev) => {
       if (idx < 0 || idx >= prev.length) return prev;
       const copy = [...prev];
@@ -1229,8 +1271,21 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     const amount = calcItemAmount(weight, rate, entry.less1, entry.less2, entry.less3);
 
     const trimmedCertNo = String(certNo || "").trim();
+    const isEditingRow = editIndex >= 0 && editIndex < items.length;
+    const dupLot = items.some(
+      (x, i) =>
+        (!isEditingRow || i !== editIndex) &&
+        String(x.lotNo || "").trim().toLowerCase() === lotNo.toLowerCase()
+    );
+    if (dupLot) {
+      toast.warning(t(`Lot number ${lotNo} already exists.`));
+      return;
+    }
+
     const row = {
       ...entry,
+      _rowKey: isEditingRow ? items[editIndex]?._rowKey || nextPurRowKey() : nextPurRowKey(),
+      _isExistingLot: isEditingRow ? !!items[editIndex]?._isExistingLot : false,
       lotNo,
       itemName: entry.itemName || lotSel?.label || "",
       weight: truncateCaratNumber(weight, caratFormat),
@@ -1251,11 +1306,10 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     setItems((prev) => {
       if (editIndex >= 0 && editIndex < prev.length) {
         const copy = [...prev];
-        copy[editIndex] = row;
+        copy[editIndex] = { ...row, _rowKey: copy[editIndex]?._rowKey || row._rowKey };
         return copy;
       }
-      if (prev.some((x) => String(x.lotNo).toLowerCase() === lotNo.toLowerCase())) {
-        toast.warning(t(`Lot number ${lotNo} already exists.`));
+      if (prev.some((x) => String(x.lotNo || "").trim().toLowerCase() === lotNo.toLowerCase())) {
         return prev;
       }
       return [...prev, row];
@@ -1272,7 +1326,8 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     const r = items[idx];
     if (!r) return;
     setEditIndex(idx);
-    setLotSel({ value: r.lotNo, label: r.lotNo });
+    const trimmedLot = String(r.lotNo || "").trim();
+    setLotSel(trimmedLot ? { value: trimmedLot, label: trimmedLot } : null);
     setEntry({ ...emptyItem(), ...r });
     const rowLab = String(r.lab || "").trim();
     const rowCertNo = String(r.certificateNo || "").trim();
@@ -1563,6 +1618,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       const itemName = `${shape} ${color} ${clarity} ${certificateNo}`.replace(/\s+/g, " ").trim();
 
       rows.push({
+        _rowKey: nextPurRowKey(),
         lotNo,
         itemName,
         weight: roundedWeight,
@@ -2049,6 +2105,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         const weight = toNum(r.purchase);
         const rate = toNum(r.rate);
         const row = {
+          _rowKey: nextPurRowKey(),
           lotNo,
           itemName: r.itemName,
           weight,
@@ -2132,7 +2189,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
 
     const payloadItems = items.map((r, i) => ({
       SrNo: i + 1,
-      LotNo: r.lotNo,
+      LotNo: String(r.lotNo || "").trim(),
       ItemName: r.itemName,
       Shape: r.shape,
       Size: r.size,
@@ -2227,6 +2284,16 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     if (!items.length) {
       toast.warning(t("Please add at least one item."));
       return;
+    }
+    const seenLots = new Set();
+    for (const item of items) {
+      const lotKey = String(item.lotNo || "").trim().toLowerCase();
+      if (!lotKey) continue;
+      if (seenLots.has(lotKey)) {
+        toast.warning(t(`Lot number ${String(item.lotNo).trim()} already exists.`));
+        return;
+      }
+      seenLots.add(lotKey);
     }
     setSaving(true);
     try {
@@ -2708,9 +2775,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                             onChange={(o) => {
                               setLotSel(o);
                               onEntryChange("lotNo", o?.value || "");
-                              if (o?.value) {
+                              if (o?.value && !o?.__isNew__) {
                                 fillFromLot(o.value);
-                              } else {
+                              } else if (!o?.value) {
                                 setSelectedLab("");
                                 setCertNo("");
                                 lastLabCertFetchedRef.current = "";
@@ -2724,8 +2791,9 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                               }
                             }}
                             isLoading={lotLoading}
+                            isDisabled={readOnly || (editIndex >= 0 && !!items[editIndex]?._isExistingLot)}
+                            isClearable={!(editIndex >= 0 && !!items[editIndex]?._isExistingLot)}
                             placeholder={t("Lot...")}
-                            isClearable
                           />
                         </Col>
                         <Col xs={12} sm={6} md={2}>
@@ -2885,7 +2953,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                         <tbody>
                           {(
                             items.map((r, idx) => (
-                              <tr key={`${r.lotNo}-${idx}`} style={getItemRowStyle(r)}>
+                              <tr key={r._rowKey || `row-${idx}`} style={getItemRowStyle(r)}>
                                 <td>
                                   {!readOnly ? (
                                     <div className="d-flex gap-1">
@@ -2914,7 +2982,45 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                                     className={col.align === "end" ? "text-end" : ""}
                                     style={{ whiteSpace: "nowrap" }}
                                   >
-                                    {!readOnly && (col.key === "mrp" || col.key === "back" || col.key === "rate") ? (
+                                    {!readOnly && col.key === "lotNo" ? (
+                                      <div className="d-inline-flex align-items-center gap-1">
+                                        <Input
+                                          type="text"
+                                          className={`form-control-sm pur-edit-lotno${r._isExistingLot ? " custom-readonly-input" : ""}`}
+                                          style={{
+                                            height: 28,
+                                            minWidth: 95,
+                                            maxWidth: 145,
+                                            padding: "1px 5px",
+                                            fontSize: "11px",
+                                            display: "inline-block"
+                                          }}
+                                          value={r.lotNo ?? ""}
+                                          placeholder={t("Auto")}
+                                          disabled={!!r._isExistingLot}
+                                          title={r._isExistingLot ? t("Existing Lot Number can only be edited in Item Master.") : ""}
+                                          onChange={(e) => onFillGridFieldChange(idx, "lotNo", e.target.value)}
+                                          onBlur={() => onFillGridFieldBlur(idx, "lotNo")}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                              e.preventDefault();
+                                              e.currentTarget.blur();
+                                            }
+                                          }}
+                                        />
+                                        {String(r.lotNo || "").trim() && (
+                                          <button
+                                            type="button"
+                                            className="btn btn-link btn-sm p-0 text-primary"
+                                            style={{ lineHeight: 1 }}
+                                            onClick={() => handleOpenStockHistory(r.lotNo)}
+                                            title={t("View Stock History")}
+                                          >
+                                            <i className="ri-history-line" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    ) : !readOnly && (col.key === "mrp" || col.key === "back" || col.key === "rate") ? (
                                       <Input
                                         type="text"
                                         inputMode="decimal"
