@@ -43,6 +43,7 @@ import {
 } from "../../../helpers/fakebackend_helper";
 import { exportToExcel, exportCvdExcel, getExcelBase64 } from "../../../helpers/excel_helper";
 import StockHistoryPopupModal from "./StockHistoryPopupModal";
+import SolitaireBarcodePrintModal from "./SolitaireBarcodePrintModal";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
 
@@ -327,6 +328,7 @@ const SolitairesStockSearchReport = () => {
 
   const [printFormat, setPrintFormat] = useState("DirectPrint");
   const [printDropdownOpen, setPrintDropdownOpen] = useState(false);
+  const [barcodeModalOpen, setBarcodeModalOpen] = useState(false);
 
   const statusOptions = [
     { value: "M", label: t("On Memo") },
@@ -1142,6 +1144,14 @@ const SolitairesStockSearchReport = () => {
       .filter((key) => selectedRows[key])
       .map((idx) => searchResults[idx]?.lotNo || searchResults[idx]?.LotNo)
       .filter(Boolean);
+  }, [selectedRows, searchResults]);
+
+  const barcodeTargetRows = useMemo(() => {
+    const picked = Object.keys(selectedRows)
+      .filter((key) => selectedRows[key])
+      .map((idx) => searchResults[idx])
+      .filter(Boolean);
+    return picked.length > 0 ? picked : searchResults;
   }, [selectedRows, searchResults]);
 
 
@@ -2186,6 +2196,19 @@ const SolitairesStockSearchReport = () => {
                                   {fmt.label}
                                 </DropdownItem>
                               ))}
+                              <DropdownItem divider />
+                              <DropdownItem
+                                onClick={() => {
+                                  if (searchResults.length === 0) {
+                                    toast.warning(t("No data available to print."));
+                                    return;
+                                  }
+                                  setBarcodeModalOpen(true);
+                                }}
+                              >
+                                <i className="ri-barcode-box-line align-middle me-1 text-primary"></i>
+                                {t("Barcode Print")}
+                              </DropdownItem>
                             </DropdownMenu>
                           </UncontrolledDropdown>
                         )}
@@ -2843,6 +2866,12 @@ const SolitairesStockSearchReport = () => {
           </Button>
         </div>
       </Modal>
+
+      <SolitaireBarcodePrintModal
+        isOpen={barcodeModalOpen}
+        toggle={() => setBarcodeModalOpen(false)}
+        rows={barcodeTargetRows}
+      />
 
       <ToastContainer autoClose={2000} />
     </React.Fragment>
