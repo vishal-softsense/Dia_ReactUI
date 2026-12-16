@@ -13,7 +13,7 @@ import {
 const th = { background: "#BFBFBF", border: "1px solid #000", padding: "4px 2px", textAlign: "center", whiteSpace: "nowrap" };
 const td = { border: "1px solid #000", padding: "1px 4px", textAlign: "center", height: 19, lineHeight: 1.2 };
 const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "6px 12px 8px 10px", height: 105, boxSizing: "border-box" };
-const COL_W_WITH_JEW = ["4%", "7%", "14%", "4%", "7%", "6%", "6%", "24%", "13%", "15%"];
+const COL_W_WITH_JEW = ["5%", "8%", "13.5%", "4.5%", "6%", "8.5%", "7%", "21.5%", "12%", "14%"];
 const COL_W_NO_JEW = ["5%", "8%", "15%", "5%", "8%", "31%", "13%", "15%"];
 
 const isJewelleryRow = (item) => {
@@ -132,7 +132,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
             </table>
             <table className="parcel-sale-usa2-items" style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
               <thead>
-                <tr style={{ fontSize: 11 }}>
+                <tr style={{ fontSize: showJewCols ? 10.5 : 11 }}>
                   {(showJewCols
                     ? ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
                     : ["Sr No", "MemoNo", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]

@@ -43,6 +43,7 @@ import {
   collectJewMediaCandidates,
   resolveJewMediaUrl
 } from "../../StockAccount/JewStockMaster/JewStockMediaPreview";
+import JewelleryBarcodeTagModal from "./JewelleryBarcodeTagModal";
 
 const debounce = (func, delay) => {
   let timeoutId;
@@ -1046,6 +1047,7 @@ const JewelleryStockSearchReport = () => {
   const [loadingStockIds, setLoadingStockIds] = useState(false);
   const [stockSearchValue, setStockSearchValue] = useState("");
   const [printType, setPrintType] = useState("JewelleryStockList Print");
+  const [barcodeTagModalOpen, setBarcodeTagModalOpen] = useState(false);
 
   const [emailModal, setEmailModal] = useState(false);
   const [emailFrom, setEmailFrom] = useState("");
@@ -1411,7 +1413,17 @@ const JewelleryStockSearchReport = () => {
     toast.success("Filters cleared.");
   };
 
-  const handlePrint = () => {
+  const handlePrint = (options = {}) => {
+    const forceTable = Boolean(options?.forceTable);
+    if (printType === "BarcodePrint" && !forceTable) {
+      if (!reportData || reportData.length === 0) {
+        toast.warning("No data to print");
+        return;
+      }
+      setBarcodeTagModalOpen(true);
+      return;
+    }
+
     if (printLock.current) return;
     printLock.current = true;
 
@@ -3187,6 +3199,15 @@ ${hideCss} { display: none; }
           </Button>
         </ModalFooter>
       </Modal>
+
+      <JewelleryBarcodeTagModal
+        isOpen={barcodeTagModalOpen}
+        toggle={() => setBarcodeTagModalOpen((prev) => !prev)}
+        reportData={reportData}
+        getJewelleryRow={getJewelleryRow}
+        companyInfo={companyInfo}
+        onPrintLegacyTable={() => handlePrint({ forceTable: true })}
+      />
 
       <style>{`
         .jew-report-shell {
