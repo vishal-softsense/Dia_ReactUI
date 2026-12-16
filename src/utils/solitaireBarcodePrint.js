@@ -9,12 +9,11 @@
 
 import { encodeCode128, generateCode128Svg } from "./jewelleryBarcodeTagPrint";
 
-export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v1";
+export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v2";
 
 export const DEFAULT_SOLITAIRE_LABEL_SETTINGS = {
   labelWidthMm: 70,
   labelHeightMm: 30,
-  printRotation: "0", // "0" (Normal 70x30) | "90" (Rotate 90° CW for 30x70 driver) | "270" (Rotate 90° CCW)
   barcodeSource: "cNo", // "cNo" (Report/Cert No, fallback lotNo) | "lotNo" (Stock ID)
   showGrowth: true, // e.g., CTS-1.54 CVD
   offsetXmm: 0,
@@ -564,13 +563,6 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   const { widthMm, heightMm } = resolveSolitaireLabelDimsMm(settings);
   const offsetX = Number(settings.offsetXmm) || 0;
   const offsetY = Number(settings.offsetYmm) || 0;
-  const rotation = String(settings.printRotation || "0");
-  const isRotated = rotation === "90" || rotation === "270";
-
-  // When driver stock is configured as 30x70 (portrait feed) instead of 70x30,
-  // rotating the sticker 90°/270° onto a heightMm x widthMm page aligns it 1:1 with the roll.
-  const pageWidthMm = isRotated ? heightMm : widthMm;
-  const pageHeightMm = isRotated ? widthMm : heightMm;
 
   const stickerPages = [];
   rows
@@ -579,11 +571,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       const copies = Math.max(1, Math.min(999, parseInt(row.copies, 10) || 1));
       const stickerHtml = buildSolitaireStickerHtml(row, settings);
       for (let c = 0; c < copies; c++) {
-        stickerPages.push(
-          isRotated
-            ? `<div class="sol-page"><div class="sol-rot-wrap">${stickerHtml}</div></div>`
-            : `<div class="sol-page">${stickerHtml}</div>`
-        );
+        stickerPages.push(`<div class="sol-page">${stickerHtml}</div>`);
       }
     });
 
@@ -596,11 +584,11 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   const linePt = (7.2 * fontScale).toFixed(2);
   const barH = (7.2 * fontScale).toFixed(2);
 
-  const rotateTransform =
-    rotation === "90"
-      ? `translate(${heightMm}mm, 0) rotate(90deg)`
-      : `translate(0, ${widthMm}mm) rotate(270deg)`;
-
+  // IMPORTANT for Zebra ZD230 / Windows thermal drivers:
+  // On Zebra Windows drivers, 70mm (across printhead) x 30mm (feed) is defined as PORTRAIT.
+  // Specifying "@page { size: 70mm 30mm; }" makes Chrome see width > height and force LANDSCAPE,
+  // which causes the Zebra driver to rotate the label 90° sideways and clip it!
+  // Using "@page { margin: 0; }" lets Chrome keep Portrait and use the Zebra driver's exact 70x30 stock.
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -608,7 +596,6 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   <title>Solitaire Barcode Labels</title>
   <style>
     @page {
-      size: ${pageWidthMm}mm ${pageHeightMm}mm;
       margin: 0;
     }
     * {
@@ -617,7 +604,8 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       print-color-adjust: exact;
     }
     html, body {
-      width: ${pageWidthMm}mm;
+      width: ${widthMm}mm;
+      height: ${heightMm}mm;
       margin: 0;
       padding: 0;
       background: #ffffff;
@@ -625,30 +613,18 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       font-family: Consolas, "Courier New", "Lucida Console", monospace;
     }
     .sol-page {
-      position: relative;
-      width: ${pageWidthMm}mm;
-      height: ${pageHeightMm}mm;
+      width: ${widthMm}mm;
+      height: ${heightMm}mm;
       page-break-after: always;
       break-after: page;
       overflow: hidden;
-      ${isRotated ? "padding: 0;" : `padding: ${(1.6 + offsetY).toFixed(2)}mm 2.2mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm; display: flex; flex-direction: column;`}
+      padding: ${(1.6 + offsetY).toFixed(2)}mm 2.2mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm;
+      display: flex;
+      flex-direction: column;
     }
     .sol-page:last-child {
       page-break-after: auto;
       break-after: auto;
-    }
-    .sol-rot-wrap {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: ${widthMm}mm;
-      height: ${heightMm}mm;
-      transform-origin: top left;
-      transform: ${rotateTransform};
-      padding: ${(1.6 + offsetY).toFixed(2)}mm 2.2mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
     }
     .sol-sticker {
       width: 100%;
