@@ -120,13 +120,16 @@ const normalizeReportRow = (row) => {
     invno: getRowVal(row, "invno", "Invno", "InvNo", "invNo"),
     perticulors: getRowVal(row, "perticulors", "Perticulors", "particulars", "Particulars"),
     inCts: getRowVal(row, "inCts", "InCts", "stockIn", "StockIn"),
+    inPcs: getRowVal(row, "inPcs", "InPcs"),
     inRate: getRowVal(row, "inRate", "InRate", "stockInPrice", "StockInPrice"),
     inAmount: getRowVal(row, "inAmount", "InAmount", "stockInAmount", "StockInAmount"),
     outCts: getRowVal(row, "outCts", "OutCts", "stockOut", "StockOut"),
+    outPcs: getRowVal(row, "outPcs", "OutPcs"),
     outRate: getRowVal(row, "outRate", "OutRate", "stockOutPrice", "StockOutPrice"),
     outAmount: getRowVal(row, "outAmount", "OutAmount", "stockOutAmount", "StockOutAmount"),
     cogs: getRowVal(row, "cogs", "COGS"),
     balCts: getRowVal(row, "balCts", "BalCts", "balanceStock", "BalanceStock"),
+    balPcs: getRowVal(row, "balPcs", "BalPcs", "balancePcs", "BalancePcs"),
     balRate: getRowVal(row, "balRate", "BalRate", "balancePrice", "BalancePrice"),
     balAmount: getRowVal(row, "balAmount", "BalAmount", "balanceAmount", "BalanceAmount"),
     invcode: getRowVal(row, "invcode", "Invcode", "invCode", "InvCode")
@@ -748,13 +751,16 @@ const ParcelStockRegisterReport = () => {
       "Trn Type",
       "Inv No",
       "Particulars",
+      "In Pcs",
       "Stock In",
       "Stock In Price",
       "Stock In Amount",
+      "Out Pcs",
       "Stock Out",
       "Stock Out Price",
       "Stock Out Amount",
       "COGS",
+      "Balance Pcs",
       "Balance Stock",
       "Balance Price",
       "Balance Amount"
@@ -764,9 +770,11 @@ const ParcelStockRegisterReport = () => {
     const priceDecimals = 2;
 
     const grandTotals = {
+      InPcs: 0,
       InCts: 0,
       InRate: 0,
       InAmount: 0,
+      OutPcs: 0,
       OutCts: 0,
       OutRate: 0,
       OutAmount: 0
@@ -777,9 +785,9 @@ const ParcelStockRegisterReport = () => {
 
     groupOrder.forEach((stockId) => {
       const items = grouped.get(stockId) || [];
-      const subtotal = { InCts: 0, InRate: 0, InAmount: 0, OutCts: 0, OutRate: 0, OutAmount: 0 };
+      const subtotal = { InPcs: 0, InCts: 0, InRate: 0, InAmount: 0, OutPcs: 0, OutCts: 0, OutRate: 0, OutAmount: 0 };
 
-      rows.push([`Stock ID: ${stockId}`, "", "", "", "", "", "", "", "", "", "", "", ""]);
+      rows.push([`Stock ID: ${stockId}`, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
 
       items.forEach((item) => {
         const trnDate = item.trntype === "OpStk" ? opStkDate : item.trnDate;
@@ -788,35 +796,44 @@ const ParcelStockRegisterReport = () => {
           item.trntype || "",
           item.invno ?? "",
           item.perticulors || "",
+          Math.round(Number(item.inPcs || 0)),
           formatCarat(item.inCts, caratFormat),
           fmtFixed(item.inRate, priceDecimals),
           fmtFixed(item.inAmount, amtDecimals),
+          Math.round(Number(item.outPcs || 0)),
           formatCarat(item.outCts, caratFormat),
           fmtFixed(item.outRate, priceDecimals),
           fmtFixed(item.outAmount, amtDecimals),
           item.cogs || 0,
+          Math.round(Number(item.balPcs || 0)),
           formatCarat(item.balCts, caratFormat),
           fmtFixed(item.balRate, priceDecimals),
           fmtFixed(item.balAmount, amtDecimals)
         ]);
 
+        const inPcs = Number(item.inPcs || 0);
         const inCts = Number(item.inCts || 0);
         const inRate = Number(item.inRate || 0);
         const inAmt = Number(item.inAmount || 0);
+        const outPcs = Number(item.outPcs || 0);
         const outCts = Number(item.outCts || 0);
         const outRate = Number(item.outRate || 0);
         const outAmt = Number(item.outAmount || 0);
 
+        subtotal.InPcs += inPcs;
         subtotal.InCts += inCts;
         subtotal.InRate += inRate;
         subtotal.InAmount += inAmt;
+        subtotal.OutPcs += outPcs;
         subtotal.OutCts += outCts;
         subtotal.OutRate += outRate;
         subtotal.OutAmount += outAmt;
 
+        grandTotals.InPcs += inPcs;
         grandTotals.InCts += inCts;
         grandTotals.InRate += inRate;
         grandTotals.InAmount += inAmt;
+        grandTotals.OutPcs += outPcs;
         grandTotals.OutCts += outCts;
         grandTotals.OutRate += outRate;
         grandTotals.OutAmount += outAmt;
@@ -827,12 +844,15 @@ const ParcelStockRegisterReport = () => {
         "",
         "",
         "",
+        Math.round(subtotal.InPcs),
         formatCarat(subtotal.InCts, caratFormat),
         subtotal.InRate.toFixed(priceDecimals),
         subtotal.InAmount.toFixed(amtDecimals),
+        Math.round(subtotal.OutPcs),
         formatCarat(subtotal.OutCts, caratFormat),
         subtotal.OutRate.toFixed(priceDecimals),
         subtotal.OutAmount.toFixed(amtDecimals),
+        "",
         "",
         "",
         "",
@@ -845,12 +865,15 @@ const ParcelStockRegisterReport = () => {
       "",
       "",
       "",
+      Math.round(grandTotals.InPcs),
       formatCarat(grandTotals.InCts, caratFormat),
       grandTotals.InRate.toFixed(priceDecimals),
       grandTotals.InAmount.toFixed(amtDecimals),
+      Math.round(grandTotals.OutPcs),
       formatCarat(grandTotals.OutCts, caratFormat),
       grandTotals.OutRate.toFixed(priceDecimals),
       grandTotals.OutAmount.toFixed(amtDecimals),
+      "",
       "",
       "",
       "",
@@ -878,13 +901,16 @@ const ParcelStockRegisterReport = () => {
       { header: "Trn Type", key: "trntype", numeric: false },
       { header: "Inv No", key: "invno", numeric: false },
       { header: "Particulars", key: "perticulors", numeric: false },
+      { header: "In Pcs", key: "inPcs", numeric: true, sum: true },
       { header: "Stock In", key: "inCts", numeric: true, sum: true },
       { header: "Stock In Price", key: "inRate", numeric: true, sum: true },
       { header: "Stock In Amount", key: "inAmount", numeric: true, sum: true },
+      { header: "Out Pcs", key: "outPcs", numeric: true, sum: true },
       { header: "Stock Out", key: "outCts", numeric: true, sum: true },
       { header: "Stock Out Price", key: "outRate", numeric: true, sum: true },
       { header: "Stock Out Amount", key: "outAmount", numeric: true, sum: true },
       ...(showCOGS ? [{ header: "COGS", key: "cogs", numeric: true, sum: true }] : []),
+      { header: "Balance Pcs", key: "balPcs", numeric: true },
       { header: "Balance Stock", key: "balCts", numeric: true },
       { header: "Balance Price", key: "balRate", numeric: true },
       { header: "Balance Amount", key: "balAmount", numeric: true }
@@ -901,8 +927,10 @@ const ParcelStockRegisterReport = () => {
     const opStkDate = formatDateYMDToDMY(filters.fromDate);
 
     const isCaratCol = (key) => key === "inCts" || key === "outCts" || key === "balCts";
+    const isIntCol = (key) => key === "inPcs" || key === "outPcs" || key === "balPcs";
 
     const fmtCol = (key, val) => {
+      if (isIntCol(key)) return Math.round(Number(val || 0));
       if (isCaratCol(key)) return formatCarat(val, caratFormat);
       if (key === "inAmount" || key === "outAmount" || key === "balAmount") return fmtFixed(val, amtDecimals);
       if (key === "inRate" || key === "outRate" || key === "balRate" || key === "cogs") {
@@ -911,8 +939,10 @@ const ParcelStockRegisterReport = () => {
       return val ?? "";
     };
 
-    const fmtSummaryCol = (key, val) =>
-      isCaratCol(key) ? formatCarat(val, caratFormat) : Number(val || 0).toFixed(decFor(key));
+    const fmtSummaryCol = (key, val) => {
+      if (isIntCol(key)) return Math.round(Number(val || 0));
+      return isCaratCol(key) ? formatCarat(val, caratFormat) : Number(val || 0).toFixed(decFor(key));
+    };
 
     const decFor = (key) => {
       if (key === "inAmount" || key === "outAmount" || key === "balAmount") return amtDecimals;

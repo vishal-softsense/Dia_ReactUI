@@ -110,6 +110,7 @@ const getRowDateRaw = (row) => getRowVal(row, "ConDATE", "conDATE", "condate", "
 
 const getTableTotals = (table) => {
     const rows = table.getFilteredRowModel().rows.map((r) => r.original);
+    let parentPcs = 0;
     let parentIssueCarat = 0;
     let parentCarat = 0;
     let parentAmt = 0;
@@ -118,6 +119,7 @@ const getTableTotals = (table) => {
 
     rows.forEach((r) => {
         if (r?.isParent) {
+            parentPcs += Number(getRowVal(r, "Pcs", "pcs") || 0);
             parentIssueCarat += Number(getRowVal(r, "IssueCarats", "issueCarats") || 0);
             parentCarat += Number(getRowVal(r, "Carats", "carats") || 0);
             parentAmt += Number(getRowVal(r, "Amount", "amount") || 0);
@@ -126,7 +128,7 @@ const getTableTotals = (table) => {
         }
     });
 
-    return { parentIssueCarat, parentCarat, parentAmt, parentINR, parentUSD };
+    return { parentPcs, parentIssueCarat, parentCarat, parentAmt, parentINR, parentUSD };
 };
 
 const mapDropdownItems = (list) => {
@@ -139,18 +141,22 @@ const mapDropdownItems = (list) => {
 
 const getRowDueDateRaw = (row) => getRowVal(row, "ConDATE", "conDATE", "condate", "Date", "date");
 
-const GROUPED_SUM_COLUMNS = ["Carats", "ReturnCarats", "Amount"];
+const GROUPED_SUM_COLUMNS = ["Pcs", "Carats", "ReturnCarats", "Amount"];
 const CARAT_GROUP_KEYS = new Set(["Carats", "ReturnCarats"]);
 const GROUPED_DECIMALS = {
+    Pcs: 0,
     Amount: 2
 };
 const formatGroupedMetric = (value, key, caratFmt = getCachedCaratFormat()) =>
     CARAT_GROUP_KEYS.has(key)
         ? formatCarat(value, caratFmt)
-        : fmtFixed(value, GROUPED_DECIMALS[key] ?? 2);
+        : key === "Pcs"
+          ? String(Math.round(Number(value || 0)))
+          : fmtFixed(value, GROUPED_DECIMALS[key] ?? 2);
 
 const getGroupedNumeric = (row, key) => {
     const aliases = {
+        Pcs: ["Pcs", "pcs"],
         Carats: ["Carats", "carats"],
         ReturnCarats: ["ReturnCarats", "returnCarats"],
         Amount: ["Amount", "amount"]
@@ -695,7 +701,7 @@ const MixPurchaseReport = () => {
                     ? `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`
                     : `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(getRowVal(section.first, "Party", "party"))} &nbsp;|&nbsp; <strong>${escapeHtml(t("Inv No"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`;
 
-            bodyRows += `<tr class="invoice-info"><td colspan="7">${infoText}</td></tr>`;
+            bodyRows += `<tr class="invoice-info"><td colspan="8">${infoText}</td></tr>`;
 
             section.rows.forEach((row) => {
                 bodyRows += `
@@ -703,6 +709,7 @@ const MixPurchaseReport = () => {
                         <td class="col-text">${escapeHtml(row._srNo ?? "")}</td>
                         <td class="col-text">${escapeHtml(getGroupedInvNo(row))}</td>
                         <td class="col-text">${escapeHtml(getGroupedLotNo(row))}</td>
+                        <td class="col-num">${escapeHtml(formatGroupedMetric(getGroupedNumeric(row, "Pcs"), "Pcs", caratFormat))}</td>
                         <td class="col-num">${escapeHtml(formatGroupedMetric(getGroupedNumeric(row, "Carats"), "Carats", caratFormat))}</td>
                         <td class="col-num">${escapeHtml(formatGroupedMetric(getGroupedNumeric(row, "ReturnCarats"), "ReturnCarats", caratFormat))}</td>
                         <td class="col-num">${escapeHtml(fmtFixed(getRowVal(row, "Rate", "rate"), 2))}</td>
@@ -716,6 +723,7 @@ const MixPurchaseReport = () => {
                 <tr class="subtotal">
                     <td colspan="2" class="col-label" style="padding-left:24px;"><strong>${escapeHtml(t("Total"))}</strong></td>
                     <td></td>
+                    <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(section.subtotal.Pcs, "Pcs", caratFormat))}</strong></td>
                     <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(section.subtotal.Carats, "Carats", caratFormat))}</strong></td>
                     <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(section.subtotal.ReturnCarats, "ReturnCarats", caratFormat))}</strong></td>
                     <td class="col-num"><strong>${escapeHtml(fmtFixed(calcGroupedAvgRate(section.subtotal), 2))}</strong></td>
@@ -728,6 +736,7 @@ const MixPurchaseReport = () => {
             <tr class="grand-total">
                 <td colspan="2" class="col-label" style="padding-left:24px;"><strong>${escapeHtml(t("Grand Total"))}</strong></td>
                 <td></td>
+                <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(grandTotal.Pcs, "Pcs", caratFormat))}</strong></td>
                 <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(grandTotal.Carats, "Carats", caratFormat))}</strong></td>
                 <td class="col-num"><strong>${escapeHtml(formatGroupedMetric(grandTotal.ReturnCarats, "ReturnCarats", caratFormat))}</strong></td>
                 <td class="col-num"><strong>${escapeHtml(fmtFixed(calcGroupedAvgRate(grandTotal), 2))}</strong></td>
@@ -738,13 +747,14 @@ const MixPurchaseReport = () => {
         const tableHtml = `
             <table id="dynamic-purchase-report-table">
                 <colgroup>
-                    <col /><col /><col /><col /><col /><col /><col />
+                    <col /><col /><col /><col /><col /><col /><col /><col />
                 </colgroup>
                 <thead>
                     <tr>
                         <th>Sr No</th>
                         <th>InvNo</th>
                         <th>${escapeHtml(t("LotNo"))}</th>
+                        <th>${escapeHtml(t("Pcs"))}</th>
                         <th>${escapeHtml(t("Carats"))}</th>
                         <th>${escapeHtml(t("Return"))}</th>
                         <th>${escapeHtml(t("Rate"))}</th>
@@ -795,6 +805,7 @@ const MixPurchaseReport = () => {
             const rows = grouped[invnoKey] || [];
             const first = rows[0];
 
+            const totalPcs = rows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
             const totalIssueCarat = rows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
             const totalCarat = rows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
             const totalAmount = rows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
@@ -820,6 +831,7 @@ const MixPurchaseReport = () => {
                 SieveId: "",
                 Party: getRowVal(first, "Party", "party"),
                 Item: "Total",
+                Pcs: totalPcs,
                 IssueCarats: totalIssueCarat,
                 Discount: "",
                 ReturnCarats: "",
@@ -968,6 +980,15 @@ const MixPurchaseReport = () => {
                 }
             },
             {
+                header: t("Pcs"),
+                accessorKey: "Pcs",
+                cell: ({ row }) => Math.round(Number(getRowVal(row.original, "Pcs", "pcs") || 0)),
+                footer: ({ table }) => {
+                    const { parentPcs } = getTableTotals(table);
+                    return <span className="fw-bold text-end d-block">{Math.round(Number(parentPcs || 0))}</span>;
+                }
+            },
+            {
                 header: t("Issue Carats"),
                 accessorKey: "IssueCarats",
                 cell: ({ row }) => formatCarat(getRowVal(row.original, "IssueCarats", "issueCarats"), caratFormat),
@@ -1057,6 +1078,7 @@ const MixPurchaseReport = () => {
             "Party",
             "Date",
             "Lot No",
+            "Pcs",
             "Issue Carats",
             "Reje P",
             "Rejection",
@@ -1082,6 +1104,7 @@ const MixPurchaseReport = () => {
             dashText(getRowVal(row, "Party", "party")),
             formatReportDisplayDate(getRowVal(row, "ConDATE", "conDATE", "condate", "Date", "date")),
             dashText(getRowVal(row, "Item", "item")),
+            Math.round(Number(getRowVal(row, "Pcs", "pcs") || 0)),
             formatCarat(getRowVal(row, "IssueCarats", "issueCarats"), caratFormat),
             fmtFixed(getRowVal(row, "Discount", "discount"), 2),
             formatCarat(getRowVal(row, "ReturnCarats", "returnCarats"), caratFormat),
@@ -1096,6 +1119,7 @@ const MixPurchaseReport = () => {
             fmtFixed(getRowVal(row, "StockCurrencyAmount", "stockCurrencyAmount"), 2),
             dashText(getRowVal(row, "StockType", "stockType"))
         ]);
+        const totalPcs = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
         const totalIssueCarat = reportRows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
         const totalCarat = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
         const totalAmt = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
@@ -1113,6 +1137,7 @@ const MixPurchaseReport = () => {
             "",
             "",
             "",
+            Math.round(totalPcs),
             formatCarat(totalIssueCarat, caratFormat),
             "",
             "",
@@ -1529,6 +1554,7 @@ const MixPurchaseReport = () => {
                                                 <col style={{ width: "56px" }} />
                                                 <col style={{ width: "70px" }} />
                                                 <col style={{ width: "110px" }} />
+                                                <col style={{ width: "75px" }} />
                                                 <col style={{ width: "100px" }} />
                                                 <col style={{ width: "90px" }} />
                                                 <col style={{ width: "90px" }} />
@@ -1540,6 +1566,7 @@ const MixPurchaseReport = () => {
                                                     <th>Sr No</th>
                                                     <th>InvNo</th>
                                                     <th>{t("LotNo")}</th>
+                                                    <th className="text-end">{t("Pcs")}</th>
                                                     <th className="text-end">{t("Carats")}</th>
                                                     <th className="text-end">{t("Return")}</th>
                                                     <th className="text-end">{t("Rate")}</th>
@@ -1550,7 +1577,7 @@ const MixPurchaseReport = () => {
                                                 {groupedReportData.sections.map((section) => (
                                                     <React.Fragment key={section.groupKey}>
                                                         <tr className="invoice-info">
-                                                            <td colSpan={8} className="text-start">
+                                                            <td colSpan={9} className="text-start">
                                                                 {filters.groupBy === "PartyName" ? (
                                                                     <>
                                                                         <strong>{t("Party")}:</strong> {dashText(section.groupKey)} &nbsp;|&nbsp;
@@ -1589,6 +1616,7 @@ const MixPurchaseReport = () => {
                                                                     <td className="text-center">{row._srNo ?? ""}</td>
                                                                     <td className="text-center">{dashText(getGroupedInvNo(row))}</td>
                                                                     <td className="text-center">{dashText(getGroupedLotNo(row))}</td>
+                                                                    <td className="text-end">{renderGroupedValue(row, "Pcs")}</td>
                                                                     <td className="text-end">{renderGroupedValue(row, "Carats")}</td>
                                                                     <td className="text-end">{renderGroupedValue(row, "ReturnCarats")}</td>
                                                                     <td className="text-end">{fmtFixed(getRowVal(row, "Rate", "rate"), 2)}</td>
@@ -1602,6 +1630,9 @@ const MixPurchaseReport = () => {
                                                                 <strong>{t("Total")}</strong>
                                                             </td>
                                                             <td />
+                                                            <td className="text-end">
+                                                                <strong>{formatGroupedMetric(section.subtotal.Pcs, "Pcs", caratFormat)}</strong>
+                                                            </td>
                                                             <td className="text-end">
                                                                 <strong>{formatGroupedMetric(section.subtotal.Carats, "Carats", caratFormat)}</strong>
                                                             </td>
@@ -1623,6 +1654,9 @@ const MixPurchaseReport = () => {
                                                         <strong>{t("Grand Total")}</strong>
                                                     </td>
                                                     <td />
+                                                    <td className="text-end">
+                                                        <strong>{formatGroupedMetric(groupedReportData.grandTotal.Pcs, "Pcs", caratFormat)}</strong>
+                                                    </td>
                                                     <td className="text-end">
                                                         <strong>{formatGroupedMetric(groupedReportData.grandTotal.Carats, "Carats", caratFormat)}</strong>
                                                     </td>

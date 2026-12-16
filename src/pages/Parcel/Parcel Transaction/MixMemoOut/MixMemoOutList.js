@@ -147,6 +147,7 @@ const MixMemoOutList = () => {
       "Type",
       "Sub Type",
       "Category",
+      "Pcs",
       "Carats",
       "Amount",
       "Symbol",
@@ -164,6 +165,7 @@ const MixMemoOutList = () => {
       getVal(r, "InvType"),
       getVal(r, "Subtype"),
       getVal(r, "Category"),
+      Math.round(Number(getVal(r, "TotPcs") || getVal(r, "totPcs") || 0)),
       formatCarat(getVal(r, "Carats")),
       fmtNum(getVal(r, "Amount")),
       getVal(r, "Symbol"),
@@ -323,6 +325,14 @@ const MixMemoOutList = () => {
         accessorFn: (row) => getVal(row, "Category"),
         enableColumnFilter: true,
         filterFn: customStringFilterFn
+      },
+      {
+        header: t("Pcs"),
+        accessorKey: "TotPcs",
+        accessorFn: (row) => String(Math.round(Number(getVal(row, "TotPcs") || getVal(row, "totPcs") || 0))),
+        enableColumnFilter: true,
+        filterFn: customStringFilterFn,
+        cell: ({ getValue }) => <div className="text-end">{getValue()}</div>
       },
       {
         header: t("Carats"),

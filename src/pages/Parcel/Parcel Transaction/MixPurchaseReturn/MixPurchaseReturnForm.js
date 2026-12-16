@@ -250,6 +250,7 @@ const emptyItem = () => ({
   rejection: "",
   selectionCarats: "",
   pcs: "",
+  availablePcs: "",
   rate: "",
   sRate: "",
   cogs: "",
@@ -317,6 +318,7 @@ const mapItemFromApi = (r, idx, sBaseRate = 1) => {
     rejection,
     selectionCarats,
     pcs,
+    availablePcs: Math.max(0, Math.trunc(pcs)),
     cogs: getNumVal(r, "COGS", "cogs"),
     rate,
     sRate,
@@ -556,6 +558,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     onCancel: null
   });
   const overStockConfirmedRef = useRef("");
+  const overPcsConfirmedRef = useRef("");
   const closeWarning = useCallback(
     () =>
       setWarningModal({ open: false, message: "", isConfirm: false, onConfirm: null, onCancel: null }),
@@ -1071,6 +1074,9 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     if (["issueCarats", "rejection", "selectionCarats"].includes(key)) {
       overStockConfirmedRef.current = "";
     }
+    if (key === "pcs") {
+      overPcsConfirmedRef.current = "";
+    }
     const cleanVal = ["issueCarats", "rejection", "selectionCarats"].includes(key)
       ? sanitizeCaratInput(value, caratFormat)
       : value;
@@ -1110,8 +1116,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
       }
 
       const weight = getNumVal(lot, "Weight", "Carats", "IssueCarats");
-      // MVC: $('#Pcs').val(jsonData[0].Pcs) — keep 0; do not coerce with || 1
-      const pcs = getNumVal(lot, "Pcs");
+      const pcs = Math.max(0, Math.trunc(getNumVal(lot, "Pcs")));
       const rate = getNumVal(lot, "Rate", "PurRate", "PurchaseRate");
       const sBase = toNum(header.sBaseRate, 1) || 1;
       const sRate = rate ? fmt(rate / sBase, 2) : "";
@@ -1125,6 +1130,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
       const cogs = getNumVal(lot, "COGS", "cogs");
       const stockType = getStrVal(lot, "StockType", "stockType") || "Diamond";
 
+      overPcsConfirmedRef.current = "";
       setEntry((prev) =>
         recalcEntryAmount(
           {
@@ -1142,6 +1148,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
             rejection: "0",
             selectionCarats: weight,
             pcs,
+            availablePcs: pcs,
             rate,
             sRate,
             cogs,
@@ -1160,13 +1167,21 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     }
   };
 
-  const fetchLotOnHand = async (lotNo) => {
+  const fetchLotOnHandDetail = async (lotNo) => {
     const res = await getMixPurchaseReturnLotDetail(lotNo);
     if (!(res?.success || res?.Success || res?.data || res?.Data || Array.isArray(res))) return null;
     const rawData = res.Data || res.data || res;
     const lot = (Array.isArray(rawData) ? rawData[0] : rawData) || null;
     if (!lot) return null;
-    return getNumVal(lot, "Weight", "Carats", "IssueCarats");
+    return {
+      carats: getNumVal(lot, "Weight", "Carats", "IssueCarats"),
+      pcs: Math.max(0, Math.trunc(getNumVal(lot, "Pcs")))
+    };
+  };
+
+  const fetchLotOnHand = async (lotNo) => {
+    const detail = await fetchLotOnHandDetail(lotNo);
+    return detail ? detail.carats : null;
   };
 
   const resolveAvailableCarats = async (lotNo, fallback, rowCts = 0) => {
@@ -1179,6 +1194,18 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     }
     if (isEdit && editIndex >= 0) return roundCts(onHand + toNum(rowCts));
     return roundCts(onHand);
+  };
+
+  const resolveAvailablePcs = async (lotNo, fallbackPcs, rowPcs = 0) => {
+    let onHandPcs = Math.max(0, Math.trunc(toNum(fallbackPcs)));
+    try {
+      const detail = await fetchLotOnHandDetail(lotNo);
+      if (detail !== null) onHandPcs = detail.pcs;
+    } catch (err) {
+      console.error(err);
+    }
+    if (isEdit && editIndex >= 0) return Math.max(0, Math.trunc(onHandPcs + Math.trunc(toNum(rowPcs))));
+    return onHandPcs;
   };
 
   const resetCaratsToAvailable = (available) => {
@@ -1197,6 +1224,12 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
         header.sBaseRate
       )
     );
+  };
+
+  const resetPcsToAvailable = (availablePcs) => {
+    overPcsConfirmedRef.current = "";
+    const nextPcs = availablePcs > 0 ? String(Math.trunc(availablePcs)) : "0";
+    setEntry((prev) => recalcEntryAmount({ ...prev, pcs: nextPcs, availablePcs }, header.sBaseRate));
   };
 
   const handleCaratsBlur = async () => {
@@ -1227,8 +1260,37 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     }
   };
 
+  const handlePcsBlur = async () => {
+    if (readOnly || toNum(entry.memoTransCode) !== 0) return;
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const rtnPcs = Math.max(0, Math.trunc(toNum(entry.pcs)));
+    if (!lotNo || rtnPcs <= 0) return;
+    if (String(entry.stockType).toLowerCase() === "jewellery") return;
+    const availablePcs = await resolveAvailablePcs(
+      lotNo,
+      entry.availablePcs,
+      editIndex >= 0 ? toNum(items[editIndex]?.pcs) : 0
+    );
+    setEntry((prev) => ({ ...prev, availablePcs }));
+    const confirmKey = `${lotNo}|${rtnPcs}`;
+    if (rtnPcs > Math.max(availablePcs, 0) && overPcsConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        `Purchase return pcs (${rtnPcs}) exceed available stock pcs (${Math.max(availablePcs, 0)}) for lot ${lotNo}. Do you want to continue?`,
+        () => {
+          overPcsConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetPcsToAvailable(availablePcs);
+          closeWarning();
+        }
+      );
+    }
+  };
+
   const commitAddItem = (row) => {
     overStockConfirmedRef.current = "";
+    overPcsConfirmedRef.current = "";
     // Commit table (+ optional clear) before focusing LotNo — MVC: focus + select2('open')
     keepLotMenuOpenRef.current = true;
     flushSync(() => {
@@ -1267,12 +1329,28 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
 
     const isJewellery = String(entry.stockType).toLowerCase() === "jewellery";
     let availableCarats = toNum(entry.availableCarats);
+    let availablePcs = Math.max(0, Math.trunc(toNum(entry.availablePcs)));
     if (!isJewellery && toNum(entry.memoTransCode) === 0) {
-      availableCarats = await resolveAvailableCarats(
-        lotNo,
-        entry.availableCarats,
-        editIndex >= 0 ? Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.selectionCarats)) : 0
-      );
+      const detail = await fetchLotOnHandDetail(lotNo);
+      if (detail !== null) {
+        availableCarats = isEdit && editIndex >= 0
+          ? roundCts(detail.carats + Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.selectionCarats)))
+          : roundCts(detail.carats);
+        availablePcs = isEdit && editIndex >= 0
+          ? Math.max(0, Math.trunc(detail.pcs + toNum(items[editIndex]?.pcs)))
+          : detail.pcs;
+      } else {
+        availableCarats = await resolveAvailableCarats(
+          lotNo,
+          entry.availableCarats,
+          editIndex >= 0 ? Math.max(toNum(items[editIndex]?.issueCarats), toNum(items[editIndex]?.selectionCarats)) : 0
+        );
+        availablePcs = await resolveAvailablePcs(
+          lotNo,
+          entry.availablePcs,
+          editIndex >= 0 ? toNum(items[editIndex]?.pcs) : 0
+        );
+      }
     }
 
     // MVC MixPurchaseReturn add-single-lot: duplicate LotNo check is commented out — always append
@@ -1291,7 +1369,8 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
       rejP: Math.round(toNum(entry.rejP) * 100) / 100,
       rejection: truncateCaratNumber(toNum(entry.rejection), caratFormat),
       selectionCarats: truncateCaratNumber(selectionCarats, caratFormat),
-      pcs: toNum(entry.pcs, 0),
+      pcs: Math.max(0, Math.trunc(toNum(entry.pcs, 0))),
+      availablePcs,
       cogs: toNum(entry.cogs),
       rate,
       sRate: toNum(entry.sRate),
@@ -1305,6 +1384,27 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     };
 
     if (!isJewellery && toNum(entry.memoTransCode) === 0) {
+      const rtnPcs = Math.max(0, Math.trunc(toNum(entry.pcs)));
+      const confirmPcsKey = `${lotNo}|${rtnPcs}`;
+      const checkPcsAndCommit = () => {
+        if (rtnPcs > 0 && rtnPcs > Math.max(availablePcs, 0) && overPcsConfirmedRef.current !== confirmPcsKey) {
+          showStockConfirm(
+            `Purchase return pcs (${rtnPcs}) exceed available stock pcs (${Math.max(availablePcs, 0)}) for lot ${lotNo}. Do you want to continue?`,
+            () => {
+              overPcsConfirmedRef.current = confirmPcsKey;
+              closeWarning();
+              commitAddItem(row);
+            },
+            () => {
+              resetPcsToAvailable(availablePcs);
+              closeWarning();
+            }
+          );
+          return;
+        }
+        commitAddItem(row);
+      };
+
       const rtnCts = roundCts(Math.max(toNum(entry.issueCarats), selectionCarats));
       const confirmKey = `${lotNo}|${rtnCts}`;
       if ((availableCarats <= 0 || rtnCts > availableCarats) && overStockConfirmedRef.current !== confirmKey) {
@@ -1313,7 +1413,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
           () => {
             overStockConfirmedRef.current = confirmKey;
             closeWarning();
-            commitAddItem(row);
+            checkPcsAndCommit();
           },
           () => {
             resetCaratsToAvailable(availableCarats);
@@ -1322,6 +1422,9 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
         );
         return;
       }
+
+      checkPcsAndCommit();
+      return;
     }
 
     commitAddItem(row);
@@ -1331,22 +1434,32 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
     const r = items[idx];
     if (!r) return;
     overStockConfirmedRef.current = "";
+    overPcsConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     let availableCarats = toNum(r.availableCarats);
+    let availablePcs = Math.max(0, Math.trunc(toNum(r.availablePcs)));
     if (r.lotNo && toNum(r.memoTransCode) === 0 && String(r.stockType).toLowerCase() !== "jewellery") {
       try {
-        const live = await fetchLotOnHand(r.lotNo);
-        if (live !== null) {
+        const detail = await fetchLotOnHandDetail(r.lotNo);
+        if (detail !== null) {
           availableCarats = isEdit
-            ? roundCts(live + Math.max(toNum(r.issueCarats), toNum(r.selectionCarats)))
-            : roundCts(live);
+            ? roundCts(detail.carats + Math.max(toNum(r.issueCarats), toNum(r.selectionCarats)))
+            : roundCts(detail.carats);
+          availablePcs = isEdit
+            ? Math.max(0, Math.trunc(detail.pcs + toNum(r.pcs)))
+            : detail.pcs;
         }
       } catch (err) {
         console.error(err);
       }
     }
-    let updatedEntry = { ...emptyItem(), ...r, availableCarats: availableCarats || r.availableCarats || "" };
+    let updatedEntry = {
+      ...emptyItem(),
+      ...r,
+      availableCarats: availableCarats || r.availableCarats || "",
+      availablePcs: availablePcs ?? r.availablePcs ?? ""
+    };
     if (toNum(updatedEntry.rate) === 0 && toNum(updatedEntry.sRate) > 0) {
       const bRate = toNum(header.sBaseRate, 1) || 1;
       updatedEntry.rate = fmt(toNum(updatedEntry.sRate) * bRate, 2);
@@ -2306,7 +2419,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
                             <Label className="form-label mb-1 text-uppercase fw-semibold text-nowrap" style={{ fontSize: "11px", color: "#495057" }}>
                               {t("PCS")}
                             </Label>
-                            <Input type="number" className="form-control-sm" style={fieldH} value={entry.pcs} onChange={(e) => onEntryChange("pcs", e.target.value)} />
+                            <Input type="number" className="form-control-sm" style={fieldH} value={entry.pcs} onChange={(e) => onEntryChange("pcs", e.target.value)} onBlur={handlePcsBlur} />
                           </FormGroup>
                         </Col>
 

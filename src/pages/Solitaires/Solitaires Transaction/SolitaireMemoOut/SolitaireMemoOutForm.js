@@ -145,6 +145,7 @@ const emptyItem = () => ({
   weight: "",
   availableWeight: "",
   pcs: "",
+  availablePcs: "",
   mrp: "",
   back: "",
   rate: "",
@@ -189,6 +190,7 @@ const mapItemFromApi = (r, idx) => ({
   weight: getNumVal(r, "Weight", "Carats"),
   availableWeight: getLotAvailableWeight(r) || getNumVal(r, "Weight", "Carats"),
   pcs: getNumVal(r, "Pcs") || 0,
+  availablePcs: Math.max(0, Math.trunc(getNumVal(r, "Pcs"))),
   mrp: getNumVal(r, "MRP"),
   back: getNumVal(r, "Back", "PMRPDown"),
   rate: getNumVal(r, "Rate"),
@@ -354,6 +356,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     onCancel: null
   });
   const overStockConfirmedRef = useRef("");
+  const overPcsConfirmedRef = useRef("");
   const showWarning = useCallback(
     (message) =>
       setWarningModal({ open: true, message, isConfirm: false, onConfirm: null, onCancel: null }),
@@ -714,6 +717,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
 
   const onEntryChange = (key, value) => {
     if (key === "weight") overStockConfirmedRef.current = "";
+    if (key === "pcs") overPcsConfirmedRef.current = "";
     const cleanVal = key === "weight" ? sanitizeCaratInput(value, caratFormat) : value;
     setEntry((prev) => {
       let next = { ...prev, [key]: cleanVal };
@@ -731,21 +735,30 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     });
   };
 
-  const fetchLotOnHand = async (lotNo) => {
-    if (!lotNo) return 0;
+  const fetchLotOnHandDetail = async (lotNo) => {
+    if (!lotNo) return null;
     try {
       const res = await getSolitaireMemoOutLotDetail({
         lotNo,
         curCode: toNum(header.curCode),
         sBaseRate: toNum(header.sBaseRate, 1)
       });
-      if (!(res?.success || res?.Success)) return 0;
+      if (!(res?.success || res?.Success)) return null;
       const rows = res.Data || res.data || [];
       const lot = Array.isArray(rows) ? rows[0] : rows;
-      return getLotAvailableWeight(lot);
+      if (!lot) return null;
+      return {
+        weight: getLotAvailableWeight(lot),
+        pcs: Math.max(0, Math.trunc(getNumVal(lot, "Pcs")))
+      };
     } catch {
-      return 0;
+      return null;
     }
+  };
+
+  const fetchLotOnHand = async (lotNo) => {
+    const detail = await fetchLotOnHandDetail(lotNo);
+    return detail ? detail.weight : 0;
   };
 
   const resolveAvailableWeight = async (lotNo, fallback, rowWeight = 0) => {
@@ -763,10 +776,30 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     return roundCts(onHand);
   };
 
+  const resolveAvailablePcs = async (lotNo, fallbackPcs, rowPcs = 0) => {
+    let onHandPcs = Math.max(0, Math.trunc(toNum(fallbackPcs)));
+    try {
+      const detail = await fetchLotOnHandDetail(lotNo);
+      if (detail !== null) onHandPcs = detail.pcs;
+    } catch (err) {
+      console.error(err);
+    }
+    if (isEdit && editIndex >= 0) {
+      return Math.max(0, Math.trunc(onHandPcs + Math.trunc(toNum(rowPcs))));
+    }
+    return onHandPcs;
+  };
+
   const resetWeightToAvailable = (availableWeight) => {
     overStockConfirmedRef.current = "";
     const nextW = availableWeight > 0 ? truncateCaratNumber(availableWeight, caratFormat) : "";
     setEntry((prev) => recalcEntryAmount({ ...prev, weight: nextW, availableWeight }));
+  };
+
+  const resetPcsToAvailable = (availablePcs) => {
+    overPcsConfirmedRef.current = "";
+    const nextPcs = availablePcs > 0 ? String(Math.trunc(availablePcs)) : "0";
+    setEntry((prev) => recalcEntryAmount({ ...prev, pcs: nextPcs, availablePcs }));
   };
 
   const handleWeightBlur = async () => {
@@ -796,9 +829,37 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     }
   };
 
+  const handlePcsBlur = async () => {
+    if (readOnly) return;
+    const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
+    const pcsVal = Math.max(0, Math.trunc(toNum(entry.pcs)));
+    if (!lotNo || pcsVal <= 0) return;
+    const availablePcs = await resolveAvailablePcs(
+      lotNo,
+      entry.availablePcs,
+      editIndex >= 0 ? items[editIndex]?.pcs : 0
+    );
+    setEntry((prev) => ({ ...prev, availablePcs }));
+    const confirmKey = `${lotNo}|${pcsVal}`;
+    if (pcsVal > Math.max(availablePcs, 0) && overPcsConfirmedRef.current !== confirmKey) {
+      showStockConfirm(
+        `Memo pcs (${pcsVal}) exceed available stock pcs (${Math.max(availablePcs, 0)}) for lot ${lotNo}. Do you want to continue?`,
+        () => {
+          overPcsConfirmedRef.current = confirmKey;
+          closeWarning();
+        },
+        () => {
+          resetPcsToAvailable(availablePcs);
+          closeWarning();
+        }
+      );
+    }
+  };
+
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
     overStockConfirmedRef.current = "";
+    overPcsConfirmedRef.current = "";
     try {
       const res = await getSolitaireMemoOutLotDetail({
         lotNo,
@@ -816,7 +877,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       const weight = getNumVal(lot, "Weight", "Carats");
       const mrp = getNumVal(lot, "MRP");
       const back = getNumVal(lot, "Back");
-      const pcs = getNumVal(lot, "Pcs") || 0;
+      const pcs = Math.max(0, Math.trunc(getNumVal(lot, "Pcs")));
       let rate = getNumVal(lot, "Rate");
       if (rate === 0 && mrp !== 0) rate = Math.round(((100 + back) * mrp) / 100 * 10000) / 10000;
 
@@ -832,6 +893,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
           weight,
           availableWeight,
           pcs,
+          availablePcs: pcs,
           mrp,
           back,
           rate,
@@ -848,6 +910,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
 
   const commitAddItem = (row, lotNo) => {
     overStockConfirmedRef.current = "";
+    overPcsConfirmedRef.current = "";
     setItems((prev) => {
       if (editIndex >= 0 && editIndex < prev.length) {
         const copy = [...prev];
@@ -881,17 +944,24 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       entry.availableWeight,
       editIndex >= 0 ? items[editIndex]?.weight : 0
     );
+    const availablePcs = await resolveAvailablePcs(
+      lotNo,
+      entry.availablePcs,
+      editIndex >= 0 ? items[editIndex]?.pcs : 0
+    );
 
     let purchaseBack = back;
     if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
 
+    const pcsVal = Math.max(0, Math.trunc(toNum(entry.pcs, 0)));
     const row = {
       ...entry,
       lotNo,
       itemName: entry.itemName || lotSel?.label || "",
       weight: truncateCaratNumber(weight, caratFormat),
       availableWeight,
-      pcs: toNum(entry.pcs, 0),
+      pcs: pcsVal,
+      availablePcs,
       mrp,
       back: Math.round(purchaseBack * 100) / 100,
       rate,
@@ -904,6 +974,26 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       returnCarats: toNum(entry.returnCarats)
     };
 
+    const confirmPcsKey = `${lotNo}|${pcsVal}`;
+    const checkPcsAndCommit = () => {
+      if (pcsVal > 0 && pcsVal > Math.max(availablePcs, 0) && overPcsConfirmedRef.current !== confirmPcsKey) {
+        showStockConfirm(
+          `Memo pcs (${pcsVal}) exceed available stock pcs (${Math.max(availablePcs, 0)}) for lot ${lotNo}. Do you want to continue?`,
+          () => {
+            overPcsConfirmedRef.current = confirmPcsKey;
+            closeWarning();
+            commitAddItem(row, lotNo);
+          },
+          () => {
+            resetPcsToAvailable(availablePcs);
+            closeWarning();
+          }
+        );
+        return;
+      }
+      commitAddItem(row, lotNo);
+    };
+
     const weightRounded = roundCts(weight);
     const confirmKey = `${lotNo}|${weightRounded}`;
     if ((availableWeight <= 0 || isMemoWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
@@ -912,7 +1002,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
         () => {
           overStockConfirmedRef.current = confirmKey;
           closeWarning();
-          commitAddItem(row, lotNo);
+          checkPcsAndCommit();
         },
         () => {
           resetWeightToAvailable(availableWeight);
@@ -922,25 +1012,35 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
       return;
     }
 
-    commitAddItem(row, lotNo);
+    checkPcsAndCommit();
   };
 
   const handleEditRow = async (idx) => {
     const r = items[idx];
     if (!r) return;
     overStockConfirmedRef.current = "";
+    overPcsConfirmedRef.current = "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
     let availableWeight = toNum(r.availableWeight);
+    let availablePcs = Math.max(0, Math.trunc(toNum(r.availablePcs)));
     if (r.lotNo) {
       try {
-        const onHand = await fetchLotOnHand(r.lotNo);
-        availableWeight = isEdit ? roundCts(onHand + toNum(r.weight)) : onHand;
+        const detail = await fetchLotOnHandDetail(r.lotNo);
+        if (detail) {
+          availableWeight = isEdit ? roundCts(detail.weight + toNum(r.weight)) : detail.weight;
+          availablePcs = isEdit ? Math.max(0, Math.trunc(detail.pcs + toNum(r.pcs))) : detail.pcs;
+        }
       } catch (err) {
         console.error(err);
       }
     }
-    setEntry({ ...emptyItem(), ...r, availableWeight: availableWeight || r.availableWeight || "" });
+    setEntry({
+      ...emptyItem(),
+      ...r,
+      availableWeight: availableWeight || r.availableWeight || "",
+      availablePcs: availablePcs ?? r.availablePcs ?? ""
+    });
   };
 
   const handleDeleteRow = (idx) => {
@@ -1378,7 +1478,7 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
                       </Col>
                       <Col xs={6} sm={4} md={1}>
                         <Label className="form-label mb-1">{t("Pcs")}</Label>
-                        <Input type="number" className="form-control-sm" style={fieldH} value={entry.pcs} onChange={(e) => onEntryChange("pcs", e.target.value)} />
+                        <Input type="number" className="form-control-sm" style={fieldH} value={entry.pcs} onChange={(e) => onEntryChange("pcs", e.target.value)} onBlur={handlePcsBlur} />
                       </Col>
                       <Col xs={6} sm={4} md={1}>
                         <Label className="form-label mb-1">{t("MRP")}</Label>

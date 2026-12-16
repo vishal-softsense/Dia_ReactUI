@@ -104,8 +104,9 @@ const getRowVal = (row, ...keys) => {
 const getRowDateRaw = (row) => getRowVal(row, "TrnDate", "trnDate", "ConDATE", "conDATE", "condate", "Date", "date");
 const getRowDueDateRaw = (row) => getRowVal(row, "ConDATE", "conDATE", "condate");
 
-const GROUPED_SUM_COLUMNS = ["Carats", "Estimate", "Return", "Balance", "Price", "BalanceAmt"];
+const GROUPED_SUM_COLUMNS = ["Pcs", "Carats", "Estimate", "Return", "Balance", "Price", "BalanceAmt"];
 const GROUPED_DECIMALS = {
+    Pcs: 0,
     Carats: 3,
     Estimate: 2,
     Return: 3,
@@ -116,6 +117,7 @@ const GROUPED_DECIMALS = {
 
 const getGroupedNumeric = (row, key) => {
     const aliases = {
+        Pcs: ["Pcs", "pcs"],
         Carats: ["Carats", "carats"],
         Estimate: ["Estimate", "estimate"],
         Return: ["Return", "return"],
@@ -127,6 +129,9 @@ const getGroupedNumeric = (row, key) => {
 };
 
 const formatGroupedSumCell = (colKey, totals, caratFmt) => {
+    if (colKey === "Pcs") {
+        return String(Math.round(Number(totals?.Pcs || 0)));
+    }
     if (colKey === "Price") {
         const carats = Number(totals?.Carats) || 0;
         const amount = Number(totals?.BalanceAmt) || 0;
@@ -799,7 +804,7 @@ const MixConsignmentReport = () => {
                     ? `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`
                     : `<strong>${escapeHtml(t("Party"))}:</strong> ${escapeHtml(getRowVal(section.first, "Party", "party"))} &nbsp;|&nbsp; <strong>${escapeHtml(t("Memo No"))}:</strong> ${escapeHtml(section.groupKey)} &nbsp;|&nbsp; <strong>${escapeHtml(t("Date"))}:</strong> ${escapeHtml(formatReportDisplayDate(getRowDueDateRaw(section.first)))}`;
 
-            bodyRows += `<tr class="memo-info"><td colspan="10">${infoText}</td></tr>`;
+            bodyRows += `<tr class="memo-info"><td colspan="11">${infoText}</td></tr>`;
 
             section.rows.forEach((row) => {
                 bodyRows += `
@@ -808,6 +813,7 @@ const MixConsignmentReport = () => {
                         <td class="col-text">${escapeHtml(getRowVal(row, "MemoNo", "memoNo"))}</td>
                         <td class="col-text">${escapeHtml(getRowVal(row, "Lotno", "lotno"))}</td>
                         <td class="col-product">${escapeHtml(getRowVal(row, "ItemName", "itemName"))}</td>
+                        <td class="col-num">${escapeHtml(String(Math.round(getGroupedNumeric(row, "Pcs"))))}</td>
                         <td class="col-num">${escapeHtml(formatCarat(getGroupedNumeric(row, "Carats"), caratFormat))}</td>
                         <td class="col-num">${escapeHtml(fmtFixed(getGroupedNumeric(row, "Estimate"), GROUPED_DECIMALS.Estimate))}</td>
                         <td class="col-num">${escapeHtml(formatCarat(getGroupedNumeric(row, "Return"), caratFormat))}</td>
@@ -851,7 +857,7 @@ const MixConsignmentReport = () => {
         const tableHtml = `
             <table id="dynamic-mixconsignment-report-table">
                 <colgroup>
-                    <col /><col /><col /><col /><col />
+                    <col /><col /><col /><col /><col /><col />
                     <col /><col /><col /><col /><col />
                 </colgroup>
                 <thead>
@@ -860,6 +866,7 @@ const MixConsignmentReport = () => {
                         <th>MemoNo</th>
                         <th>${escapeHtml(t("LotNo"))}</th>
                         <th>${escapeHtml(t("Product"))}</th>
+                        <th>${escapeHtml(t("Pcs"))}</th>
                         <th>${escapeHtml(t("Carats"))}</th>
                         <th>${escapeHtml(t("Purchase"))}</th>
                         <th>${escapeHtml(t("Return"))}</th>
@@ -892,6 +899,9 @@ const MixConsignmentReport = () => {
     };
 
     const renderGroupedValue = (row, key) => {
+        if (key === "Pcs") {
+            return String(Math.round(getGroupedNumeric(row, key)));
+        }
         if (["Carats", "Return", "Balance"].includes(key)) {
             return formatCarat(getGroupedNumeric(row, key), caratFormat);
         }
@@ -915,6 +925,7 @@ const MixConsignmentReport = () => {
             const rows = grouped[memoNo] || [];
             const first = rows[0];
 
+            const totalPcs = rows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
             const totalCarats = rows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
             const totalAmount = rows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
             const totalEstimate = rows.reduce((s, r) => s + Number(getRowVal(r, "Estimate", "estimate") || 0), 0);
@@ -932,6 +943,7 @@ const MixConsignmentReport = () => {
                 MemoNo: memoNo,
                 Lotno: "",
                 ItemName: "Total",
+                Pcs: totalPcs,
                 Carats: totalCarats,
                 Price: totalPrice,
                 Amount: totalAmount,
@@ -955,6 +967,7 @@ const MixConsignmentReport = () => {
 
     const getTableTotals = (table) => {
         const rows = table.getFilteredRowModel().rows.map((r) => r.original);
+        let totalPcs = 0;
         let totalCarats = 0;
         let totalAmount = 0;
         let totalEstimate = 0;
@@ -964,6 +977,7 @@ const MixConsignmentReport = () => {
 
         rows.forEach((r) => {
             if (r?.isParent) {
+                totalPcs += Number(getRowVal(r, "Pcs", "pcs") || 0);
                 totalCarats += Number(getRowVal(r, "Carats", "carats") || 0);
                 totalAmount += Number(getRowVal(r, "Amount", "amount") || 0);
                 totalEstimate += Number(getRowVal(r, "Estimate", "estimate") || 0);
@@ -973,24 +987,26 @@ const MixConsignmentReport = () => {
             }
         });
 
-        return { totalCarats, totalAmount, totalEstimate, totalReturn, totalBalance, totalBalanceAmt };
+        return { totalPcs, totalCarats, totalAmount, totalEstimate, totalReturn, totalBalance, totalBalanceAmt };
     };
 
     const getSummaryTotals = (table) => {
         const rows = table.getFilteredRowModel().rows.map((r) => r.original);
+        let totalPcs = 0;
         let totalCarats = 0;
         let totalPurchased = 0;
         let totalReturn = 0;
         let totalBalance = 0;
 
         rows.forEach((r) => {
+            totalPcs += Number(getRowVal(r, "TotalPcs", "totalPcs") || 0);
             totalCarats += Number(getRowVal(r, "TotalCarats", "totalCarats") || 0);
             totalPurchased += Number(getRowVal(r, "PurchasedCarats", "purchasedCarats") || 0);
             totalReturn += Number(getRowVal(r, "ReturnCarats", "returnCarats") || 0);
             totalBalance += Number(getRowVal(r, "BalanceCarats", "balanceCarats") || 0);
         });
 
-        return { totalCarats, totalPurchased, totalReturn, totalBalance };
+        return { totalPcs, totalCarats, totalPurchased, totalReturn, totalBalance };
     };
 
     const renderSubRows = useCallback(
@@ -1119,6 +1135,16 @@ const MixConsignmentReport = () => {
             { header: t("Lot No"), accessorKey: "Lotno", cell: ({ row }) => dashText(getRowVal(row.original, "Lotno", "lotno")) },
             { header: t("Item Name"), accessorKey: "ItemName", cell: ({ row }) => dashText(getRowVal(row.original, "ItemName", "itemName")) },
             {
+                header: t("Pcs"),
+                accessorKey: "Pcs",
+                className: "text-end",
+                cell: ({ row }) => Math.round(Number(getRowVal(row.original, "Pcs", "pcs") || 0)),
+                footer: ({ table }) => {
+                    const { totalPcs } = getTableTotals(table);
+                    return <span className="fw-bold text-end d-block">{Math.round(Number(totalPcs || 0))}</span>;
+                }
+            },
+            {
                 header: t("Carats"),
                 accessorKey: "Carats",
                 className: "text-end",
@@ -1209,6 +1235,20 @@ const MixConsignmentReport = () => {
                 footer: () => <span className="fw-bold">{t("Total")}</span>
             },
             {
+                header: t("Pcs"),
+                accessorKey: "TotalPcs",
+                className: "text-end",
+                cell: ({ row }) => (
+                    <span style={{ backgroundColor: "rgb(204, 204, 255)", display: "block", padding: "2px 4px" }}>
+                        {Math.round(Number(getRowVal(row.original, "TotalPcs", "totalPcs") || 0))}
+                    </span>
+                ),
+                footer: ({ table }) => {
+                    const { totalPcs } = getSummaryTotals(table);
+                    return <span className="fw-bold text-end d-block">{Math.round(Number(totalPcs || 0))}</span>;
+                }
+            },
+            {
                 header: t("Carats"),
                 accessorKey: "TotalCarats",
                 className: "text-end",
@@ -1275,15 +1315,17 @@ const MixConsignmentReport = () => {
                 return;
             }
 
-            const headers = ["Category", "Carats", "Purchased", "Return", "Balance"];
+            const headers = ["Category", "Pcs", "Carats", "Purchased", "Return", "Balance"];
             const rows = summaryRows.map((r) => [
                 dashText(getRowVal(r, "ItemCategory", "itemCategory")),
+                Math.round(Number(getRowVal(r, "TotalPcs", "totalPcs") || 0)),
                 formatCarat(getRowVal(r, "TotalCarats", "totalCarats"), caratFormat),
                 formatCarat(getRowVal(r, "PurchasedCarats", "purchasedCarats"), caratFormat),
                 formatCarat(getRowVal(r, "ReturnCarats", "returnCarats"), caratFormat),
                 formatCarat(getRowVal(r, "BalanceCarats", "balanceCarats"), caratFormat)
             ]);
 
+            const totalPcs = summaryRows.reduce((s, r) => s + Number(getRowVal(r, "TotalPcs", "totalPcs") || 0), 0);
             const totalCarats = summaryRows.reduce((s, r) => s + Number(getRowVal(r, "TotalCarats", "totalCarats") || 0), 0);
             const totalPurchased = summaryRows.reduce(
                 (s, r) => s + Number(getRowVal(r, "PurchasedCarats", "purchasedCarats") || 0),
@@ -1297,6 +1339,7 @@ const MixConsignmentReport = () => {
 
             rows.push([
                 "Total",
+                Math.round(totalPcs),
                 formatCarat(totalCarats, caratFormat),
                 formatCarat(totalPurchased, caratFormat),
                 formatCarat(totalReturn, caratFormat),
@@ -1322,6 +1365,7 @@ const MixConsignmentReport = () => {
             "Party",
             "Lot No",
             "Item Name",
+            "Pcs",
             "Carats",
             "Price",
             "Amount",
@@ -1347,6 +1391,7 @@ const MixConsignmentReport = () => {
             dashText(getRowVal(r, "Party", "party")),
             dashText(getRowVal(r, "Lotno", "lotno")),
             dashText(getRowVal(r, "ItemName", "itemName")),
+            Math.round(Number(getRowVal(r, "Pcs", "pcs") || 0)),
             formatCarat(getRowVal(r, "Carats", "carats"), caratFormat),
             fmtFixed(getRowVal(r, "Price", "price"), 2),
             fmtFixed(getRowVal(r, "Amount", "amount"), 2),
@@ -1363,6 +1408,7 @@ const MixConsignmentReport = () => {
             dashText(getRowVal(r, "StockType", "stockType"))
         ]);
 
+        const totalPcs = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
         const totalCarats = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
         const totalAmount = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
         const totalEstimate = reportRows.reduce((s, r) => s + Number(getRowVal(r, "Estimate", "estimate") || 0), 0);
@@ -1380,6 +1426,7 @@ const MixConsignmentReport = () => {
             "",
             "",
             "",
+            Math.round(totalPcs),
             formatCarat(totalCarats, caratFormat),
             fmtFixed(totalPrice, 2),
             fmtFixed(totalAmount, 2),
@@ -1833,6 +1880,7 @@ const MixConsignmentReport = () => {
                                                 <col style={{ width: "70px" }} />
                                                 <col style={{ width: "110px" }} />
                                                 <col style={{ width: "220px" }} />
+                                                <col style={{ width: "75px" }} />
                                                 <col style={{ width: "90px" }} />
                                                 <col style={{ width: "90px" }} />
                                                 <col style={{ width: "90px" }} />
@@ -1847,6 +1895,7 @@ const MixConsignmentReport = () => {
                                                     <th>MemoNo</th>
                                                     <th>{t("LotNo")}</th>
                                                     <th>{t("Product")}</th>
+                                                    <th className="text-end">{t("Pcs")}</th>
                                                     <th className="text-end">{t("Carats")}</th>
                                                     <th className="text-end">{t("Purchase")}</th>
                                                     <th className="text-end">{t("Return")}</th>
@@ -1859,7 +1908,7 @@ const MixConsignmentReport = () => {
                                                 {groupedReportData.sections.map((section) => (
                                                     <React.Fragment key={section.groupKey}>
                                                         <tr className="memo-info">
-                                                            <td colSpan={11} className="text-start">
+                                                            <td colSpan={12} className="text-start">
                                                                 {filters.groupBy === "PartyName" ? (
                                                                     <>
                                                                         <strong>{t("Party")}:</strong> {dashText(section.groupKey)} &nbsp;|&nbsp;
@@ -1901,6 +1950,7 @@ const MixConsignmentReport = () => {
                                                                     </td>
                                                                     <td className="text-center">{dashText(getRowVal(row, "Lotno", "lotno"))}</td>
                                                                     <td className="text-center">{dashText(getRowVal(row, "ItemName", "itemName"))}</td>
+                                                                    <td className="text-end">{renderGroupedValue(row, "Pcs")}</td>
                                                                     <td className="text-end">{renderGroupedValue(row, "Carats")}</td>
                                                                     <td className="text-end">{renderGroupedValue(row, "Estimate")}</td>
                                                                     <td className="text-end">{renderGroupedValue(row, "Return")}</td>

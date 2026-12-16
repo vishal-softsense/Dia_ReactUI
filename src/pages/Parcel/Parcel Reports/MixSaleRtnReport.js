@@ -128,6 +128,7 @@ const getRowDateRaw = (row) => getRowVal(row, "ConDATE", "conDATE", "condate", "
 
 const getTableTotals = (table) => {
     const rows = table.getFilteredRowModel().rows.map((r) => r.original);
+    let parentPcs = 0;
     let parentIssueCarat = 0;
     let parentCarat = 0;
     let parentAmt = 0;
@@ -136,6 +137,7 @@ const getTableTotals = (table) => {
 
     rows.forEach((r) => {
         if (r?.isParent) {
+            parentPcs += Number(getRowVal(r, "Pcs", "pcs") || 0);
             parentIssueCarat += Number(getRowVal(r, "IssueCarats", "issueCarats") || 0);
             parentCarat += Number(getRowVal(r, "Carats", "carats") || 0);
             parentAmt += Number(getRowVal(r, "Amount", "amount") || 0);
@@ -144,7 +146,7 @@ const getTableTotals = (table) => {
         }
     });
 
-    return { parentIssueCarat, parentCarat, parentAmt, parentINR, parentUSD };
+    return { parentPcs, parentIssueCarat, parentCarat, parentAmt, parentINR, parentUSD };
 };
 
 const mapDropdownItems = (list) => {
@@ -446,6 +448,7 @@ const MixSaleRtnReport = () => {
             const rows = grouped[invnoKey] || [];
             const first = rows[0];
 
+            const totalPcs = rows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
             const totalIssueCarat = rows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
             const totalCarat = rows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
             const totalAmount = rows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
@@ -472,6 +475,7 @@ const MixSaleRtnReport = () => {
                 SieveId: "",
                 Party: getRowVal(first, "Party", "party"),
                 Item: "Total",
+                Pcs: totalPcs,
                 IssueCarats: totalIssueCarat,
                 Discount: "",
                 ReturnCarats: "",
@@ -621,6 +625,15 @@ const MixSaleRtnReport = () => {
             { header: t("Size"), accessorKey: "SizeId", cell: ({ row }) => dashText(getRowVal(row.original, "SizeId", "sizeId")) },
             { header: t("Sieve"), accessorKey: "SieveId", cell: ({ row }) => dashText(getRowVal(row.original, "SieveId", "sieveId")) },
             {
+                header: t("Pcs"),
+                accessorKey: "Pcs",
+                cell: ({ row }) => Math.round(Number(getRowVal(row.original, "Pcs", "pcs") || 0)),
+                footer: ({ table }) => {
+                    const { parentPcs } = getTableTotals(table);
+                    return <span className="fw-bold text-end d-block">{Math.round(Number(parentPcs || 0))}</span>;
+                }
+            },
+            {
                 header: t("Issue Carats"),
                 accessorKey: "IssueCarats",
                 cell: ({ row }) => formatCarat(getRowVal(row.original, "IssueCarats", "issueCarats"), caratFormat),
@@ -710,6 +723,7 @@ const MixSaleRtnReport = () => {
             "Clarity",
             "Size",
             "Sieve",
+            "Pcs",
             "Issue Carats",
             "Reje P",
             "Rejection",
@@ -736,6 +750,7 @@ const MixSaleRtnReport = () => {
             dashText(getRowVal(row, "ClarityId", "clarityId")),
             dashText(getRowVal(row, "SizeId", "sizeId")),
             dashText(getRowVal(row, "SieveId", "sieveId")),
+            Math.round(Number(getRowVal(row, "Pcs", "pcs") || 0)),
             formatCarat(getRowVal(row, "IssueCarats", "issueCarats"), caratFormat),
             fmtFixed(getRowVal(row, "Discount", "discount"), 2),
             formatCarat(getRowVal(row, "ReturnCarats", "returnCarats"), caratFormat),
@@ -751,6 +766,7 @@ const MixSaleRtnReport = () => {
             dashText(getRowVal(row, "StockType", "stockType"))
         ]);
 
+        const totalPcs = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "Pcs", "pcs") || 0), 0);
         const totalIssueCarat = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "IssueCarats", "issueCarats") || 0), 0);
         const totalCarat = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "Carats", "carats") || 0), 0);
         const totalAmt = filteredReportRows.reduce((s, r) => s + Number(getRowVal(r, "Amount", "amount") || 0), 0);
@@ -769,6 +785,7 @@ const MixSaleRtnReport = () => {
             "",
             "",
             "",
+            Math.round(totalPcs),
             formatCarat(totalIssueCarat, caratFormat),
             "",
             "",

@@ -472,13 +472,16 @@ const JewelleryStockHistoryReport = () => {
       "StockIn",
       "StockInPrice",
       "StockInAmount",
+      "InPcs",
       "StockOut",
       "StockOutPrice",
       "StockOutAmount",
+      "OutPcs",
       ...(showCOGS ? ["COGS"] : []),
       "BalanceStock",
       "BalancePrice",
-      "BalanceAmount"
+      "BalanceAmount",
+      "BalancePcs"
     ];
 
     const amtDecimals = 2;
@@ -487,8 +490,10 @@ const JewelleryStockHistoryReport = () => {
     const grandTotals = {
       StockIn: 0,
       StockInAmount: 0,
+      InPcs: 0,
       StockOut: 0,
       StockOutAmount: 0,
+      OutPcs: 0,
       COGS: 0
     };
 
@@ -497,12 +502,15 @@ const JewelleryStockHistoryReport = () => {
 
     groupOrder.forEach((stockId) => {
       const items = grouped.get(stockId) || [];
-      const subtotal = { StockIn: 0, StockInAmount: 0, StockOut: 0, StockOutAmount: 0, COGS: 0 };
+      const subtotal = { StockIn: 0, StockInAmount: 0, InPcs: 0, StockOut: 0, StockOutAmount: 0, OutPcs: 0, COGS: 0 };
 
-      rows.push([`StockID:${stockId}`, "", "", "", "", "", "", "", "", "", "", "", ...(showCOGS ? [""] : [])]);
+      rows.push([`StockID:${stockId}`, "", "", "", "", "", "", "", "", "", "", "", "", "", "", ...(showCOGS ? [""] : [])]);
 
       items.forEach((item) => {
         const trnDate = getRowVal(item, "TrnType") === "OpStk" ? opStkDate : formatDateYMDToDMY(getRowVal(item, "TrnDate"));
+        const inPcsVal = Math.round(Number(getRowVal(item, "InPcs", "inPcs") || getRowVal(item, "StockIn") || 0));
+        const outPcsVal = Math.round(Number(getRowVal(item, "OutPcs", "outPcs") || getRowVal(item, "StockOut") || 0));
+        const balPcsVal = Math.round(Number(getRowVal(item, "BalancePcs", "balancePcs") || getRowVal(item, "BalanceStock") || 0));
         const rowData = [
           trnDate || "",
           getRowVal(item, "TrnType") || "",
@@ -510,9 +518,11 @@ const JewelleryStockHistoryReport = () => {
           formatCarat(getRowVal(item, "StockIn"), caratFormat),
           fmtFixed(getRowVal(item, "StockInPrice"), priceDecimals),
           fmtFixed(getRowVal(item, "StockInAmount"), amtDecimals),
+          inPcsVal,
           formatCarat(getRowVal(item, "StockOut"), caratFormat),
           fmtFixed(getRowVal(item, "StockOutPrice"), priceDecimals),
-          fmtFixed(getRowVal(item, "StockOutAmount"), amtDecimals)
+          fmtFixed(getRowVal(item, "StockOutAmount"), amtDecimals),
+          outPcsVal
         ];
 
         if (showCOGS) {
@@ -522,21 +532,26 @@ const JewelleryStockHistoryReport = () => {
         rowData.push(
           formatCarat(getRowVal(item, "BalanceStock"), caratFormat),
           fmtFixed(getRowVal(item, "BalancePrice"), priceDecimals),
-          fmtFixed(getRowVal(item, "BalanceAmount"), amtDecimals)
+          fmtFixed(getRowVal(item, "BalanceAmount"), amtDecimals),
+          balPcsVal
         );
 
         rows.push(rowData);
 
         subtotal.StockIn += Number(getRowVal(item, "StockIn") || 0);
         subtotal.StockInAmount += Number(getRowVal(item, "StockInAmount") || 0);
+        subtotal.InPcs += inPcsVal;
         subtotal.StockOut += Number(getRowVal(item, "StockOut") || 0);
         subtotal.StockOutAmount += Number(getRowVal(item, "StockOutAmount") || 0);
+        subtotal.OutPcs += outPcsVal;
         if (showCOGS) subtotal.COGS += Number(getRowVal(item, "COGS") || 0);
 
         grandTotals.StockIn += Number(getRowVal(item, "StockIn") || 0);
         grandTotals.StockInAmount += Number(getRowVal(item, "StockInAmount") || 0);
+        grandTotals.InPcs += inPcsVal;
         grandTotals.StockOut += Number(getRowVal(item, "StockOut") || 0);
         grandTotals.StockOutAmount += Number(getRowVal(item, "StockOutAmount") || 0);
+        grandTotals.OutPcs += outPcsVal;
         if (showCOGS) grandTotals.COGS += Number(getRowVal(item, "COGS") || 0);
       });
 
@@ -547,16 +562,18 @@ const JewelleryStockHistoryReport = () => {
         formatCarat(subtotal.StockIn, caratFormat),
         "",
         subtotal.StockInAmount.toFixed(amtDecimals),
+        Math.round(subtotal.InPcs),
         formatCarat(subtotal.StockOut, caratFormat),
         "",
-        subtotal.StockOutAmount.toFixed(amtDecimals)
+        subtotal.StockOutAmount.toFixed(amtDecimals),
+        Math.round(subtotal.OutPcs)
       ];
 
       if (showCOGS) {
         subtotalRow.push(subtotal.COGS.toFixed(priceDecimals));
       }
 
-      subtotalRow.push("", "", "");
+      subtotalRow.push("", "", "", "");
       rows.push(subtotalRow);
     });
 
@@ -567,16 +584,18 @@ const JewelleryStockHistoryReport = () => {
       formatCarat(grandTotals.StockIn, caratFormat),
       "",
       grandTotals.StockInAmount.toFixed(amtDecimals),
+      Math.round(grandTotals.InPcs),
       formatCarat(grandTotals.StockOut, caratFormat),
       "",
-      grandTotals.StockOutAmount.toFixed(amtDecimals)
+      grandTotals.StockOutAmount.toFixed(amtDecimals),
+      Math.round(grandTotals.OutPcs)
     ];
 
     if (showCOGS) {
       grandTotalRow.push(grandTotals.COGS.toFixed(priceDecimals));
     }
 
-    grandTotalRow.push("", "", "");
+    grandTotalRow.push("", "", "", "");
     rows.push(grandTotalRow);
 
     await exportToExcel(columns, rows, "JewStock-History", "JewStock-History");
@@ -668,19 +687,22 @@ const JewelleryStockHistoryReport = () => {
       { header: t("StockIn"), key: "StockIn", align: "right" },
       { header: t("StockInPrice"), key: "StockInPrice", align: "right" },
       { header: t("StockInAmount"), key: "StockInAmount", align: "right" },
+      { header: t("In Pcs"), key: "InPcs", align: "right" },
       { header: t("StockOut"), key: "StockOut", align: "right" },
       { header: t("StockOutPrice"), key: "StockOutPrice", align: "right" },
       { header: t("StockOutAmount"), key: "StockOutAmount", align: "right" },
+      { header: t("Out Pcs"), key: "OutPcs", align: "right" },
       ...(showCOGS ? [{ header: t("COGS"), key: "COGS", align: "right" }] : []),
       { header: t("BalanceStock"), key: "BalanceStock", align: "right" },
       { header: t("BalancePrice"), key: "BalancePrice", align: "right" },
-      { header: t("BalanceAmount"), key: "BalanceAmount", align: "right" }
+      { header: t("BalanceAmount"), key: "BalanceAmount", align: "right" },
+      { header: t("Balance Pcs"), key: "BalancePcs", align: "right" }
     ];
 
     const amtDecimals = 2;
     const priceDecimals = 2;
 
-    const grandTotals = { StockIn: 0, StockInAmount: 0, StockOut: 0, StockOutAmount: 0, COGS: 0 };
+    const grandTotals = { StockIn: 0, StockInAmount: 0, InPcs: 0, StockOut: 0, StockOutAmount: 0, OutPcs: 0, COGS: 0 };
     const opStkDate = formatDateYMDToDMY(filters.fromDate);
 
     return (
@@ -702,19 +724,25 @@ const JewelleryStockHistoryReport = () => {
           <tbody>
             {groupedForRender.groupOrder.map((stockId) => {
               const items = groupedForRender.grouped.get(stockId) || [];
-              const subtotal = { StockIn: 0, StockInAmount: 0, StockOut: 0, StockOutAmount: 0, COGS: 0 };
+              const subtotal = { StockIn: 0, StockInAmount: 0, InPcs: 0, StockOut: 0, StockOutAmount: 0, OutPcs: 0, COGS: 0 };
 
               items.forEach((item) => {
+                const inPcsVal = Math.round(Number(getRowVal(item, "InPcs", "inPcs") || getRowVal(item, "StockIn") || 0));
+                const outPcsVal = Math.round(Number(getRowVal(item, "OutPcs", "outPcs") || getRowVal(item, "StockOut") || 0));
                 subtotal.StockIn += Number(getRowVal(item, "StockIn") || 0);
                 subtotal.StockInAmount += Number(getRowVal(item, "StockInAmount") || 0);
+                subtotal.InPcs += inPcsVal;
                 subtotal.StockOut += Number(getRowVal(item, "StockOut") || 0);
                 subtotal.StockOutAmount += Number(getRowVal(item, "StockOutAmount") || 0);
+                subtotal.OutPcs += outPcsVal;
                 if (showCOGS) subtotal.COGS += Number(getRowVal(item, "COGS") || 0);
 
                 grandTotals.StockIn += Number(getRowVal(item, "StockIn") || 0);
                 grandTotals.StockInAmount += Number(getRowVal(item, "StockInAmount") || 0);
+                grandTotals.InPcs += inPcsVal;
                 grandTotals.StockOut += Number(getRowVal(item, "StockOut") || 0);
                 grandTotals.StockOutAmount += Number(getRowVal(item, "StockOutAmount") || 0);
+                grandTotals.OutPcs += outPcsVal;
                 if (showCOGS) grandTotals.COGS += Number(getRowVal(item, "COGS") || 0);
               });
 
@@ -746,6 +774,12 @@ const JewelleryStockHistoryReport = () => {
                           // Decimals
                           if (col.key === "StockIn" || col.key === "StockOut" || col.key === "BalanceStock") {
                             val = formatCarat(val, caratFormat);
+                          } else if (col.key === "InPcs") {
+                            val = Math.round(Number(val || getRowVal(item, "StockIn") || 0));
+                          } else if (col.key === "OutPcs") {
+                            val = Math.round(Number(val || getRowVal(item, "StockOut") || 0));
+                          } else if (col.key === "BalancePcs") {
+                            val = Math.round(Number(val || getRowVal(item, "BalanceStock") || 0));
                           } else if (col.key === "StockInPrice" || col.key === "StockOutPrice" || col.key === "BalancePrice" || col.key === "COGS") {
                             val = fmtFixed(val, priceDecimals);
                           } else if (col.key === "StockInAmount" || col.key === "StockOutAmount" || col.key === "BalanceAmount") {
@@ -800,12 +834,15 @@ const JewelleryStockHistoryReport = () => {
                     <td style={{ textAlign: "right" }}>{formatCarat(subtotal.StockIn, caratFormat)}</td>
                     <td />
                     <td style={{ textAlign: "right" }}>{subtotal.StockInAmount.toFixed(amtDecimals)}</td>
+                    <td style={{ textAlign: "right" }}>{Math.round(subtotal.InPcs)}</td>
                     <td style={{ textAlign: "right" }}>{formatCarat(subtotal.StockOut, caratFormat)}</td>
                     <td />
                     <td style={{ textAlign: "right" }}>{subtotal.StockOutAmount.toFixed(amtDecimals)}</td>
+                    <td style={{ textAlign: "right" }}>{Math.round(subtotal.OutPcs)}</td>
                     {showCOGS && (
                       <td style={{ textAlign: "right" }}>{subtotal.COGS.toFixed(priceDecimals)}</td>
                     )}
+                    <td />
                     <td />
                     <td />
                     <td />
@@ -821,12 +858,15 @@ const JewelleryStockHistoryReport = () => {
               <td style={{ textAlign: "right" }}>{formatCarat(grandTotals.StockIn, caratFormat)}</td>
               <td />
               <td style={{ textAlign: "right" }}>{grandTotals.StockInAmount.toFixed(amtDecimals)}</td>
+              <td style={{ textAlign: "right" }}>{Math.round(grandTotals.InPcs)}</td>
               <td style={{ textAlign: "right" }}>{formatCarat(grandTotals.StockOut, caratFormat)}</td>
               <td />
               <td style={{ textAlign: "right" }}>{grandTotals.StockOutAmount.toFixed(amtDecimals)}</td>
+              <td style={{ textAlign: "right" }}>{Math.round(grandTotals.OutPcs)}</td>
               {showCOGS && (
                 <td style={{ textAlign: "right" }}>{grandTotals.COGS.toFixed(priceDecimals)}</td>
               )}
+              <td />
               <td />
               <td />
               <td />

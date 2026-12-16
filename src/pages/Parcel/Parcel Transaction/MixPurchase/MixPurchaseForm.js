@@ -2141,9 +2141,18 @@ const MixPurchaseForm = ({ mode = "add" }) => {
         toast.warning(t("No consignment Found"));
         return;
       }
+      const first = rawList[0];
+      if (first) {
+        const conPartyCode = getVal(first, "PartyCode", "partyCode");
+        const conPartyName = getStrVal(first, "Party", "party", "PartyName", "partyName");
+        if (conPartyCode && (!partyCode || (memoNo && partyCode !== String(conPartyCode).trim()))) {
+          handlePartyChange({ value: String(conPartyCode), label: conPartyName || String(conPartyCode) });
+        }
+      }
       // MVC FillConToPurTable: Cts=carats, Purchase=carats, Rtn=RtnCts, BalCts=BalanceCts
       const rows = rawList.map((r, i) => {
         const cts = getNumVal(r, "carats", "Carats", "Cts", "cts", "Weight", "weight");
+        const pcs = Math.max(0, Math.trunc(getNumVal(r, "Pcs", "pcs")));
         const purchase = cts;
         const rtn = getNumVal(r, "RtnCts", "rtnCts", "Rtn", "rtn");
         const balFromApi = getVal(r, "BalanceCts", "balanceCts", "BalCts", "balCts");
@@ -2164,6 +2173,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
           lotNo: getStrVal(r, "Lotno", "lotno", "LotNo", "lotNo"),
           itemName: getStrVal(r, "itemname", "ItemName", "itemName"),
           cts,
+          pcs,
+          originalPcs: pcs,
           purchase,
           originalPurchase: purchase,
           rtn,
@@ -2207,6 +2218,24 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     );
   };
 
+  const updateConsignPcs = (idx, pcsRaw) => {
+    const target = consignRows[idx];
+    if (pcsRaw !== "" && target && toNum(target.originalPcs) > 0) {
+      const enteredPcs = Math.max(0, Math.trunc(toNum(pcsRaw)));
+      if (enteredPcs > toNum(target.originalPcs)) {
+        toast.warning(t(`Purchase pcs (${enteredPcs}) exceed consignment pcs (${toNum(target.originalPcs)}) for lot ${target.lotNo || ""}.`));
+      }
+    }
+    setConsignRows((prev) =>
+      prev.map((x, i) => {
+        if (i !== idx) return x;
+        if (pcsRaw === "") return { ...x, pcs: "" };
+        const pcsVal = Math.max(0, Math.trunc(toNum(pcsRaw)));
+        return { ...x, pcs: pcsVal };
+      })
+    );
+  };
+
   /** MVC btnCheckLot: filter/select by entered lot nos; unmatched purchase=0 */
   const showCheckLotNo = () => {
     const lotFilterList = consignLotFilter
@@ -2226,6 +2255,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
           return {
             ...x,
             selected: true,
+            pcs: toNum(x.originalPcs),
             purchase,
             balCts: truncateCaratNumber(bal, caratFormat)
           };
@@ -2233,6 +2263,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
         return {
           ...x,
           selected: false,
+          pcs: 0,
           purchase: 0,
           balCts: truncateCaratNumber(toNum(x.cts), caratFormat)
         };
@@ -2282,7 +2313,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
       const rowStockType = r.stockType || "Diamond";
       const isJewellery = String(rowStockType).toLowerCase() === "jewellery";
 
-      let pcs = isJewellery ? Math.trunc(weight) : 0;
+      const hasModalPcs = r.pcs !== undefined && r.pcs !== null && r.pcs !== "";
+      let pcs = hasModalPcs ? Math.max(0, Math.trunc(toNum(r.pcs))) : (isJewellery ? Math.trunc(weight) : 0);
       let shape = "";
       let color = "";
       let clarity = "";
@@ -2295,10 +2327,11 @@ const MixPurchaseForm = ({ mode = "add" }) => {
           const rows = res.Data || res.data || [];
           const lot = Array.isArray(rows) ? rows[0] : rows;
           if (lot) {
-            // Keep 0 when lot Pcs is 0; do not coerce with || 1
-            pcs = getNumVal(lot, "Pcs");
-            // MVC MixConToMixPurFill Jewellery keeps Pcs = Weight (not overwritten by GetMemoReport1)
-            if (isJewellery) pcs = Math.trunc(weight);
+            // Preserve Pcs from MixConsignment To MixPurchase row (consignment taken); fall back only when unset
+            if (!hasModalPcs) {
+              pcs = getNumVal(lot, "Pcs");
+              if (isJewellery) pcs = Math.trunc(weight);
+            }
             shape = isJewellery ? "" : getStrVal(lot, "Shape", "ShapeId", "PShape");
             color = isJewellery ? "" : getStrVal(lot, "Color", "ColorId", "PColor");
             clarity = isJewellery ? "" : getStrVal(lot, "Clarity", "ClarityId", "PClarity");
@@ -3657,6 +3690,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                         <th style={{ whiteSpace: "nowrap" }}>{t("Consignment No")}</th>
                         <th style={{ whiteSpace: "nowrap" }}>{t("LotNo")}</th>
                         <th className="text-end" style={{ whiteSpace: "nowrap" }}>{t("Cts")}</th>
+                        <th className="text-end" style={{ whiteSpace: "nowrap" }}>{t("Pcs")}</th>
                         <th className="text-end" style={{ whiteSpace: "nowrap" }}>{t("Purchase")}</th>
                         <th className="text-end" style={{ whiteSpace: "nowrap" }}>{t("Return")}</th>
                         <th className="text-end" style={{ whiteSpace: "nowrap" }}>{t("BalCts")}</th>
@@ -3698,6 +3732,17 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                           <td>
                             <Input
                               type="number"
+                              min="0"
+                              step="1"
+                              className="form-control-sm text-end"
+                              style={{ height: 28, minWidth: 65 }}
+                              value={r.pcs}
+                              onChange={(e) => updateConsignPcs(r._idx, e.target.value)}
+                            />
+                          </td>
+                          <td>
+                            <Input
+                              type="number"
                               className="form-control-sm text-end"
                               style={{ height: 28, minWidth: 75 }}
                               value={r.purchase}
@@ -3726,7 +3771,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                       ))}
                       {!filteredConsignRows.length && (
                         <tr>
-                          <td colSpan={12} className="text-center text-muted py-3">
+                          <td colSpan={13} className="text-center text-muted py-3">
                             {t("No records")}
                           </td>
                         </tr>

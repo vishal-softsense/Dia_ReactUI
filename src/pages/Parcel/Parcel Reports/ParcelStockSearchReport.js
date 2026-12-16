@@ -96,6 +96,7 @@ const allColumns = [
     { label: "Item", key: "itemName", fw: "semibold", align: "text-center" },
     { label: "Shape", key: "shape", align: "text-center" },
 
+    { label: "Pcs", key: "pcs", align: "text-end", type: "int" },
     { label: "Carats", key: "carats", align: "text-end", type: "carats" },
     { label: "On Hand", key: "onHand", align: "text-end", type: "decimal3" },
     { label: "Memo Out", key: "memoOut", align: "text-end", type: "decimal3" },
@@ -134,6 +135,7 @@ const getRowVal = (row, ...keys) => {
 const getStockTableTotals = (table) => {
     const rows = table.getFilteredRowModel().rows.map((r) => r.original);
     let totalCarats = 0;
+    let totalPcs = 0;
     let totalOnHand = 0;
     let totalMemoOut = 0;
     let totalAmount = 0;
@@ -143,12 +145,14 @@ const getStockTableTotals = (table) => {
 
     rows.forEach((r) => {
         const carats = Number(getRowVal(r, "carats", "Carats") || 0);
+        const pcs = Number(getRowVal(r, "pcs", "Pcs") || 0);
         const onhand = Number(getRowVal(r, "onHand", "On Hand") || 0);
         const memoout = Number(getRowVal(r, "memoOut", "Memo Out") || 0);
         const costAmt = Number(getRowVal(r, "amount", "purchaseAmount", "PurChaseAmount", "PurchaseAmount") || 0);
         const rate = Number(getRowVal(r, "rate", "MrpAmount", "MRPAmount") || 0);
 
         totalCarats += carats;
+        totalPcs += pcs;
         totalOnHand += onhand;
         totalMemoOut += memoout;
         totalAmount += costAmt;
@@ -156,7 +160,7 @@ const getStockTableTotals = (table) => {
 
     });
 
-    return { totalCarats, totalOnHand, totalMemoOut, totalAmount, totalCostAmount };
+    return { totalCarats, totalPcs, totalOnHand, totalMemoOut, totalAmount, totalCostAmount };
 };
 
 // const allColumns = [
@@ -814,6 +818,12 @@ const ParcelStockSearchReport = () => {
                         return <span className="fw-bold text-end d-block">{formatCarat(totalCarats, caratFormat)}</span>;
                     };
                 }
+                else if (col.key === "pcs") {
+                    footerCallback = ({ table }) => {
+                        const { totalPcs } = getStockTableTotals(table);
+                        return <span className="fw-bold text-end d-block">{Math.round(Number(totalPcs || 0))}</span>;
+                    };
+                }
                 else if (col.key === "onHand") {
                     footerCallback = ({ table }) => {
                         const { totalOnHand } = getStockTableTotals(table);
@@ -888,6 +898,8 @@ const ParcelStockSearchReport = () => {
                         let displayVal = val;
                         if (col.type === "carats") {
                             displayVal = formatCarat(val, caratFormat);
+                        } else if (col.type === "int") {
+                            displayVal = Math.round(Number(val || 0));
                         } else if (col.type === "discount") {
                             displayVal = parseFloat(val || 0).toFixed(2);
                         } else if (col.type === "number") {
@@ -1169,7 +1181,7 @@ const ParcelStockSearchReport = () => {
         DirectPrint: {
             label: "Direct Print",
             headers: [
-                "Status", "Lot No", "Item", "Shape", "Carats", "On Hand", "Memo Out", "Size",
+                "Status", "Lot No", "Item", "Shape", "Pcs", "Carats", "On Hand", "Memo Out", "Size",
                 "Color", "Clarity", "Rate", "Amount", "Box Name", "Item Group ID", "Country", "Memo Party", "Hold Party"
             ],
             mapper: (item) => [
@@ -1177,6 +1189,7 @@ const ParcelStockSearchReport = () => {
                 item.lotNo || item.LotNo || "",
                 item.itemName || item.itemName || "",
                 item.shape || item.Shape || "",
+                Math.round(Number(item.pcs ?? item.Pcs ?? 0)),
                 formatCarat(item.carats ?? item.Carats ?? 0, caratFormat),
                 formatCarat(item.onHand ?? item.OnHand ?? 0, caratFormat),
                 formatCarat(item.memoOut ?? item.MemoOut ?? 0, caratFormat),
@@ -1400,6 +1413,10 @@ const ParcelStockSearchReport = () => {
             (t, x) => t + Number(x.carats || x.Carats || 0),
             0
         );
+        const totalPcs = sourceRows.reduce(
+            (t, x) => t + Number(x.pcs || x.Pcs || 0),
+            0
+        );
         const totalOnHand = sourceRows.reduce(
             (t, x) => t + Number(x.onHand || x.OnHand || 0),
             0
@@ -1420,6 +1437,7 @@ const ParcelStockSearchReport = () => {
             "",
             "",
             "",
+            Math.round(totalPcs),
             formatCarat(totalCarats, caratFormat),
             formatCarat(totalOnHand, caratFormat),
             formatCarat(totalMemoOut, caratFormat),
@@ -2523,6 +2541,12 @@ const ParcelStockSearchReport = () => {
                                                 <td>{get("clarity", "Clarity")}</td>
                                                 <td className="fw-bold bg-light">{t("Carats")}</td>
                                                 <td className="fw-bold text-success">{formatCarat(num("carats", "Carats"), caratFormat)}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="fw-bold bg-light">{t("Pcs")}</td>
+                                                <td className="fw-bold">{Math.round(num("pcs", "Pcs"))}</td>
+                                                <td className="fw-bold bg-light" />
+                                                <td />
                                             </tr>
                                             <tr>
                                                 <td className="fw-bold bg-light">{t("LAB")}</td>

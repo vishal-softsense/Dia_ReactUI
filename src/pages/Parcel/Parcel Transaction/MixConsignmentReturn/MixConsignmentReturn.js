@@ -104,6 +104,7 @@ const mapRowFromApi = (row, idx) => {
     party: getVal(row, "Party"),
     broker: getVal(row, "Broker"),
     item: getVal(row, "Item"),
+    pcs: Math.round(getNumVal(row, "Pcs", "pcs")),
     carats: getNumVal(row, "carats", "Carats"),
     price: getNumVal(row, "Price"),
     pur: getNumVal(row, "Sale", "Pur", "sale"),
@@ -252,13 +253,14 @@ const MixConsignmentReturn = () => {
     () =>
       rows.reduce(
         (acc, r) => ({
+          pcs: acc.pcs + toNum(r.pcs),
           carats: acc.carats + toNum(r.carats),
           pur: acc.pur + toNum(r.pur),
           returnQty: acc.returnQty + toNum(r.returnQty),
           newReturn: acc.newReturn + toNum(r.newReturn),
           balance: acc.balance + toNum(r.balance)
         }),
-        { carats: 0, pur: 0, returnQty: 0, newReturn: 0, balance: 0 }
+        { pcs: 0, carats: 0, pur: 0, returnQty: 0, newReturn: 0, balance: 0 }
       ),
     [rows]
   );
@@ -599,6 +601,7 @@ const MixConsignmentReturn = () => {
                             <th style={{ minWidth: 140, ...stickyTh }}>{t("Party")}</th>
                             <th style={{ minWidth: 100, ...stickyTh }}>{t("Broker")}</th>
                             <th style={{ minWidth: 100, ...stickyTh }}>{t("Item")}</th>
+                            <th className="text-end" style={{ minWidth: 70, ...stickyTh }}>{t("Pcs")}</th>
                             <th className="text-end" style={{ minWidth: 90, ...stickyTh }}>{t("Carats")}</th>
                             <th className="text-end" style={{ minWidth: 90, ...stickyTh }}>{t("Price")}</th>
                             <th className="text-end" style={{ minWidth: 90, ...stickyTh }}>{t("Purchase")}</th>
@@ -616,7 +619,7 @@ const MixConsignmentReturn = () => {
                         <tbody>
                           {rows.length === 0 ? (
                             <tr>
-                              <td colSpan={18} className="text-center text-muted py-4">
+                              <td colSpan={19} className="text-center text-muted py-4">
                                 {t("No records found.")}
                               </td>
                             </tr>
@@ -635,6 +638,7 @@ const MixConsignmentReturn = () => {
                                 <td>{r.party || "-"}</td>
                                 <td>{r.broker || "-"}</td>
                                 <td>{r.item || "-"}</td>
+                                <td className="text-end">{Math.round(toNum(r.pcs))}</td>
                                 <td className="text-end">{fmt(r.carats, 3)}</td>
                                 <td className="text-end">{fmt(r.price, 2)}</td>
                                 <td className="text-end">{fmt(r.pur, 3)}</td>
@@ -665,6 +669,9 @@ const MixConsignmentReturn = () => {
                             <tr>
                               <td colSpan={6} className="text-end" style={{ ...stickyTf, color: "#dc3545" }}>
                                 {t("TOTAL")}
+                              </td>
+                              <td className="text-end" style={{ ...stickyTf, color: "#6495ed" }}>
+                                {Math.round(totals.pcs)}
                               </td>
                               <td className="text-end" style={{ ...stickyTf, color: "#6495ed" }}>
                                 {fmt(totals.carats, 3)}

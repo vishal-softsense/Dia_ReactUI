@@ -147,6 +147,7 @@ const MixPurchaseReturnList = () => {
       "Type",
       "Sub Type",
       "Category",
+      "Pcs",
       "Carats",
       "Amount",
       "Symbol",
@@ -164,6 +165,7 @@ const MixPurchaseReturnList = () => {
       getVal(r, "InvType"),
       getVal(r, "Subtype"),
       getVal(r, "Category"),
+      Math.round(Number(getVal(r, "TotPcs") || getVal(r, "totPcs") || 0)),
       formatCarat(getVal(r, "Weight", "Carats")),
       fmtNum(getVal(r, "Amount")),
       getVal(r, "Symbol"),
@@ -330,6 +332,16 @@ const MixPurchaseReturnList = () => {
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "110px"
+      },
+      {
+        header: t("Pcs"),
+        accessorKey: "TotPcs",
+        accessorFn: (row) => String(Math.round(Number(getVal(row, "TotPcs") || getVal(row, "totPcs") || 0))),
+        enableColumnFilter: true,
+        filterFn: customStringFilterFn,
+        className: "text-end",
+        minWidth: "85px",
+        cell: ({ getValue }) => <div className="text-end">{getValue()}</div>
       },
       {
         header: t("Carats"),

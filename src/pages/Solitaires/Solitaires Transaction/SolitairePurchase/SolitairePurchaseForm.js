@@ -2008,8 +2008,18 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         toast.warning(res?.Data || res?.data || t("No consignment Found"));
         return;
       }
-      const rows = (res.Data || res.data || []).map((r, i) => {
+      const rawData = res.Data || res.data || [];
+      const first = rawData[0];
+      if (first) {
+        const conPartyCode = getVal(first, "PartyCode", "partyCode");
+        const conPartyName = getStrVal(first, "Party", "party", "PartyName", "partyName");
+        if (conPartyCode && (!party?.value || (header.consignmentNo && String(party.value).trim() !== String(conPartyCode).trim()))) {
+          handlePartyChange({ value: String(conPartyCode), label: conPartyName || String(conPartyCode) });
+        }
+      }
+      const rows = rawData.map((r, i) => {
         const ctsVal = toNum(getVal(r, "carats", "BalanceCts"));
+        const pcsVal = Math.max(1, Math.trunc(toNum(getVal(r, "Pcs", "pcs") || 1)));
         return {
           key: i,
           selected: true,
@@ -2018,6 +2028,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
           lotNo: getVal(r, "Lotno", "LotNo"),
           itemName: getVal(r, "itemname", "ItemName"),
           cts: ctsVal,
+          pcs: pcsVal,
           purchase: ctsVal,
           rtn: toNum(getVal(r, "RtnCts")),
           balCts: 0,
@@ -2052,7 +2063,7 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
           lotNo,
           itemName: r.itemName,
           weight,
-          pcs: 1,
+          pcs: Math.max(1, Math.trunc(toNum(r.pcs || 1))),
           mrp: toNum(r.mrp),
           back: toNum(r.back),
           rate,

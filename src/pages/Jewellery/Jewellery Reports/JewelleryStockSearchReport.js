@@ -67,7 +67,7 @@ const STATUS_COLOR = {
 
 const PRINT_HIDE_COLS = [
   "col-video", "col-lab", "col-certno", "col-subcategory",
-  "col-pcs", "col-rate", "col-amount", "col-dia-lab",
+  "col-rate", "col-amount", "col-dia-lab",
   "col-stone-group", "col-stone-lotno", "col-stone-lab", "col-stone-shape",
   "col-stone-color", "col-stone-clarity", "col-stone-pcs", "col-stone-carat",
   "col-stone-price", "col-stone-amount",
@@ -623,6 +623,7 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
 
   const totals = useMemo(() => {
     const t = {
+      grandJewPcs: 0,
       grandAmount: 0, grandGrossWeight: 0, grandNetWeight: 0, grandGoldAmount: 0,
       grandDiaPcs: 0, grandDiaCarat: 0, grandDiaAmt: 0,
       grandStonePcs: 0, grandStoneCarat: 0, grandStoneAmt: 0,
@@ -637,6 +638,7 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
         const diamonds = row?.diamondDetails ?? row?.DiamondDetails ?? [];
         const stones = row?.stoneDetails ?? row?.StoneDetails ?? [];
 
+        t.grandJewPcs += Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
         t.grandAmount += Number(j?.amount ?? j?.Amount ?? 0);
         t.grandGrossWeight += Number(j?.grossWeight ?? j?.GrossWeight ?? 0);
         t.grandNetWeight += Number(j?.netWeight ?? j?.NetWeight ?? 0);
@@ -739,8 +741,7 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
                     {stockId}
                   </td>
                   <td rowSpan={maxRows} className="col-itemname">{jewellery?.itemName ?? jewellery?.ItemName ?? ""}</td>
-                  {/* MVC jewellery-stock-search.js: Pcs column binds Carats (Pcs property left unused) */}
-                  <td rowSpan={maxRows} className="col-pcs text-end">{jewellery?.carats ?? jewellery?.Carats ?? 0}</td>
+                  <td rowSpan={maxRows} className="col-pcs text-end">{Math.round(Number(jewellery?.pcs || jewellery?.Pcs || jewellery?.carats || jewellery?.Carats || 0))}</td>
                   <td rowSpan={maxRows} className="col-rate text-end">{fmtNum(jewellery?.rate ?? jewellery?.Rate)}</td>
                   <td rowSpan={maxRows} className="col-amount text-end">{fmtNum(jewellery?.amount ?? jewellery?.Amount)}</td>
                   <td rowSpan={maxRows} className="col-metaltype">{jewellery?.metalType ?? jewellery?.MetalType ?? ""}</td>
@@ -792,8 +793,8 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
           <tr key={`subtotal-${jewCode}-${groupIndex}`} className="subtotal">
             <td className="col-image" /><td className="col-video" /><td className="col-lab" /><td className="col-certno" />
             <td className="col-category" /><td className="col-subcategory" /><td className="col-status" /><td className="col-stockid" />
-            <td className="col-itemname" />
-            <td className="col-pcs text-end fw-bold">Subtotal:</td>
+            <td className="col-itemname text-end fw-bold">Subtotal:</td>
+            <td className="col-pcs text-end fw-bold">{Math.round(Number(jewellery?.pcs || jewellery?.Pcs || jewellery?.carats || jewellery?.Carats || 0))}</td>
             <td className="col-rate" /><td className="col-amount" />
             <td className="col-metaltype" /><td className="col-metalcolor" /><td className="col-metalpurity" />
             <td className="col-grossweight text-end fw-bold">{fmtNum(jewellery?.grossWeight ?? jewellery?.GrossWeight, 3)}</td>
@@ -822,8 +823,8 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
       <tr key="grand-total" className="grand-total">
         <td className="col-image" /><td className="col-video" /><td className="col-lab" /><td className="col-certno" />
         <td className="col-category" /><td className="col-subcategory" /><td className="col-status" /><td className="col-stockid" />
-        <td className="col-itemname" />
-        <td className="col-pcs text-end fw-bold">Grand Total:</td>
+        <td className="col-itemname text-end fw-bold">Grand Total:</td>
+        <td className="col-pcs text-end fw-bold">{totals.grandJewPcs}</td>
         <td className="col-rate" />
         <td className="col-amount text-end fw-bold">{fmtNum(totals.grandAmount)}</td>
         <td className="col-metaltype" /><td className="col-metalcolor" /><td className="col-metalpurity" />
@@ -1415,7 +1416,7 @@ const JewelleryStockSearchReport = () => {
       // JewelleryRequiredColumnPrint (Default behavior matching MVC)
       hideCols = [
         "col-video", "col-lab", "col-certno", "col-subcategory",
-        "col-pcs", "col-rate", "col-amount", "col-dia-lab",
+        "col-rate", "col-amount", "col-dia-lab",
         "col-stone-group", "col-stone-lotno", "col-stone-lab", "col-stone-shape",
         "col-stone-color", "col-stone-clarity", "col-stone-pcs", "col-stone-carat",
         "col-stone-price", "col-stone-amount",
@@ -1423,7 +1424,7 @@ const JewelleryStockSearchReport = () => {
         "col-settingcharges", "col-handlingcharges", "col-certcharges",
         "col-othercharges", "col-hallmarkcharges"
       ];
-      groupColspan = 21;
+      groupColspan = 22;
       diaColspan = 8;
       stoneColspan = 0;
     }
@@ -1811,7 +1812,7 @@ ${hideCss} { display: none; }
       grouped[key].push(item);
     });
 
-    let grandGrossWt = 0, grandNetWt = 0, grandMetalAmount = 0;
+    let grandJewPcs = 0, grandGrossWt = 0, grandNetWt = 0, grandMetalAmount = 0;
     let grandDiaPcs = 0, grandDiaCrt = 0, grandDiaAmt = 0;
     let grandFinalAmt = 0;
     let grandMakingCharges = 0;
@@ -1840,6 +1841,7 @@ ${hideCss} { display: none; }
           totalDiaAmt += Number(d?.diamondAmount ?? d?.DiamondAmount ?? 0);
         });
 
+        grandJewPcs += Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
         grandGrossWt += Number(j?.grossWeight ?? j?.GrossWeight ?? 0);
         grandNetWt += Number(j?.netWeight ?? j?.NetWeight ?? 0);
         grandMetalAmount += Number(j?.totalMetalAmount ?? j?.TotalMetalAmount ?? 0);
@@ -1862,8 +1864,7 @@ ${hideCss} { display: none; }
             rowData[3] = j?.curStatus ?? j?.CurStatus ?? "";
             rowData[4] = j?.lotNo ?? j?.LotNo ?? "";
             rowData[5] = j?.itemName ?? j?.ItemName ?? "";
-            // MVC Excel Pcs column = Carats
-            rowData[6] = Number(j?.carats ?? j?.Carats ?? 0);
+            rowData[6] = Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
             rowData[7] = j?.metalType ?? j?.MetalType ?? "";
             rowData[8] = j?.jewColor ?? j?.JewColor ?? "";
             rowData[9] = j?.jewPurity ?? j?.JewPurity ?? "";
@@ -1985,9 +1986,11 @@ ${hideCss} { display: none; }
       rowIdx += 2;
     }
 
-    ws.mergeCells(rowIdx, 1, rowIdx, 9);
+    ws.mergeCells(rowIdx, 1, rowIdx, 5);
     ws.getCell(rowIdx, 1).value = "Grand Total:";
     ws.getCell(rowIdx, 1).font = { bold: true, size: 12 };
+    ws.getCell(rowIdx, 6).value = grandJewPcs;
+    ws.getCell(rowIdx, 6).font = { bold: true };
 
     ws.getCell(rowIdx, 10).value = grandGrossWt;
     ws.getCell(rowIdx, 10).numFmt = "#,##0.000";
@@ -2180,9 +2183,9 @@ ${hideCss} { display: none; }
           totalStoneAmt += Number(s?.diamondAmount ?? s?.DiamondAmount ?? 0);
         });
 
-        // MVC grandPcs += jewellery.Carats
-        grandJewPcs += Number(j?.carats ?? j?.Carats ?? 0);
+        grandJewPcs += Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
         grandJewAmount += Number(j?.amount ?? j?.Amount ?? 0);
+        grandJewPcs += Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
         grandGrossWt += Number(j?.grossWeight ?? j?.GrossWeight ?? 0);
         grandNetWt += Number(j?.netWeight ?? j?.NetWeight ?? 0);
         grandMetalAmount += Number(j?.totalMetalAmount ?? j?.TotalMetalAmount ?? 0);
@@ -2222,8 +2225,7 @@ ${hideCss} { display: none; }
             rowData[7] = j?.curStatus ?? j?.CurStatus ?? "";
             rowData[8] = j?.lotNo ?? j?.LotNo ?? "";
             rowData[9] = j?.itemName ?? j?.ItemName ?? "";
-            // MVC Excel Pcs column = Carats
-            rowData[10] = Number(j?.carats ?? j?.Carats ?? 0);
+            rowData[10] = Math.round(Number(j?.pcs || j?.Pcs || j?.carats || j?.Carats || 0));
             rowData[11] = Number(j?.rate ?? j?.Rate ?? 0);
             rowData[12] = Number(j?.amount ?? j?.Amount ?? 0);
 
@@ -2395,9 +2397,11 @@ ${hideCss} { display: none; }
     }
 
     // Grand Total Row
-    ws.mergeCells(rowIdx, 1, rowIdx, 9);
+    ws.mergeCells(rowIdx, 1, rowIdx, 5);
     ws.getCell(rowIdx, 1).value = "Grand Total:";
     ws.getCell(rowIdx, 1).font = { bold: true, size: 12 };
+    ws.getCell(rowIdx, 6).value = grandJewPcs;
+    ws.getCell(rowIdx, 6).font = { bold: true };
 
     ws.getCell(rowIdx, 10).value = grandJewPcs;
     ws.getCell(rowIdx, 10).font = { bold: true };
