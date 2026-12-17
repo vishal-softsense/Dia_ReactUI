@@ -23,6 +23,7 @@ import {
 import DeleteModal from "../../../Components/Common/DeleteModal";
 import JewStockMediaPreview from "./JewStockMediaPreview";
 import JewStockDrivePathFields from "./JewStockDrivePathFields";
+import { showGoogleDriveMediaWarning } from "../../../helpers/googleDriveMedia";
 import {
   computeChargeTotals,
   computeMakingCharges,
@@ -624,10 +625,24 @@ export default function JewStockMasterEdit() {
           setIsManualAskingRate(false);
           setAskingRate(String(initAsking || ""));
         }
-        setImagePath(data.imagePath || data.ImagePath || "");
-        setVideoPath(data.videoPath || data.VideoPath || "");
-        setCertPath(data.certPath || data.CertPath || "");
-        setImageBinary(data.imageBinary || data.ImageBinary || null);
+        const loadedImagePath = data.imagePath || data.ImagePath || "";
+        const loadedVideoPath = data.videoPath || data.VideoPath || "";
+        const loadedCertPath = data.certPath || data.CertPath || "";
+        const loadedImageBinary = data.imageBinary || data.ImageBinary || null;
+        setImagePath(loadedImagePath);
+        setVideoPath(loadedVideoPath);
+        setCertPath(loadedCertPath);
+        setImageBinary(loadedImageBinary);
+
+        if (!readOnly) {
+          const hasVideo = Boolean(String(loadedVideoPath || "").trim());
+          const hasImage = Boolean(
+            String(loadedImagePath || "").trim() ||
+            (loadedImageBinary && String(loadedImageBinary).trim() && String(loadedImageBinary).trim() !== "null")
+          );
+          if (!hasVideo) showGoogleDriveMediaWarning("video");
+          if (!hasImage) showGoogleDriveMediaWarning("image");
+        }
         const mountName = data.useMounting || data.UseMounting || "";
         const mountId = data.useMountingId || data.UseMountingId || "";
         // MVC hidden fields: SavedMounting / SavedMountingId — name is what SP stores in UseMounting

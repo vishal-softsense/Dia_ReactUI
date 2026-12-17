@@ -31,6 +31,7 @@ export default function JewStockDrivePathFields({
   readOnly = false,
   FieldRow,
   disableAutoFetch = false,
+  showAutoWarnings = false,
 }) {
   const [imageRows, setImageRows] = useState(() => {
     const parts = parseMediaPaths(imagePath);
@@ -185,7 +186,7 @@ export default function JewStockDrivePathFields({
           const found = videoFiles && videoFiles.length ? videoFiles[0] : null;
           if (!found) {
             onVideoPathChange?.("");
-            showGoogleDriveMediaWarning("video");
+            if (showAutoWarnings) showGoogleDriveMediaWarning("video");
           } else if (found !== currentVideo) {
             // DB stores file name only (e.g. STD1001.mp4); API adds VideoDriveLinks on read
             onVideoPathChange?.(found);
@@ -213,7 +214,7 @@ export default function JewStockDrivePathFields({
 
       skipNextSyncRef.current = false;
       setImageRows(mainName ? [mainName, ...keptCustom] : keptCustom.length ? keptCustom : [""]);
-      if (!mainName) showGoogleDriveMediaWarning("image");
+      if (!mainName && showAutoWarnings) showGoogleDriveMediaWarning("image");
       lastAutoStockRef.current = sid;
     }
 
@@ -221,7 +222,7 @@ export default function JewStockDrivePathFields({
     return () => {
       cancelled = true;
     };
-  }, [debouncedStockId, readOnly]);
+  }, [debouncedStockId, readOnly, showAutoWarnings]);
 
   const handleAddImage = async () => {
     if (readOnly || addBusyRef.current) return;
