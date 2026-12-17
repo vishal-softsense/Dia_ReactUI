@@ -7,7 +7,8 @@ import { exportToExcel } from "../../../helpers/excel_helper";
 import {
   getSolitaireStockHistoryReport,
   getParcelStockHistoryReport,
-  getSolitaireStockSearchHistory
+  getSolitaireStockSearchHistory,
+  getJewelleryStockHistoryReport
 } from "../../../helpers/fakebackend_helper";
 import { useSettingReportDates } from "../../../Components/Hooks/useSettingReportDates";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
@@ -77,7 +78,7 @@ const getParticulars = (row) => {
   return trnType === "OpStk" ? "OpStk" : "";
 };
 
-const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false }) => {
+const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, stockType = "" }) => {
   const { t } = useTranslation();
   const { caratFormat } = useCaratFormat(isParcel ? "parcel" : "solitaire");
   const { getDates } = useSettingReportDates();
@@ -124,72 +125,61 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false }) =
           StkEff: true
         };
 
-        let data = [];
+        const searchPayload = {
+          FromDate: fromDate,
+          ToDate: toDate,
+          LotNo: String(stockId).trim(),
+          SelectedTypes: ["ALL"],
+          StkEff: true
+        };
 
-        if (isParcel) {
-          // Parcel first, fallback to Solitaire
+        const jewPayload = {
+          FromDate: fromDate,
+          ToDate: toDate,
+          Shape: [],
+          Color: [],
+          Clarity: [],
+          Size: [],
+          LotNo: String(stockId).trim(),
+          selectedTypes: ["ALL"],
+          selectedTypesTrn: ["ALL"],
+          RadioValue: "sale-pur-avg-price",
+          StkEff: true
+        };
+
+        const isJewelleryType = String(stockType || "").trim().toLowerCase() === "jewellery";
+        const attempts = isJewelleryType
+          ? [
+              () => getJewelleryStockHistoryReport(jewPayload),
+              () => getParcelStockHistoryReport(parcelPayload),
+              () => getSolitaireStockHistoryReport(solPayload),
+              () => getSolitaireStockSearchHistory(searchPayload)
+            ]
+          : isParcel
+            ? [
+                () => getParcelStockHistoryReport(parcelPayload),
+                () => getSolitaireStockHistoryReport(solPayload),
+                () => getSolitaireStockSearchHistory(searchPayload),
+                () => getJewelleryStockHistoryReport(jewPayload)
+              ]
+            : [
+                () => getSolitaireStockHistoryReport(solPayload),
+                () => getParcelStockHistoryReport(parcelPayload),
+                () => getSolitaireStockSearchHistory(searchPayload),
+                () => getJewelleryStockHistoryReport(jewPayload)
+              ];
+
+        let data = [];
+        for (const runAttempt of attempts) {
           try {
-            const res = await getParcelStockHistoryReport(parcelPayload);
+            const res = await runAttempt();
             const raw = res?.Data || res?.data || res?.reportData;
             if (Array.isArray(raw) && raw.length > 0) {
               data = raw;
+              break;
             }
           } catch (e) {
-            // fallback
-          }
-
-          if (!data || data.length === 0) {
-            try {
-              const res = await getSolitaireStockHistoryReport(solPayload);
-              const raw = res?.Data || res?.data;
-              if (Array.isArray(raw) && raw.length > 0) {
-                data = raw;
-              }
-            } catch (e) {
-              // fallback
-            }
-          }
-        } else {
-          // Solitaire first, fallback to Parcel
-          try {
-            const res = await getSolitaireStockHistoryReport(solPayload);
-            const raw = res?.Data || res?.data;
-            if (Array.isArray(raw) && raw.length > 0) {
-              data = raw;
-            }
-          } catch (e) {
-            // fallback
-          }
-
-          if (!data || data.length === 0) {
-            try {
-              const res = await getParcelStockHistoryReport(parcelPayload);
-              const raw = res?.Data || res?.data || res?.reportData;
-              if (Array.isArray(raw) && raw.length > 0) {
-                data = raw;
-              }
-            } catch (e) {
-              // fallback
-            }
-          }
-        }
-
-        // Secondary fallback to stock search history if still empty
-        if (!data || data.length === 0) {
-          try {
-            const res = await getSolitaireStockSearchHistory({
-              FromDate: fromDate,
-              ToDate: toDate,
-              LotNo: String(stockId).trim(),
-              SelectedTypes: ["ALL"],
-              StkEff: true
-            });
-            const raw = res?.Data || res?.data;
-            if (Array.isArray(raw) && raw.length > 0) {
-              data = raw;
-            }
-          } catch (e) {
-            // fallback
+            // fallback to next history source
           }
         }
 
@@ -215,7 +205,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false }) =
     return () => {
       cancelled = true;
     };
-  }, [isOpen, stockId, isParcel, t, getDates]);
+  }, [isOpen, stockId, isParcel, stockType, t, getDates]);
 
   const totals = useMemo(() => {
     return rows.reduce(

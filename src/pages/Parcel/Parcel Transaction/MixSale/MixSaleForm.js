@@ -729,11 +729,13 @@ const MixSaleForm = ({ mode = "add" }) => {
   const [items, setItems] = useState([]);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedHistoryLot, setSelectedHistoryLot] = useState("");
+  const [selectedHistoryStockType, setSelectedHistoryStockType] = useState("");
 
-  const handleOpenStockHistory = (lotNo) => {
+  const handleOpenStockHistory = (lotNo, stockType = "") => {
     const lot = String(lotNo || "").trim();
     if (!lot) return;
     setSelectedHistoryLot(lot);
+    setSelectedHistoryStockType(String(stockType || "").trim());
     setHistoryModalOpen(true);
   };
   const [entry, setEntry] = useState(emptyItem());
@@ -3187,7 +3189,7 @@ const MixSaleForm = ({ mode = "add" }) => {
                                         role="button"
                                         className="text-primary text-decoration-underline fw-medium cursor-pointer"
                                         style={{ cursor: "pointer" }}
-                                        onClick={() => handleOpenStockHistory(r.lotNo)}
+                                        onClick={() => handleOpenStockHistory(r.lotNo, r.stockType)}
                                         title={t("View Stock History")}
                                       >
                                         {r.lotNo}
@@ -3394,7 +3396,7 @@ const MixSaleForm = ({ mode = "add" }) => {
                               role="button"
                               className="text-primary text-decoration-underline fw-medium cursor-pointer"
                               style={{ cursor: "pointer" }}
-                              onClick={() => handleOpenStockHistory(r.lotNo)}
+                              onClick={() => handleOpenStockHistory(r.lotNo, r.stockType)}
                               title={t("View Stock History")}
                             >
                               {r.lotNo}
@@ -3480,6 +3482,7 @@ const MixSaleForm = ({ mode = "add" }) => {
           toggle={() => setHistoryModalOpen(false)}
           stockId={selectedHistoryLot}
           isParcel={true}
+          stockType={selectedHistoryStockType}
         />
         <StockWarningModal
           open={warningModal.open}

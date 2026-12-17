@@ -3,6 +3,7 @@ import {
   fmtSolitaireCaratNum,
   fmtDateSlash,
   fmtNum,
+  fmtQty,
   getVal,
   paginateWithLastCap
 } from "../shared/printUtils";
@@ -246,7 +247,7 @@ const MemoInFormat = ({
                       {getVal(it, "Description", "description", "ItemName", "itemName")}
                     </td>
                     <td style={{ ...itemCell, width: ITEM_COL_WIDTHS[3], textAlign: "right" }}>
-                      {getVal(it, "Qty", "qty", "Pcs", "pcs")}
+                      {fmtQty(getVal(it, "Qty", "qty", "Pcs", "pcs"))}
                     </td>
                     <td style={{ ...itemCell, width: ITEM_COL_WIDTHS[4], textAlign: "right" }}>
                       {fmtSolitaireCaratNum(getVal(it, "Weight", "weight", "Carats", "carats"))}
@@ -294,7 +295,7 @@ const MemoInFormat = ({
                         padding: "2px 6px"
                       }}
                     >
-                      {totals.qty}
+                      {fmtQty(totals.qty)}
                     </td>
                     <td
                       style={{

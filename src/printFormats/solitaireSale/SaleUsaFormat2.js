@@ -5,6 +5,7 @@ import {
   fmtSolitaireCarat,
   fmtDateSlash,
   fmtNum,
+  fmtQty,
   getVal,
   paginateWithLastCap
 } from "../shared/printUtils";
@@ -242,7 +243,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                       <td style={{ ...td, textAlign: "left", paddingLeft: 10 }}>
                         {getVal(item, "StockNo", "stockNo", "Lotno", "LotNo", "lotNo", "lotno")}
                       </td>
-                      <td style={td}>{getVal(item, "Qty", "qty", "Pcs", "pcs")}</td>
+                      <td style={td}>{fmtQty(getVal(item, "Qty", "qty", "Pcs", "pcs"))}</td>
                       <td style={{ ...td, textAlign: "right", paddingRight: 10 }}>
                         {fmtSolitaireCarat(getVal(item, "Weight", "weight", "Carats", "carats"))}
                       </td>
@@ -291,7 +292,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                       <td style={{ ...td, borderBottom: "1px solid #000" }} />
                       <td style={{ ...td, borderBottom: "1px solid #000" }} />
                       <td style={{ ...td, textAlign: "right", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
-                        {qtyTotal}
+                        {fmtQty(qtyTotal)}
                       </td>
                       <td style={{ ...td, textAlign: "right", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
                         {fmtSolitaireCarat(wtTotal)}
