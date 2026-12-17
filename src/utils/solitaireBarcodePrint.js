@@ -9,7 +9,7 @@
 
 import { encodeCode128, generateCode128Svg } from "./jewelleryBarcodeTagPrint";
 
-export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v1";
+export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v2";
 
 export const DEFAULT_SOLITAIRE_LABEL_SETTINGS = {
   labelWidthMm: 70,
@@ -579,11 +579,20 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
     throw new Error("Please select at least one stone to print.");
   }
 
+  const safeWidthMm = Math.max(20, widthMm - 0.5);
+  const safeHeightMm = Math.max(12, heightMm - 0.5);
   const fontScale = Math.min(widthMm / 70, heightMm / 30);
-  const idPt = (11.5 * fontScale).toFixed(2);
-  const linePt = (7.2 * fontScale).toFixed(2);
-  const barH = (7.2 * fontScale).toFixed(2);
+  const idPt = (13.0 * fontScale).toFixed(2);
+  const linePt = (8.0 * fontScale).toFixed(2);
+  const compactColPt = (7.0 * fontScale).toFixed(2);
+  const barH = (7.8 * fontScale).toFixed(2);
 
+  // IMPORTANT for Zebra ZD230 / Windows thermal drivers:
+  // On Zebra Windows drivers, 70mm (across printhead) x 30mm (feed) is defined as PORTRAIT.
+  // Specifying "@page { size: 70mm 30mm; }" makes Chrome see width > height and force LANDSCAPE,
+  // which causes the Zebra driver to rotate the label 90° sideways and clip it!
+  // Using "@page { margin: 0; }" + safeWidthMm/safeHeightMm (0.5mm inset) lets Chrome keep Portrait
+  // and prevents Chrome sub-pixel rounding from feeding a blank sticker after each label.
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -591,7 +600,6 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   <title>Solitaire Barcode Labels</title>
   <style>
     @page {
-      size: ${widthMm}mm ${heightMm}mm;
       margin: 0;
     }
     * {
@@ -600,6 +608,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       print-color-adjust: exact;
     }
     html, body {
+      width: ${safeWidthMm.toFixed(2)}mm;
       margin: 0;
       padding: 0;
       background: #ffffff;
@@ -607,12 +616,14 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       font-family: Consolas, "Courier New", "Lucida Console", monospace;
     }
     .sol-page {
-      width: ${widthMm}mm;
-      height: ${heightMm}mm;
+      width: ${safeWidthMm.toFixed(2)}mm;
+      height: ${safeHeightMm.toFixed(2)}mm;
       page-break-after: always;
       break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
       overflow: hidden;
-      padding: ${(1.6 + offsetY).toFixed(2)}mm 2.2mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm;
+      padding: ${(1.4 + offsetY).toFixed(2)}mm 2.0mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm;
       display: flex;
       flex-direction: column;
     }
@@ -704,7 +715,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       text-overflow: ellipsis;
     }
     .sol-col-compact {
-      font-size: ${(6.4 * fontScale).toFixed(2)}pt;
+      font-size: ${compactColPt}pt;
     }
     .sol-shp-text {
       flex: 0 0 auto;
