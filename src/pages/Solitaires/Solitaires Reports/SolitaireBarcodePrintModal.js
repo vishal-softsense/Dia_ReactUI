@@ -517,7 +517,8 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                       >
                         <div
                           style={{
-                            flex: "0 1 auto",
+                            flex: "0 0 49%",
+                            width: "49%",
                             fontFamily: 'Consolas, "Lucida Console", "Courier New", monospace',
                             fontSize:
                               (previewModel.stockId || "").length >= 12
@@ -528,19 +529,26 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                                 ? "20.5px"
                                 : "21.5px",
                             fontWeight: 700,
-                            letterSpacing: "1px",
+                            letterSpacing:
+                              (previewModel.stockId || "").length >= 12
+                                ? "0px"
+                                : (previewModel.stockId || "").length >= 10
+                                ? "0.3px"
+                                : (previewModel.stockId || "").length >= 9
+                                ? "0.6px"
+                                : "0.9px",
                             lineHeight: 1,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            maxWidth: "54%"
+                            textOverflow: "ellipsis"
                           }}
                         >
                           {previewModel.stockId}
                         </div>
                         <div
                           style={{
-                            flex: 1,
+                            flex: "0 0 50%",
+                            width: "50%",
                             height: "32px",
                             display: "flex",
                             alignItems: "center",
@@ -581,6 +589,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                                 flex: "1 1 auto",
                                 minWidth: 0,
                                 fontSize: previewModel.colLine.length > 18 ? "10.2px" : "11.8px",
+                                letterSpacing: previewModel.colLine.length > 18 ? "0.15px" : "0.55px",
                                 whiteSpace: "nowrap",
                                 overflow: "hidden",
                                 textOverflow: "ellipsis"
@@ -588,7 +597,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                             >
                               {previewModel.colLine || "\u00A0"}
                             </div>
-                            <div style={{ flex: "0 0 auto", paddingRight: "24px", whiteSpace: "nowrap" }}>
+                            <div style={{ flex: "0 0 auto", paddingRight: "42px", whiteSpace: "nowrap" }}>
                               {previewModel.shpLine || "\u00A0"}
                             </div>
                           </div>

@@ -665,7 +665,8 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       margin-bottom: 0.5mm;
     }
     .sol-stock-id {
-      flex: 0 1 auto;
+      flex: 0 0 49%;
+      width: 49%;
       font-family: Consolas, "Lucida Console", "Courier New", monospace;
       font-size: ${idPt}pt;
       font-weight: 700;
@@ -674,13 +675,13 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 54%;
     }
-    .sol-stock-id.sol-id-md { font-size: ${idMdPt}pt; }
-    .sol-stock-id.sol-id-sm { font-size: ${idSmPt}pt; }
-    .sol-stock-id.sol-id-xs { font-size: ${idXsPt}pt; }
+    .sol-stock-id.sol-id-md { font-size: ${idMdPt}pt; letter-spacing: 0.6px; }
+    .sol-stock-id.sol-id-sm { font-size: ${idSmPt}pt; letter-spacing: 0.3px; }
+    .sol-stock-id.sol-id-xs { font-size: ${idXsPt}pt; letter-spacing: 0; }
     .sol-barcode {
-      flex: 1;
+      flex: 0 0 50%;
+      width: 50%;
       height: ${barH}mm;
       display: flex;
       align-items: center;
@@ -739,10 +740,11 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
     }
     .sol-col-compact {
       font-size: ${compactColPt}pt;
+      letter-spacing: 0.15px;
     }
     .sol-shp-text {
       flex: 0 0 auto;
-      padding-right: 6mm;
+      padding-right: 10.5mm;
       white-space: nowrap;
     }
     .sol-shp-aligned {
