@@ -25,6 +25,13 @@ export const fmt = (v, d = 2) => {
   return Number.isFinite(n) ? n.toFixed(d) : (0).toFixed(d);
 };
 
+/** Format QTY/Pcs print cells: show positive counts (> 0), otherwise "-". */
+export const fmtQty = (v, emptyValue = "-") => {
+  if (v === "" || v === null || v === undefined) return emptyValue;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : emptyValue;
+};
+
 const resolvePrintCaratFormat = (formatOrScope) => {
   if (!formatOrScope || isCaratScopeKeyword(formatOrScope)) {
     return getCachedCaratFormat(formatOrScope || "parcel");

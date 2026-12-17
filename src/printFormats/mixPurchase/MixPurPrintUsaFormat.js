@@ -1,5 +1,5 @@
 import React from "react";
-import { fmtCaratNum, fmtDateSlash, fmtNum, getPrintAmountHeader, getVal, paginateStella } from "../shared/printUtils";
+import { fmtCaratNum, fmtDateSlash, fmtNum, fmtQty, getPrintAmountHeader, getVal, paginateStella } from "../shared/printUtils";
 
 // MVC Views/MixPurchase/MixPurchasePrint_USA.cshtml — source of truth for Mix Purchase (variant=note)
 // MVC layout: 24 on full pages, 20 on single/last page with totals, signature and footer.
@@ -352,7 +352,7 @@ const MixPurPrintUsaFormat = ({
         <td style={{ ...totalCell, width: colWidths[0] }} />
         <td style={{ ...totalCell, width: colWidths[1] }} />
         <td style={{ ...totalCell, width: colWidths[2] }} />
-        <td style={{ ...totalCell, width: colWidths[3], textAlign: "right", verticalAlign: "top" }}>{totals.qty}</td>
+        <td style={{ ...totalCell, width: colWidths[3], textAlign: "right", verticalAlign: "top" }}>{fmtQty(totals.qty)}</td>
         <td style={{ ...totalCell, width: colWidths[4], textAlign: "right", verticalAlign: "top" }}>
           {fmtCaratNum(totals.wt)}
         </td>
@@ -741,7 +741,7 @@ const MixPurPrintUsaFormat = ({
                           {getItemDescription(item)}
                         </td>
                         <td style={{ ...itemCell, width: colWidths[3], textAlign: "right" }}>
-                          {getVal(item, "Qty", "qty", "Pcs", "pcs")}
+                          {fmtQty(getVal(item, "Qty", "qty", "Pcs", "pcs"))}
                         </td>
                         <td style={{ ...itemCell, width: colWidths[4], textAlign: "right" }}>
                           {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}

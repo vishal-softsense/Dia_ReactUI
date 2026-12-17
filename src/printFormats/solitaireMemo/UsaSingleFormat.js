@@ -1,5 +1,5 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, FALLBACK_USA_MEMO_INFORMATION, fmtSolitaireCaratNum, fmtNum, getVal } from "../shared/printUtils";
+import { FALLBACK_MEMO_CONDITIONS, FALLBACK_USA_MEMO_INFORMATION, fmtSolitaireCaratNum, fmtNum, fmtQty, getVal } from "../shared/printUtils";
 
 /**
  * Solitaire Memo USA_SiglePage Format — mirrors MVC
@@ -449,7 +449,7 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
                         {getVal(item, "Lotno", "lotNo", "StockNo", "stockNo")}
                       </td>
                       <td style={{ textAlign: "right" }}>
-                        {getVal(item, "Pcs", "pcs", "Qty", "qty")}
+                        {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                       </td>
                       <td style={{ textAlign: "right" }}>
                         {fmtSolitaireCaratNum(getVal(item, "Carats", "carats", "Weight", "weight"))}
@@ -501,7 +501,7 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td></td>
                     <td></td>
                     <td style={{ textAlign: "right", verticalAlign: "top", fontSize: 13 }}>
-                      {totalQty}
+                      {fmtQty(totalQty)}
                     </td>
                     <td style={{ textAlign: "right", verticalAlign: "top", fontSize: 13 }}>
                       {fmtSolitaireCaratNum(totalWt)}

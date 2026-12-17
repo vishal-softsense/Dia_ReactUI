@@ -4,6 +4,7 @@ import {
   fmtCarat,
   fmtDateSlash,
   fmtNum,
+  fmtQty,
   getPrintExtraCurrencyTotals,
   getVal,
   paginateVariable,
@@ -147,7 +148,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                     <td style={{ ...td, width: colW[0] }}>{srNo++}</td>
                     <td style={{ ...td, width: colW[1], whiteSpace: "nowrap" }}>{getVal(item, "MemoNo", "memoNo")}</td>
                     <td style={{ ...td, width: colW[2], whiteSpace: "nowrap" }}>{getVal(item, "Lotno", "lotNo", "lotno")}</td>
-                    <td style={{ ...td, width: colW[3] }}>{getVal(item, "Pcs", "pcs")}</td>
+                    <td style={{ ...td, width: colW[3] }}>{fmtQty(getVal(item, "Pcs", "pcs"))}</td>
                     <td style={{ ...td, width: colW[4], textAlign: "right" }}>{fmtCarat(getVal(item, "Carats", "carats", "Weight", "weight"))}</td>
                     {showJewCols ? (
                       <>
@@ -170,7 +171,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 {isLastPage && (
                   <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
                     <td style={{ ...td, width: colW[0] }}></td><td style={{ ...td, width: colW[1] }}></td><td style={{ ...td, width: colW[2] }}></td>
-                    <td style={{ ...td, width: colW[3] }}>{totals.qty}</td>
+                    <td style={{ ...td, width: colW[3] }}>{fmtQty(totals.qty)}</td>
                     <td style={{ ...td, width: colW[4], textAlign: "right" }}>{fmtCarat(totals.wt)}</td>
                     {showJewCols ? (
                       <>
