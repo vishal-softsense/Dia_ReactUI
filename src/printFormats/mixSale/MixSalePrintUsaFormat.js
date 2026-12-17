@@ -9,6 +9,7 @@ import {
   fmtCaratNum,
   fmtDateSlash,
   fmtNum,
+  fmtQty,
   getItemImageCandidates,
   getPrintAmountHeader,
   getPrintExtraCurrencyTotals,
@@ -519,7 +520,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td style={rowCellStyle}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
                     <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 8 }}>{getStockNo(item)}</td>
                     <td style={{ ...rowCellStyle, textAlign: "center" }}>
-                      {getVal(item, "Pcs", "pcs", "Qty", "qty")}
+                      {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                     </td>
                     <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>
                       {fmtCaratNum(getVal(item, "Carats", "carats", "Weight", "weight"))}
@@ -561,7 +562,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                         padding: "0 6px"
                       }}
                     >
-                      {totals.qty}
+                      {fmtQty(totals.qty)}
                     </td>
                     <td
                       style={{

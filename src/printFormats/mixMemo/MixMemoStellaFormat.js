@@ -4,6 +4,7 @@ import {
   fmtCaratNum,
   fmtDateSlash,
   fmtNum,
+  fmtQty,
   getVal,
   paginateStella,
   resolveTransactionPrintTotals
@@ -341,7 +342,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                         {getVal(item, "Lotno", "lotNo", "StockNo", "stockNo")}
                       </td>
                       <td style={{ ...tdRight, width: colW[2], paddingRight: 5, fontSize: FS_ITEM }}>
-                        {getVal(item, "Qty", "qty", "Pcs", "pcs")}
+                        {fmtQty(getVal(item, "Qty", "qty", "Pcs", "pcs"))}
                       </td>
                       <td style={{ ...tdRight, width: colW[3], paddingRight: 8, fontSize: FS_ITEM }}>
                         {fmtCaratNum(getVal(item, "Weight", "weight", "Carats", "carats"))}
@@ -404,7 +405,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                     <td style={{ ...tdFull, width: colW[0] }} />
                     <td style={{ ...tdFull, width: colW[1] }} />
                     <td style={{ ...tdFull, width: colW[2], textAlign: "right", paddingRight: 5, verticalAlign: "top", fontSize: FS }}>
-                      {totals.qty}
+                      {fmtQty(totals.qty)}
                     </td>
                     <td style={{ ...tdFull, width: colW[3], textAlign: "right", paddingRight: 8, verticalAlign: "top", fontSize: FS }}>
                       {fmtCaratNum(totals.wt)}
