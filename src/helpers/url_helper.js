@@ -707,6 +707,7 @@ export const GET_JEW_CATEGORY = "/api/JewelleryStockMaster/list-jew-category";
 export const GET_JEW_SUBCATEGORY = "/api/JewelleryStockMaster/list-jew-subcategory";
 export const GET_JEW_SETTING_TYPE = "/api/JewelleryStockMaster/jew-setting-type";
 export const GET_ADD_MOUNTING_STOCK_DATA = "/api/JewelleryStockMaster/add-stock-mounting";
+export const GET_EDIT_MOUNTING_STOCK_DATA = "/api/JewelleryStockMaster/edit-stock-mounting"; // append /{id}
 export const SAVE_MOUNTING_STOCK = "/api/JewelleryStockMaster/save-mounting-stock";
 export const DELETE_MOUNTING_STOCK = "/api/JewelleryStockMaster/delete-mounting-stock"; // append /{id}
 export const ADD_MOUNTING_ITEM_IN_GRID = "/api/JewelleryStockMaster/add-mounting-item";

@@ -10,13 +10,13 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import Select from "react-select";
 import {
   getMountingStockDetail,
+  getEditMountingStockData,
   getJewPurity,
   getPureRatio,
   saveMountingStock,
   deleteMountingStock,
   getMountingStockDropdown,
   getAllLotNoList,
-  getAddMountingStockData,
   getJewLotNoData,
   checkStockIdExists,
 } from "../../../helpers/fakebackend_helper";
@@ -34,6 +34,8 @@ import {
   MAKING_TYPE_OPTIONS,
   makingChargesForLoaded,
   mapDiamondListToRows,
+  normalizeElementType,
+  normalizeJewCategory,
   normalizeMakingType,
   resolveOtherChargesExtra,
   skipsOtherAndAsking,
@@ -90,6 +92,66 @@ function basicDataToOptions(arr) {
   }).filter((o) => o.value !== "");
 }
 
+function normalizeDateForInput(raw) {
+  if (!raw) return "";
+  const str = String(raw).trim();
+  if (!str) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})[T\s]/);
+  if (isoMatch) return isoMatch[1];
+  const msMatch = str.match(/\/Date\((-?\d+)\)\//);
+  if (msMatch) {
+    const d = new Date(parseInt(msMatch[1], 10));
+    if (!Number.isNaN(d.getTime())) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
+  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const dd = dmyMatch[1].padStart(2, "0");
+    const mm = dmyMatch[2].padStart(2, "0");
+    const yyyy = dmyMatch[3];
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return str;
+}
+
+function matchOptionValue(options, rawValue) {
+  const val = String(rawValue ?? "").trim();
+  if (!val) return "";
+  const found = (Array.isArray(options) ? options : []).find(
+    (o) => String(o.value).trim().toLowerCase() === val.toLowerCase()
+  );
+  return found ? String(found.value) : val;
+}
+
+function toFixedOrBlank(val, decimals) {
+  if (val === undefined || val === null || val === "") return "";
+  const n = Number(val);
+  return Number.isNaN(n) ? "" : n.toFixed(decimals);
+}
+
+function toValueOrBlank(val) {
+  if (val === undefined || val === null || val === "") return "";
+  return String(val);
+}
+
+function mapMountingOptions(arr) {
+  return (Array.isArray(arr) ? arr : [])
+    .map((item) => {
+      const name = getItemField(item, "Name", "name", "TextName", "textName");
+      const mid = getItemField(item, "ID", "id", "Id");
+      return {
+        value: String(mid || name),
+        label: String(name || mid),
+      };
+    })
+    .filter((o) => o.value !== "");
+}
+
 function dedupeLotOptions(arr) {
   if (!Array.isArray(arr)) return [];
   const seen = new Set();
@@ -125,6 +187,8 @@ export default function JewStockMasterEdit() {
   // Form state
   const [trnDate, setTrnDate] = useState("");
   const [stockID, setStockID] = useState("");
+  const [designID, setDesignID] = useState("");
+  const [designName, setDesignName] = useState("");
   const [stockIdExists, setStockIdExists] = useState(false);
   const [errors, setErrors] = useState({});
   const [jewCategory, setJewCategory] = useState("");
@@ -211,6 +275,8 @@ export default function JewStockMasterEdit() {
   const [tableRows, setTableRows] = useState([]);
   const lastCheckedStockRef = useRef("");
   const inFlightValidationRef = useRef(false);
+  const autoCalcEnabledRef = useRef(false);
+  const preloadedMountCategoryRef = useRef("");
 
   useEffect(() => {
     document.title = `${isView ? "View Jewellery Stock" : "Edit Jewellery Stock"} | DiaJewSoft`;
@@ -260,60 +326,8 @@ export default function JewStockMasterEdit() {
   }, [stockID, stockIdExists, id, t]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const loadAddMountingDropdowns = async () => {
-      try {
-        const response = await getAddMountingStockData();
-        const { success, data, message } = unwrapApiResponse(response);
-        if (cancelled) return;
-        if (!success || !data) {
-          toast.error(message || "Failed to load jewellery stock dropdowns.");
-          return;
-        }
-        setShapeOptions(basicDataToOptions(data.Shape ?? data.shape));
-        setStoneColorOptions(basicDataToOptions(data.Color ?? data.color));
-        setSizeOptions(basicDataToOptions(data.Size ?? data.size));
-        setClarityOptions(basicDataToOptions(data.Clarity ?? data.clarity));
-        setSieveOptions(basicDataToOptions(data.Sieve ?? data.sieve));
-        setCategoryOptions(idOnlyOptions(data.JewCategories ?? data.jewCategories, "CategoryID"));
-        setSubCategoryOptions(
-          (Array.isArray(data.JewSubCategories ?? data.jewSubCategories)
-            ? (data.JewSubCategories ?? data.jewSubCategories)
-            : []
-          ).map((item) => {
-            const sid = getItemField(item, "SubCategoryID", "subCategoryID", "subCategoryId");
-            return {
-              value: String(sid),
-              label: String(sid),
-              categoryId: getItemField(item, "CategoryID", "categoryID", "categoryId"),
-            };
-          }).filter((o) => o.value !== "")
-        );
-        setMetalTypeOptions(idOnlyOptions(data.JewMetalType ?? data.jewMetalType, "MetalID"));
-        setColorOptions(idOnlyOptions(data.JewColor ?? data.jewColor, "JewColorID"));
-        const basis = data.DecimalinInvoiceAmount ?? data.decimalinInvoiceAmount ?? "";
-        if (basis) {
-          setCalcBasis(String(basis) === "GrossWeight" ? "GrossWeight" : "NetWeight");
-        }
-        setOtherPer(data.OtherPer ?? data.otherPer ?? "0");
-        setAskingPer(data.AskingPer ?? data.askingPer ?? "0");
-        setChargeSettingsReady(true);
-      } catch (err) {
-        if (!cancelled) {
-          console.error(err);
-          toast.error("Failed to load jewellery stock dropdowns.");
-        }
-      }
-    };
-
-    loadAddMountingDropdowns();
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
     if (id) {
-      loadMountingStockDetail(id);
+      loadEditStockBundle(id);
     }
   }, [id]);
 
@@ -323,28 +337,26 @@ export default function JewStockMasterEdit() {
   const showDetailsSection = jewCategory !== "Mounting" && jewCategory !== "Metal";
   const lockOtherAndAsking = skipsOtherAndAsking(jewCategory);
 
-  // MVC: option value = ID, text = Name
+  // MVC: option value = ID, text = Name — skip redundant fetch on initial hydration when preloaded
   useEffect(() => {
     if (!showMountingSection || !jewCategory) {
       setMountOpts([]);
-      if (initialMountingLoaded) setUseMounting("");
+      if (initialMountingLoaded) {
+        setUseMounting("");
+        setSavedMountingName("");
+      }
       return;
     }
-    getMountingStockDropdown(jewCategory, "edit")
+    if (preloadedMountCategoryRef.current === jewCategory) {
+      preloadedMountCategoryRef.current = "";
+      return;
+    }
+    getMountingStockDropdown(jewCategory, "edit", savedMountingName)
       .then((response) => {
         const { success, data } = unwrapApiResponse(response);
         const arr = success && Array.isArray(data) ? data : (response?.data ?? response);
         if (Array.isArray(arr)) {
-          setMountOpts(
-            arr.map((item) => {
-              const name = getItemField(item, "Name", "name", "TextName", "textName");
-              const mid = getItemField(item, "ID", "id", "Id");
-              return {
-                value: String(mid || name),
-                label: String(name || mid),
-              };
-            }).filter((o) => o.value !== "")
-          );
+          setMountOpts(mapMountingOptions(arr));
         }
       })
       .catch(() => { });
@@ -386,13 +398,15 @@ export default function JewStockMasterEdit() {
     const label =
       savedMountingName && savedMountingName !== "Use Mounting" ? savedMountingName : "";
     const val = useMounting || label;
+    const valLower = String(val).toLowerCase();
+    const labelLower = String(label).toLowerCase();
     if (
       val &&
       !opts.some(
         (o) =>
-          String(o.value) === String(val) ||
-          (label && o.label === label) ||
-          o.label === val
+          String(o.value).toLowerCase() === valLower ||
+          (labelLower && String(o.label).toLowerCase() === labelLower) ||
+          String(o.label).toLowerCase() === valLower
       )
     ) {
       opts.unshift({ value: String(val), label: label || String(val) });
@@ -404,13 +418,15 @@ export default function JewStockMasterEdit() {
     if (!useMounting && !(savedMountingName && savedMountingName !== "Use Mounting")) {
       return null;
     }
+    const useLower = String(useMounting || "").toLowerCase();
+    const savedLower = String(savedMountingName || "").toLowerCase();
     return (
-      mountingSelectOptions.find((o) => String(o.value) === String(useMounting)) ||
+      mountingSelectOptions.find((o) => String(o.value).toLowerCase() === useLower) ||
       mountingSelectOptions.find(
         (o) =>
-          o.label === savedMountingName ||
-          o.label === useMounting ||
-          String(o.value) === String(savedMountingName)
+          (savedLower && String(o.label).toLowerCase() === savedLower) ||
+          (useLower && String(o.label).toLowerCase() === useLower) ||
+          (savedLower && String(o.value).toLowerCase() === savedLower)
       ) ||
       null
     );
@@ -418,10 +434,15 @@ export default function JewStockMasterEdit() {
 
   // MVC: Use Mounting change → get-all-Mounting-details fill
   const applyMountingDetail = useCallback(async (mountingJewCode) => {
+    // Clearing Use Mounting should NOT erase existing diamond/stone rows on Edit
     if (!mountingJewCode) {
-      setTableRows([]);
       return;
     }
+    // Guard against non-numeric fallback values (API expects integer JewCode)
+    if (!/^\d+$/.test(String(mountingJewCode).trim())) {
+      return;
+    }
+    autoCalcEnabledRef.current = true;
     try {
       const response = await getMountingStockDetail(mountingJewCode);
       const success = response?.success ?? response?.Success ?? response?.data?.Success ?? response?.data?.success;
@@ -444,97 +465,102 @@ export default function JewStockMasterEdit() {
       }
       if (!data) return;
 
-      setCategory(data.category || data.Category || "");
-      setSubCategory(data.subCategory || data.SubCategory || "");
-      setJewSize(data.jewSize || data.JewSize || "");
-      setMetal(data.metalType || data.MetalType || "");
-      setColor(data.color || data.Color || "");
-      setMetalPurity(data.purity || data.Purity || "");
+      const loadedMetalType = matchOptionValue(metalTypeOptions, data.metalType || data.MetalType || "");
+      const loadedPurity = String(data.purity || data.Purity || "").trim();
+
+      setCategory(matchOptionValue(categoryOptions, data.category || data.Category || ""));
+      setSubCategory(matchOptionValue(subCategoryOptions, data.subCategory || data.SubCategory || ""));
+      setJewSize(toValueOrBlank(data.jewSize ?? data.JewSize));
+      setMetal(loadedMetalType);
+      setColor(matchOptionValue(colorOptions, data.color || data.Color || ""));
+      setMetalPurity(loadedPurity);
       setPurityRatio(
         data.pureRatio != null || data.PureRatio != null
           ? floorPurityRatio(data.pureRatio ?? data.PureRatio)
           : ""
       );
-      setGrossWeight(
-        data.grossWeight != null || data.GrossWeight != null
-          ? Number(data.grossWeight ?? data.GrossWeight).toFixed(3)
-          : ""
-      );
-      setNetWeight(
-        data.netWeight != null || data.NetWeight != null
-          ? Number(data.netWeight ?? data.NetWeight).toFixed(3)
-          : ""
-      );
-      setMetalPricePerGm(
-        data.metalPriceGm != null || data.MetalPriceGm != null
-          ? Number(data.metalPriceGm ?? data.MetalPriceGm).toFixed(3)
-          : ""
-      );
-      setMetalAmount(
-        data.totalMetalAmount != null || data.TotalMetalAmount != null
-          ? Number(data.totalMetalAmount ?? data.TotalMetalAmount).toFixed(2)
-          : ""
-      );
+      setGrossWeight(toFixedOrBlank(data.grossWeight ?? data.GrossWeight, 3));
+      setNetWeight(toFixedOrBlank(data.netWeight ?? data.NetWeight, 3));
+      setMetalPricePerGm(toFixedOrBlank(data.metalPriceGm ?? data.MetalPriceGm, 3));
+      setMetalAmount(toFixedOrBlank(data.totalMetalAmount ?? data.TotalMetalAmount, 2));
       const loadedMaking = makingChargesForLoaded(
         data.makingType || data.MakingType || "",
         data.makingRate ?? data.MakingRate ?? "",
         data.grossWeight ?? data.GrossWeight ?? ""
       );
       setMakingType(loadedMaking.type);
-      setMakingRate(data.makingRate ?? data.MakingRate ?? "");
+      setMakingRate(toValueOrBlank(data.makingRate ?? data.MakingRate));
       setMakingCharges(loadedMaking.charges);
       setOriginalMakingCharges(loadedMaking.charges);
+      const loadedSetting = data.settingCharges ?? data.SettingCharges ?? data.totalSettingCharges ?? data.TotalSettingCharges;
       setSettingCharges(
-        data.settingCharges != null || data.SettingCharges != null
-          ? Number(data.settingCharges ?? data.SettingCharges).toFixed(2)
+        loadedSetting != null && loadedSetting !== ""
+          ? Number(loadedSetting).toFixed(2)
           : "0.00"
       );
-      setHandlingCarat(data.handlingCarat ?? data.HandlingCarat ?? "");
-      setHandlingCharges(data.handlingChargesPerCarat ?? data.HandlingChargesPerCarat ?? "");
-      setHandlingAmount(data.totalHandlingCharges ?? data.TotalHandlingCharges ?? "");
-      setJewCert(data.jewelleryCertificate || data.JewelleryCertificate || "");
-      setCertificateCharges(data.totalCertificateCharges ?? data.TotalCertificateCharges ?? "");
+      setHandlingCarat(toValueOrBlank(data.handlingCarat ?? data.HandlingCarat));
+      setHandlingCharges(toValueOrBlank(data.handlingChargesPerCarat ?? data.HandlingChargesPerCarat));
+      setHandlingAmount(toFixedOrBlank(data.totalHandlingCharges ?? data.TotalHandlingCharges, 2));
+      setJewCert(String(data.jewelleryCertificate || data.JewelleryCertificate || "").trim().toUpperCase());
+      setCertificateCharges(toValueOrBlank(data.totalCertificateCharges ?? data.TotalCertificateCharges));
       pendingLoadedOtherRef.current = { value: data.otherCharges ?? data.OtherCharges };
-      setOtherCharges(data.otherCharges ?? data.OtherCharges ?? "");
-      setHallmarkCharges(data.hallmarkCharges ?? data.HallmarkCharges ?? "");
-      setTotalMakingCharges(data.totalMakingCharges ?? data.TotalMakingCharges ?? "");
+      setOtherCharges(toValueOrBlank(data.otherCharges ?? data.OtherCharges));
+      setHallmarkCharges(toValueOrBlank(data.hallmarkCharges ?? data.HallmarkCharges));
+      setTotalMakingCharges(toFixedOrBlank(data.totalMakingCharges ?? data.TotalMakingCharges, 2));
       const loadedFinal = data.finalAmount ?? data.FinalAmount ?? "";
-      setFinalAmount(loadedFinal);
-      setCostAmount(data.costamount ?? data.CostAmount ?? data.costAmount ?? loadedFinal);
-      setDiamondAmount(data.totalDiamondAmount ?? data.TotalDiamondAmount ?? "");
+      setFinalAmount(toFixedOrBlank(loadedFinal, 2));
+      setCostAmount(toFixedOrBlank(data.costamount ?? data.CostAmount ?? data.costAmount ?? loadedFinal, 2));
+      setDiamondAmount(toFixedOrBlank(data.totalDiamondAmount ?? data.TotalDiamondAmount, 2));
       setImagePath(data.imagePath || data.ImagePath || "");
       setVideoPath(data.videoPath || data.VideoPath || "");
       setCertPath(data.certPath || data.CertPath || "");
       setDescription(data.description || data.Description || "");
       setCertNo(data.jewelleryCerNo || data.JewelleryCerNo || "");
-      setTotalPcs(data.pcs ?? data.Pcs ?? "");
+      setTotalPcs(toValueOrBlank(data.pcs ?? data.Pcs));
       const loadedAsking = data.askingRate ?? data.AskingRate ?? "";
       const askingPct = parseFloat(askingPer) || 0;
       const expectedAsking =
         parseFloat(loadedFinal) +
         Math.round(parseFloat(loadedFinal) * askingPct * 100) / 100;
-      if (loadedAsking && parseFloat(loadedAsking).toFixed(2) !== expectedAsking.toFixed(2)) {
+      if (loadedAsking && parseFloat(loadedAsking) > 0 && parseFloat(loadedAsking).toFixed(2) !== expectedAsking.toFixed(2)) {
         setIsManualAskingRate(true);
         setAskingRate(String(loadedAsking));
       } else {
         setIsManualAskingRate(false);
-        setAskingRate(String(loadedAsking || ""));
+        setAskingRate(toFixedOrBlank(loadedAsking, 2));
       }
       setDiamondQty(String(data.totalDiamondQty ?? data.TotalDiamondQty ?? ""));
-      setStoneAmount(data.totalStoneAmount ?? data.TotalStoneAmount ?? "");
+      setStoneAmount(toFixedOrBlank(data.totalStoneAmount ?? data.TotalStoneAmount, 2));
       setStoneQty(String(data.totalStoneQty ?? data.TotalStoneQty ?? ""));
 
-      if (data.metalType || data.MetalType) {
-        loadPurity(data.metalType || data.MetalType);
+      if (loadedMetalType) {
+        const fetchedPurities = await loadPurity(loadedMetalType);
+        if (loadedPurity) {
+          const matchedPurity = matchOptionValue(fetchedPurities, loadedPurity);
+          setMetalPurity(matchedPurity);
+          if (data.pureRatio == null && data.PureRatio == null) {
+            await loadRatio(loadedMetalType, matchedPurity);
+          }
+        }
       }
 
-      const rows = mapDiamondListToRows(diamondList);
-      setTableRows((prev) => [...prev, ...rows]);
+      const rows = mapDiamondListToRows(diamondList, Date.now());
+      if (rows.length > 0) {
+        setTableRows((prev) => {
+          const existingKeys = new Set(
+            prev.map((r) => `${(r.stockID || "").toLowerCase()}|${r.carats}|${r.amount}`)
+          );
+          const uniqueNew = rows.filter(
+            (r) => !existingKeys.has(`${(r.stockID || "").toLowerCase()}|${r.carats}|${r.amount}`)
+          );
+          return [...prev, ...uniqueNew];
+        });
+      }
     } catch (err) {
       console.error(err);
       toast.error("Error fetching mounting details.");
     }
-  }, [askingPer]);
+  }, [askingPer, categoryOptions, subCategoryOptions, metalTypeOptions, colorOptions]);
 
   const handleUseMountingChange = (selectedId) => {
     setUseMounting(selectedId);
@@ -546,124 +572,209 @@ export default function JewStockMasterEdit() {
 
   const subCategoryOptionsForCategory = useMemo(() => {
     if (!category) return subCategoryOptions;
+    const selectedCat = categoryOptions.find(
+      (c) => String(c.value).toLowerCase() === String(category).toLowerCase()
+    );
     const filtered = subCategoryOptions.filter((o) => {
       const parent = o.categoryId ?? o.CategoryID ?? o.parentId;
-      return parent === undefined || String(parent) === String(category);
+      if (parent === undefined || parent === null || parent === "") return true;
+      if (selectedCat?.numericId != null && String(parent) === String(selectedCat.numericId)) {
+        return true;
+      }
+      return String(parent).toLowerCase() === String(category).toLowerCase();
     });
     return filtered.length ? filtered : subCategoryOptions;
-  }, [category, subCategoryOptions]);
+  }, [category, categoryOptions, subCategoryOptions]);
 
-  const loadMountingStockDetail = async (jewCode) => {
+  const loadEditStockBundle = async (jewCode) => {
+    autoCalcEnabledRef.current = false;
     setLoading(true);
     try {
-      const response = await getMountingStockDetail(jewCode);
-      const success = response?.success ?? response?.Success ?? response?.data?.Success ?? response?.data?.success;
-      if (success || response?.Data || response?.data) {
-        const data =
-          response?.Data ??
-          response?.data?.Data ??
-          response?.data?.StockData ??
-          response?.data ??
-          {};
-        const diamondList =
-          response?.DiamondList ??
-          response?.diamondList ??
-          response?.data?.DiamondList ??
-          response?.data?.diamondList ??
-          [];
+      const response = await getEditMountingStockData(jewCode);
+      const { success, data: bundle, message } = unwrapApiResponse(response);
+      if (!success || !bundle) {
+        toast.error(message || "Failed to load jewellery stock details");
+        return;
+      }
 
-        // Populate form fields
-        setTrnDate(data.trnDate || data.TrnDate || "");
-        setStockID(data.stock_ID || data.Stock_ID || "");
-        setJewCategory(data.mountCategory || data.MountCategory || "");
-        setCategory(data.category || data.Category || "");
-        setSubCategory(data.subCategory || data.SubCategory || "");
-        setJewSize(data.jewSize || data.JewSize || "");
-        setJewCert(data.jewelleryCertificate || data.JewelleryCertificate || "");
-        setCertNo(data.jewelleryCerNo || data.JewelleryCerNo || "");
-        setDescription(data.description || data.Description || "");
-        setTotalPcs(data.pcs || data.Pcs || "");
-        setMetal(data.metalType || data.MetalType || "");
-        setColor(data.color || data.Color || "");
-        setMetalPurity(data.purity || data.Purity || "");
-        setPurityRatio(data.pureRatio || data.PureRatio || "");
-        setGrossWeight(data.grossWeight || data.GrossWeight || "");
-        setNetWeight(data.netWeight || data.NetWeight || "");
-        setMetalPricePerGm(data.metalPriceGm || data.MetalPriceGm || "");
-        setMetalAmount(data.totalMetalAmount || data.TotalMetalAmount || "");
-        setDiamondAmount(data.totalDiamondAmount || data.TotalDiamondAmount || "");
-        const initMaking = makingChargesForLoaded(
-          data.makingType || data.MakingType || "",
-          data.makingRate || data.MakingRate || "",
-          data.grossWeight || data.GrossWeight || ""
-        );
-        setMakingType(initMaking.type);
-        setMakingRate(data.makingRate || data.MakingRate || "");
-        setMakingCharges(initMaking.charges);
-        setOriginalMakingCharges(initMaking.charges);
-        setSettingCharges(data.settingCharges || data.SettingCharges || "0.00");
-        setHandlingCarat(data.handlingCarat || data.HandlingCarat || "");
-        setHandlingCharges(data.handlingChargesPerCarat || data.HandlingChargesPerCarat || "");
-        setHandlingAmount(data.totalHandlingCharges || data.TotalHandlingCharges || "");
-        setCertificateCharges(data.totalCertificateCharges || data.TotalCertificateCharges || "");
-        pendingLoadedOtherRef.current = { value: data.otherCharges ?? data.OtherCharges };
-        setOtherCharges(data.otherCharges || data.OtherCharges || "");
-        setHallmarkCharges(data.hallmarkCharges || data.HallmarkCharges || "");
-        setTotalMakingCharges(data.totalMakingCharges || data.TotalMakingCharges || "");
-        const initFinal = data.finalAmount || data.FinalAmount || "";
-        setFinalAmount(initFinal);
-        setCostAmount(data.costamount ?? data.CostAmount ?? data.costAmount ?? initFinal);
-        const initAsking = data.askingRate || data.AskingRate || "";
-        const initAskingPct = parseFloat(askingPer) || 0;
-        const initExpectedAsking =
-          parseFloat(initFinal) +
-          Math.round(parseFloat(initFinal) * initAskingPct * 100) / 100;
-        if (initAsking && parseFloat(initAsking).toFixed(2) !== initExpectedAsking.toFixed(2)) {
-          setIsManualAskingRate(true);
-          setAskingRate(String(initAsking));
-        } else {
-          setIsManualAskingRate(false);
-          setAskingRate(String(initAsking || ""));
-        }
-        const loadedImagePath = data.imagePath || data.ImagePath || "";
-        const loadedVideoPath = data.videoPath || data.VideoPath || "";
-        const loadedCertPath = data.certPath || data.CertPath || "";
-        const loadedImageBinary = data.imageBinary || data.ImageBinary || null;
-        setImagePath(loadedImagePath);
-        setVideoPath(loadedVideoPath);
-        setCertPath(loadedCertPath);
-        setImageBinary(loadedImageBinary);
+      const dd = bundle.Dropdowns ?? bundle.dropdowns ?? {};
+      const data = bundle.StockData ?? bundle.stockData ?? {};
+      const diamondList = bundle.DiamondList ?? bundle.diamondList ?? [];
+      const preloadedPurities = bundle.PurityOptions ?? bundle.purityOptions ?? [];
+      const preloadedMountings = bundle.MountingOptions ?? bundle.mountingOptions ?? [];
 
-        if (!readOnly) {
-          const hasVideo = Boolean(String(loadedVideoPath || "").trim());
-          const hasImage = Boolean(
-            String(loadedImagePath || "").trim() ||
-            (loadedImageBinary && String(loadedImageBinary).trim() && String(loadedImageBinary).trim() !== "null")
-          );
-          if (!hasVideo) showGoogleDriveMediaWarning("video");
-          if (!hasImage) showGoogleDriveMediaWarning("image");
-        }
-        const mountName = data.useMounting || data.UseMounting || "";
-        const mountId = data.useMountingId || data.UseMountingId || "";
-        // MVC hidden fields: SavedMounting / SavedMountingId — name is what SP stores in UseMounting
-        const normalizedName =
-          mountName && mountName !== "Use Mounting" ? mountName : "";
-        setSavedMountingName(normalizedName);
-        setUseMounting(mountId || normalizedName || "");
-        setDiamondQty(String(data.totalDiamondQty ?? data.TotalDiamondQty ?? ""));
-        setStoneQty(String(data.totalStoneQty ?? data.TotalStoneQty ?? ""));
-        setStoneAmount(data.totalStoneAmount ?? data.TotalStoneAmount ?? "");
-        setInitialMountingLoaded(true);
+      // 1. Hydrate all dropdown options & settings first
+      const nextShapes = basicDataToOptions(dd.Shape ?? dd.shape);
+      const nextStoneColors = basicDataToOptions(dd.Color ?? dd.color);
+      const nextSizes = basicDataToOptions(dd.Size ?? dd.size);
+      const nextClarities = basicDataToOptions(dd.Clarity ?? dd.clarity);
+      const nextSieves = basicDataToOptions(dd.Sieve ?? dd.sieve);
+      const nextCategories = (Array.isArray(dd.JewCategories ?? dd.jewCategories)
+        ? (dd.JewCategories ?? dd.jewCategories)
+        : []
+      )
+        .map((item) => {
+          const cid = getItemField(item, "CategoryID", "categoryID", "categoryId");
+          const numId = getItemField(item, "ID", "id", "Id");
+          return {
+            value: String(cid),
+            label: String(cid),
+            numericId: numId !== "" ? String(numId) : null,
+          };
+        })
+        .filter((o) => o.value !== "");
+      const nextSubCategories = (Array.isArray(dd.JewSubCategories ?? dd.jewSubCategories)
+        ? (dd.JewSubCategories ?? dd.jewSubCategories)
+        : []
+      )
+        .map((item) => {
+          const sid = getItemField(item, "SubCategoryID", "subCategoryID", "subCategoryId");
+          return {
+            value: String(sid),
+            label: String(sid),
+            categoryId: getItemField(item, "CategoryID", "categoryID", "categoryId"),
+          };
+        })
+        .filter((o) => o.value !== "");
+      const nextMetals = idOnlyOptions(dd.JewMetalType ?? dd.jewMetalType, "MetalID");
+      const nextColors = idOnlyOptions(dd.JewColor ?? dd.jewColor, "JewColorID");
+      const nextPurities = idOnlyOptions(preloadedPurities, "MetalPurityID");
+      const nextMountOpts = mapMountingOptions(preloadedMountings);
 
-        // Populate table rows from diamond list
-        setTableRows(mapDiamondListToRows(diamondList));
+      const basisRaw = dd.DecimalinInvoiceAmount ?? dd.decimalinInvoiceAmount ?? "";
+      const nextCalcBasis = String(basisRaw) === "GrossWeight" ? "GrossWeight" : "NetWeight";
+      const nextOtherPer = dd.OtherPer ?? dd.otherPer ?? "0";
+      const nextAskingPer = dd.AskingPer ?? dd.askingPer ?? "0";
 
-        // Load purity based on metal type
-        if (data.metalType || data.MetalType) {
-          loadPurity(data.metalType || data.MetalType);
-        }
+      setShapeOptions(nextShapes);
+      setStoneColorOptions(nextStoneColors);
+      setSizeOptions(nextSizes);
+      setClarityOptions(nextClarities);
+      setSieveOptions(nextSieves);
+      setCategoryOptions(nextCategories);
+      setSubCategoryOptions(nextSubCategories);
+      setMetalTypeOptions(nextMetals);
+      setColorOptions(nextColors);
+      setPurityOptions(nextPurities);
+      setCalcBasis(nextCalcBasis);
+      setOtherPer(nextOtherPer || "0");
+      setAskingPer(nextAskingPer || "0");
+      setChargeSettingsReady(true);
+
+      // 2. Hydrate form fields with exact saved DB values
+      const mountCatVal = normalizeJewCategory(data.mountCategory || data.MountCategory || "");
+      if (
+        (mountCatVal === "Finished Jewellery" || mountCatVal === "Semi Jewellery") &&
+        nextMountOpts.length > 0
+      ) {
+        preloadedMountCategoryRef.current = mountCatVal;
+        setMountOpts(nextMountOpts);
+      }
+
+      setTrnDate(normalizeDateForInput(data.trnDate || data.TrnDate || ""));
+      setStockID(data.stock_ID || data.Stock_ID || "");
+      setDesignID(data.designID || data.DesignID || "");
+      setDesignName(data.designName || data.DesignName || "");
+      setJewCategory(mountCatVal);
+      setCategory(matchOptionValue(nextCategories, data.category || data.Category || ""));
+      setSubCategory(matchOptionValue(nextSubCategories, data.subCategory || data.SubCategory || ""));
+      setJewSize(toValueOrBlank(data.jewSize ?? data.JewSize));
+      setJewCert(String(data.jewelleryCertificate || data.JewelleryCertificate || "").trim().toUpperCase());
+      setCertNo(data.jewelleryCerNo || data.JewelleryCerNo || "");
+      setDescription(data.description || data.Description || "");
+      setTotalPcs(toValueOrBlank(data.pcs ?? data.Pcs));
+
+      const matchedMetal = matchOptionValue(nextMetals, data.metalType || data.MetalType || "");
+      setMetal(matchedMetal);
+      setColor(matchOptionValue(nextColors, data.color || data.Color || ""));
+      setMetalPurity(matchOptionValue(nextPurities, data.purity || data.Purity || ""));
+      setPurityRatio(
+        data.pureRatio != null || data.PureRatio != null
+          ? floorPurityRatio(data.pureRatio ?? data.PureRatio)
+          : ""
+      );
+      setGrossWeight(toFixedOrBlank(data.grossWeight ?? data.GrossWeight, 3));
+      setNetWeight(toFixedOrBlank(data.netWeight ?? data.NetWeight, 3));
+      setMetalPricePerGm(toFixedOrBlank(data.metalPriceGm ?? data.MetalPriceGm, 3));
+      setMetalAmount(toFixedOrBlank(data.totalMetalAmount ?? data.TotalMetalAmount, 2));
+      setDiamondAmount(toFixedOrBlank(data.totalDiamondAmount ?? data.TotalDiamondAmount, 2));
+
+      const initMaking = makingChargesForLoaded(
+        data.makingType || data.MakingType || "",
+        data.makingRate ?? data.MakingRate ?? "",
+        data.grossWeight ?? data.GrossWeight ?? ""
+      );
+      setMakingType(initMaking.type);
+      setMakingRate(toValueOrBlank(data.makingRate ?? data.MakingRate));
+      const savedMakingCharges = data.makingCharges ?? data.MakingCharges;
+      const makingChargesStr =
+        savedMakingCharges != null && savedMakingCharges !== ""
+          ? Number(savedMakingCharges).toFixed(2)
+          : initMaking.charges;
+      setMakingCharges(makingChargesStr);
+      setOriginalMakingCharges(makingChargesStr);
+
+      const savedSetting = data.settingCharges ?? data.SettingCharges ?? data.totalSettingCharges ?? data.TotalSettingCharges;
+      setSettingCharges(
+        savedSetting != null && savedSetting !== ""
+          ? Number(savedSetting).toFixed(2)
+          : "0.00"
+      );
+      setHandlingCarat(toValueOrBlank(data.handlingCarat ?? data.HandlingCarat));
+      setHandlingCharges(toValueOrBlank(data.handlingChargesPerCarat ?? data.HandlingChargesPerCarat));
+      setHandlingAmount(toFixedOrBlank(data.totalHandlingCharges ?? data.TotalHandlingCharges, 2));
+      setCertificateCharges(toValueOrBlank(data.totalCertificateCharges ?? data.TotalCertificateCharges));
+      pendingLoadedOtherRef.current = { value: data.otherCharges ?? data.OtherCharges };
+      setOtherCharges(toFixedOrBlank(data.otherCharges ?? data.OtherCharges, 2));
+      setHallmarkCharges(toValueOrBlank(data.hallmarkCharges ?? data.HallmarkCharges));
+      setTotalMakingCharges(toFixedOrBlank(data.totalMakingCharges ?? data.TotalMakingCharges, 2));
+
+      const initFinal = data.finalAmount ?? data.FinalAmount ?? "";
+      setFinalAmount(toFixedOrBlank(initFinal, 2));
+      setCostAmount(toFixedOrBlank(data.costamount ?? data.CostAmount ?? data.costAmount ?? initFinal, 2));
+
+      const initAsking = data.askingRate ?? data.AskingRate ?? "";
+      const initAskingPct = parseFloat(nextAskingPer) || 0;
+      const initFinalNum = parseFloat(initFinal) || 0;
+      const initExpectedAsking =
+        initFinalNum + Math.round(initFinalNum * initAskingPct * 100) / 100;
+      if (initAsking !== "" && initAsking !== null && parseFloat(initAsking).toFixed(2) !== initExpectedAsking.toFixed(2)) {
+        setIsManualAskingRate(true);
+        setAskingRate(toFixedOrBlank(initAsking, 2));
       } else {
-        toast.error(response?.message || response?.Message || response?.data?.Message || "Failed to load jewellery stock details");
+        setIsManualAskingRate(false);
+        setAskingRate(toFixedOrBlank(initAsking, 2));
+      }
+
+      const loadedImagePath = data.imagePath || data.ImagePath || "";
+      const loadedVideoPath = data.videoPath || data.VideoPath || "";
+      const loadedCertPath = data.certPath || data.CertPath || "";
+      const loadedImageBinary = data.imageBinary || data.ImageBinary || null;
+      setImagePath(loadedImagePath);
+      setVideoPath(loadedVideoPath);
+      setCertPath(loadedCertPath);
+      setImageBinary(loadedImageBinary);
+
+      const mountName = String(data.useMounting || data.UseMounting || "").trim();
+      const mountId = String(data.useMountingId || data.UseMountingId || "").trim();
+      const normalizedName = mountName && mountName !== "Use Mounting" ? mountName : "";
+      setSavedMountingName(normalizedName);
+      setUseMounting(mountId || normalizedName || "");
+      setDiamondQty(String(data.totalDiamondQty ?? data.TotalDiamondQty ?? ""));
+      setStoneQty(String(data.totalStoneQty ?? data.TotalStoneQty ?? ""));
+      setStoneAmount(toFixedOrBlank(data.totalStoneAmount ?? data.TotalStoneAmount, 2));
+      setInitialMountingLoaded(true);
+
+      // Populate table rows from diamond list
+      setTableRows(mapDiamondListToRows(diamondList));
+
+      // Fallback when API response doesn't include preloaded PurityOptions (e.g., before API restart)
+      if (matchedMetal && nextPurities.length === 0) {
+        const fetchedPurities = await loadPurity(matchedMetal);
+        const rawPurity = data.purity || data.Purity || "";
+        if (rawPurity) {
+          setMetalPurity(matchOptionValue(fetchedPurities, rawPurity));
+        }
       }
     } catch (error) {
       console.error(error);
@@ -678,23 +789,31 @@ export default function JewStockMasterEdit() {
       const response = await getJewPurity(metalType);
       const { success, data } = unwrapApiResponse(response);
       if (success) {
-        setPurityOptions(idOnlyOptions(data, "MetalPurityID"));
+        const opts = idOnlyOptions(data, "MetalPurityID");
+        setPurityOptions(opts);
+        return opts;
       } else {
         setPurityOptions([]);
+        return [];
       }
     } catch (error) {
       console.error("Failed to load purity:", error);
+      return [];
     }
   };
 
   const loadRatio = async (metalType, metalPurity) => {
     try {
       const response = await getPureRatio(metalType, metalPurity);
-      const resVal = response.data ?? response;
-      const ratio = (resVal && typeof resVal === "object")
-        ? (resVal.ratio ?? resVal.Ratio ?? resVal.PureRatio ?? resVal.pureRatio ?? "")
-        : resVal;
-      setPurityRatio(floorPurityRatio(ratio));
+      const { success, data } = unwrapApiResponse(response);
+      if (success) {
+        const ratio = (data && typeof data === "object")
+          ? (data.Ratio ?? data.ratio ?? data.PureRatio ?? data.pureRatio ?? data.PurityRatio ?? data.purityRatio ?? "")
+          : data;
+        setPurityRatio(floorPurityRatio(ratio));
+      } else {
+        setPurityRatio("");
+      }
     } catch (error) {
       console.error("Failed to load ratio:", error);
     }
@@ -719,6 +838,7 @@ export default function JewStockMasterEdit() {
   );
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const gw = parseFloat(grossWeight) || 0;
     if (gw !== 0) {
       const lessWeight = totalCarat / 5; // 5 carats = 1 gram
@@ -729,6 +849,7 @@ export default function JewStockMasterEdit() {
   }, [grossWeight, totalCarat]);
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const pp = parseFloat(metalPricePerGm) || 0;
     const gw = parseFloat(grossWeight) || 0;
     const nw = parseFloat(netWeight) || 0;
@@ -738,6 +859,7 @@ export default function JewStockMasterEdit() {
   }, [calcBasis, metalPricePerGm, grossWeight, netWeight, purityRatio]);
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const mc = computeMakingCharges(makingType, makingRate, grossWeight);
     const val = mc.toFixed(2);
     setOriginalMakingCharges(val);
@@ -745,12 +867,14 @@ export default function JewStockMasterEdit() {
   }, [makingType, makingRate, grossWeight]);
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const hc = parseFloat(handlingCarat) || 0;
     const hch = parseFloat(handlingCharges) || 0;
     setHandlingAmount((hc * hch).toFixed(2));
   }, [handlingCarat, handlingCharges]);
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const skipOtherAndAsking = skipsOtherAndAsking(jewCategory);
     const chargeArgs = {
       metalAmount,
@@ -798,12 +922,20 @@ export default function JewStockMasterEdit() {
   ]);
 
   useEffect(() => {
+    if (!autoCalcEnabledRef.current) return;
     const summary = summarizeTableRows(tableRows);
     setDiamondAmount(summary.diamondAmount);
     setDiamondQty(summary.diamondQty);
     setStoneAmount(summary.stoneAmount);
     setStoneQty(summary.stoneQty);
   }, [tableRows]);
+
+  // Enable live auto-calculations AFTER initial DB-hydrated render commits
+  useEffect(() => {
+    if (!loading) {
+      autoCalcEnabledRef.current = true;
+    }
+  }, [loading]);
 
   useEffect(() => {
     const c = parseFloat(carats) || 0;
@@ -879,7 +1011,7 @@ export default function JewStockMasterEdit() {
     }, 250);
   }, [elementType]);
 
-  useEffect(() => { setLotNo(""); setLotOptions([]); }, [elementType]);
+  // Note: Lot No is cleared inside Element Type onChange (not via useEffect) so editRow() preserves Stock ID.
 
   const handleLotSelect = async (selectedLotNo, text) => {
     setLotNo(selectedLotNo);
@@ -925,17 +1057,18 @@ export default function JewStockMasterEdit() {
   };
 
   const addItem = () => {
-    if (!elementType || !pcs || !carats) {
-      toast.error("Element Type, Pcs and Carat are required.");
+    if (!elementType || String(carats ?? "").trim() === "" || parseFloat(carats) <= 0) {
+      toast.error("Element Type and valid Carat are required.");
       return;
     }
+    const resolvedLotNo = (lotNo || lotSearch || "").trim();
     const row = {
       id: editingRowId ?? Date.now(),
-      stockID: lotNo,
+      stockID: resolvedLotNo,
       stoneType: elementType,
       shape, size, sieve,
       color: stoneColor, clarity,
-      pcs: parseInt(pcs) || 0,
+      pcs: parseInt(pcs, 10) || 0,
       carats: formatCarat(carats),
       rate: formatPrice(rate),
       amount: formatAmount(amount),
@@ -956,16 +1089,16 @@ export default function JewStockMasterEdit() {
 
   const editRow = (row) => {
     setEditingRowId(row.id);
-    setElementType(row.stoneType || "");
+    setElementType(normalizeElementType(row.stoneType || ""));
     setLotNo(row.stockID || "");
     setLotSearch(row.stockID || "");
     setLotOptions([]);
-    setShape(row.shape || "");
-    setSize(row.size || "");
-    setSieve(row.sieve || "");
-    setStoneColor(row.color || "");
-    setClarity(row.clarity || "");
-    setPcs(String(row.pcs || ""));
+    setShape(matchOptionValue(shapeOptions, row.shape || ""));
+    setSize(matchOptionValue(sizeOptions, row.size || ""));
+    setSieve(matchOptionValue(sieveOptions, row.sieve || ""));
+    setStoneColor(matchOptionValue(stoneColorOptions, row.color || ""));
+    setClarity(matchOptionValue(clarityOptions, row.clarity || ""));
+    setPcs(row.pcs !== undefined && row.pcs !== null ? String(row.pcs) : "0");
     setCarats(formatCarat(row.carats || 0));
     setRate(formatPrice(row.rate || 0));
     setAmount(formatAmount(row.amount || 0));
@@ -1036,8 +1169,8 @@ export default function JewStockMasterEdit() {
         Model: {
           JewCode: parseInt(id) || 0,
           Stock_ID: stockID,
-          DesignID: "",
-          DesignName: description,
+          DesignID: designID || "",
+          DesignName: designName || "",
           DesignPriority: 0,
           TrnDate: trnDate,
           CreatedBy: "",
@@ -1425,7 +1558,22 @@ export default function JewStockMasterEdit() {
                     <button type="button" className={tabBtnClass(midTab === "metal")} onClick={() => setMidTab("metal")}>
                       <i className="ri-settings-3-line me-1"></i>Metal Details
                     </button>
-                    <button type="button" className={tabBtnClass(midTab === "images")} onClick={() => setMidTab("images")}>
+                    <button
+                      type="button"
+                      className={tabBtnClass(midTab === "images")}
+                      onClick={() => {
+                        setMidTab("images");
+                        if (!readOnly) {
+                          const hasVideo = Boolean(String(videoPath || "").trim());
+                          const hasImage = Boolean(
+                            String(imagePath || "").trim() ||
+                            (imageBinary && String(imageBinary).trim() && String(imageBinary).trim() !== "null")
+                          );
+                          if (!hasVideo) showGoogleDriveMediaWarning("video");
+                          if (!hasImage) showGoogleDriveMediaWarning("image");
+                        }
+                      }}
+                    >
                       <i className="ri-folder-image-line me-1"></i>Images Details
                     </button>
                   </div>
@@ -1451,6 +1599,9 @@ export default function JewStockMasterEdit() {
                       <FieldRow label="Purity">
                         <select className={selectCls} value={metalPurity} onChange={(e) => handlePurityChange(e.target.value)}>
                           <option value="">Select Metal Purity</option>
+                          {metalPurity && !purityOptions.some((o) => String(o.value) === String(metalPurity)) && (
+                            <option value={metalPurity}>{metalPurity}</option>
+                          )}
                           {purityOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
@@ -1579,11 +1730,21 @@ export default function JewStockMasterEdit() {
                         {/* Element Type */}
                         <div style={{ flex: "1 1 130px", minWidth: 130 }}>
                           <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>Element Type</label>
-                          <select className={selectCls} value={elementType} onChange={(e) => setElementType(e.target.value)}>
+                          <select
+                            className={selectCls}
+                            value={elementType}
+                            onChange={(e) => {
+                              setElementType(e.target.value);
+                              setLotNo("");
+                              setLotSearch("");
+                              setLotOptions([]);
+                            }}
+                          >
                             <option value="">Select Type</option>
                             <option value="Natural Diamond">Natural Diamond</option>
                             <option value="Lab Grown Diamond">Lab Grown Diamond</option>
                             <option value="Gem Stone">Gem Stone</option>
+                            <option value="Mounting">Mounting</option>
                           </select>
                         </div>
 

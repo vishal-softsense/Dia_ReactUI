@@ -1038,12 +1038,7 @@ export default function AddMountingMaster() {
     }, 250);
   }, [elementType]);
 
-  useEffect(() => {
-    setLotNo("");
-    setLotSearch("");
-    setLotOptions([]);
-    setLotNoHint("");
-  }, [elementType]);
+  // Note: Lot No is cleared inside Element Type onChange (not via useEffect) so editRow() preserves Stock ID.
 
   const handleLotSelect = async (selectedLotNo, text) => {
     setLotNo(selectedLotNo);
@@ -1090,13 +1085,14 @@ export default function AddMountingMaster() {
   };
 
   const addItem = () => {
-    if (!elementType || !pcs || !carats) {
-      toast.error("Element Type, Pcs and Carat are required.");
+    if (!elementType || String(carats ?? "").trim() === "" || parseFloat(carats) <= 0) {
+      toast.error("Element Type and valid Carat are required.");
       return;
     }
+    const resolvedLotNo = (lotNo || lotSearch || "").trim();
     const row = {
-      id: editingRowId ?? Date.now(), stockID: lotNo, stoneType: elementType,
-      shape, size, sieve, color: stoneColor, clarity, pcs,
+      id: editingRowId ?? Date.now(), stockID: resolvedLotNo, stoneType: elementType,
+      shape, size, sieve, color: stoneColor, clarity, pcs: parseInt(pcs, 10) || 0,
       carats: formatCarat(carats), rate: formatPrice(rate), amount: formatAmount(amount), lab
     };
     if (editingRowId !== null) {
@@ -1123,7 +1119,7 @@ export default function AddMountingMaster() {
     setSieve(row.sieve || "");
     setStoneColor(row.color || "");
     setClarity(row.clarity || "");
-    setPcs(String(row.pcs || ""));
+    setPcs(row.pcs !== undefined && row.pcs !== null ? String(row.pcs) : "0");
     setCarats(formatCarat(row.carats || 0));
     setRate(formatPrice(row.rate || 0));
     setAmount(formatAmount(row.amount || 0));
@@ -1763,11 +1759,18 @@ export default function AddMountingMaster() {
                             Element Type
                           </label>
                           <select className={selectCls} value={elementType}
-                            onChange={(e) => setElementType(e.target.value)}>
+                            onChange={(e) => {
+                              setElementType(e.target.value);
+                              setLotNo("");
+                              setLotSearch("");
+                              setLotOptions([]);
+                              setLotNoHint("");
+                            }}>
                             <option value="">Element Type</option>
                             <option value="Natural Diamond">Natural Diamond</option>
                             <option value="Lab Grown Diamond">Lab Grown Diamond</option>
                             <option value="Gem Stone">Gem Stone</option>
+                            <option value="Mounting">Mounting</option>
                           </select>
                         </div>
 
