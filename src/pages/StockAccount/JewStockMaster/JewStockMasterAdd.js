@@ -441,7 +441,7 @@ export default function AddMountingMaster() {
         prevStockId: lastAutoStockRef.current,
         currentImagePath: imagePathRef.current,
         currentVideoPath: videoPathRef.current,
-        showWarnings: true,
+        showWarnings: false,
       });
       lastAutoStockRef.current = res.stockId;
       if (res.imagePath !== undefined) setImagePath(res.imagePath);
