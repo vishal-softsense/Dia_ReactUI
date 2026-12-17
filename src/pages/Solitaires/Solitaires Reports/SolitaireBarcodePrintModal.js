@@ -309,8 +309,8 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                 <Input
                   type="number"
                   bsSize="sm"
-                  min={-10}
-                  max={10}
+                  min={-25}
+                  max={25}
                   step={0.5}
                   value={settings.offsetXmm}
                   onChange={(e) => updateSetting("offsetXmm", Number(e.target.value))}
@@ -321,8 +321,8 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                 <Input
                   type="number"
                   bsSize="sm"
-                  min={-10}
-                  max={10}
+                  min={-25}
+                  max={25}
                   step={0.5}
                   value={settings.offsetYmm}
                   onChange={(e) => updateSetting("offsetYmm", Number(e.target.value))}

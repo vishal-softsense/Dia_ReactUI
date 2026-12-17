@@ -608,7 +608,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       print-color-adjust: exact;
     }
     html, body {
-      width: ${safeWidthMm.toFixed(2)}mm;
+      width: 100%;
       margin: 0;
       padding: 0;
       background: #ffffff;
@@ -616,14 +616,18 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       font-family: Consolas, "Courier New", "Lucida Console", monospace;
     }
     .sol-page {
+      position: relative;
+      left: ${offsetX.toFixed(2)}mm;
+      top: ${offsetY.toFixed(2)}mm;
       width: ${safeWidthMm.toFixed(2)}mm;
       height: ${safeHeightMm.toFixed(2)}mm;
+      margin: 0 auto;
       page-break-after: always;
       break-after: page;
       page-break-inside: avoid;
       break-inside: avoid;
       overflow: hidden;
-      padding: ${(1.4 + offsetY).toFixed(2)}mm 2.0mm 1.2mm ${(2.2 + offsetX).toFixed(2)}mm;
+      padding: 2.0mm 2.0mm 1.5mm 2.2mm;
       display: flex;
       flex-direction: column;
     }
