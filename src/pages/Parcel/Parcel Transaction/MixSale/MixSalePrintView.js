@@ -13,6 +13,10 @@ import {
 import { getVal } from "../../../../printFormats/shared/printUtils";
 import { resolvePrintComponent } from "../../../../printFormats/registry";
 import MixSalePrintUsaFormat from "../../../../printFormats/mixSale/MixSalePrintUsaFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 
 const MixSalePrintView = () => {
   const { t } = useTranslation();
@@ -78,10 +82,24 @@ const MixSalePrintView = () => {
     return { qty, wt, grossWt, tdc, amount };
   }, [items]);
 
+  const isPureJewellery = useMemo(
+    () => items.length > 0 && items.every(isJewelleryMixRow),
+    [items]
+  );
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
   const saleFormat = formatParam || company?.mixSalePrintFormat || "Mix Sale Invoice General Format";
-  const FormatComponent = resolvePrintComponent("mixSale", saleFormat) || MixSalePrintUsaFormat;
+  const ResolvedFormat = resolvePrintComponent("mixSale", saleFormat) || MixSalePrintUsaFormat;
+  // Pure Jewellery always prints exact MVC Jewellery_SaleUSA_Print.
+  // Mixed (Diamonds + Jewellery): General Format handles both; Formats 2/3/4 auto-switch to Jewellery format so photos & weights show.
+  const FormatComponent =
+    isPureJewellery || (hasAnyJewellery && ResolvedFormat !== MixSalePrintUsaFormat)
+      ? JewSalePrintUsaFormat
+      : ResolvedFormat;
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
     .replace(/ /g, "_")
@@ -95,24 +113,7 @@ const MixSalePrintView = () => {
   const handlePrint = async () => {
     const prevTitle = document.title;
     document.title = pdfFileName;
-    // Wait for ITEM thumbs (Drive → data URL) so print is not blank
-    const root = document.getElementById("mix-sale-print-area");
-    const imgs = root ? Array.from(root.querySelectorAll("img.mix-sale-item-thumb")) : [];
-    await Promise.all(
-      imgs.map(
-        (img) =>
-          new Promise((resolve) => {
-            if (img.complete && img.naturalWidth > 0) {
-              resolve();
-              return;
-            }
-            const done = () => resolve();
-            img.addEventListener("load", done, { once: true });
-            img.addEventListener("error", done, { once: true });
-            setTimeout(done, 4000);
-          })
-      )
-    );
+    await waitForPrintThumbImages("mix-sale-print-area");
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
@@ -172,7 +173,7 @@ const MixSalePrintView = () => {
           .page-break { page-break-after: always; break-after: page; }
           .mix-sale-print-page-next { margin-top: 24px; }
           @media print {
-            @page { size: A4 portrait; margin: 5mm; }
+            @page { size: A4 portrait; margin: ${FormatComponent === JewSalePrintUsaFormat ? "0" : "5mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -203,7 +204,7 @@ const MixSalePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 3mm 6mm !important;
+              padding: ${FormatComponent === JewSalePrintUsaFormat ? "8mm 10mm" : "3mm 6mm"} !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -223,6 +224,10 @@ const MixSalePrintView = () => {
               object-fit: contain !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
+            }
+            #mix-sale-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
             }
             #mix-sale-print-area .mix-sale-usa-page-dense-last {
               zoom: 0.90;
@@ -261,11 +266,13 @@ const MixSalePrintView = () => {
               margin-top: 10px !important;
             }
             #mix-sale-print-area .mix-sale-usa-page:last-child,
+            #mix-sale-print-area .jew-sale-usa-page:last-child,
             #mix-sale-print-area .parcel-sale-usa2-page:last-child {
               page-break-after: avoid !important;
               break-after: avoid !important;
             }
             #mix-sale-print-area .mix-sale-usa-footer-block,
+            #mix-sale-print-area .jew-sale-usa-footer-block,
             #mix-sale-print-area .parcel-sale-usa2-footer-block {
               page-break-inside: avoid !important;
               break-inside: avoid !important;

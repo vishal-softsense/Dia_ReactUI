@@ -18,6 +18,7 @@ import {
   paginateVariable,
   resolveImageFullPath
 } from "../shared/printUtils";
+import { isJewelleryMixRow } from "./JewSalePrintUsaFormat";
 
 // MVC Views/Mix/MixSalePrint_USA.cshtml
 const COL_COUNT = 10;
@@ -523,8 +524,15 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td style={{ ...rowCellStyle, textAlign: "center" }}>
                       {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                     </td>
-                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>
-                      {fmtCaratNum(getVal(item, "Carats", "carats", "Weight", "weight"))}
+                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10, whiteSpace: "nowrap" }}>
+                      {(() => {
+                        const carats = Number(getVal(item, "Carats", "carats", "Weight", "weight")) || 0;
+                        const grossWt = Number(getVal(item, "GrossWeight", "grossWeight")) || 0;
+                        if ((isJewelleryMixRow(item) || carats === 0) && grossWt > 0) {
+                          return `${grossWt.toFixed(3)} GMS`;
+                        }
+                        return fmtCaratNum(carats);
+                      })()}
                     </td>
                     <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>{formatTdc(item)}</td>
                     <td style={{ ...rowCellStyle, textAlign: "left" }}>

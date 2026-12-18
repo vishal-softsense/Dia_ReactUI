@@ -18,6 +18,7 @@ import ParcelSaleUsaFormat from "./parcelSale/ParcelSaleUsaFormat";
 import ParcelSaleUsaFormat2 from "./parcelSale/ParcelSaleUsaFormat2";
 import ParcelSaleDubaiLocalFormat from "./parcelSale/ParcelSaleDubaiLocalFormat";
 import MixSalePrintUsaFormat from "./mixSale/MixSalePrintUsaFormat";
+import JewSalePrintUsaFormat from "./mixSale/JewSalePrintUsaFormat";
 import MixMemoUsaFormat from "./mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "./mixMemo/MixMemoStellaFormat";
 import MixMemoDualFormat from "./mixMemo/MixMemoDualFormat";
@@ -86,13 +87,96 @@ const MIX_MEMO_FORMATS = {
   "Mix Memo India_Single Format": MixMemoIndiaSingleFormat
 };
 
+const JewSaleUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="SALE INVOICE"
+    numberLabel="Invoice # :"
+    showPaymentInstructions
+    overflowThreshold={5}
+  />
+);
+const JewMemoUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="JEWELLERY MEMORANDUM"
+    numberLabel="Memo # :"
+    showPaymentInstructions={false}
+    showStatusColumns
+    overflowThreshold={7}
+  />
+);
+const JewMemoInUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="JEWELLERY MEMO IN"
+    numberLabel="Invoice # :"
+    showPaymentInstructions={false}
+    overflowThreshold={7}
+  />
+);
+const JewPurchaseUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="JEWELLERY PURCHASE"
+    numberLabel="Invoice # :"
+    showPaymentInstructions
+    overflowThreshold={5}
+  />
+);
+const JewSaleReturnUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="JEWELLERY SALE RETURN"
+    numberLabel="Invoice # :"
+    showPaymentInstructions
+    overflowThreshold={5}
+  />
+);
+const JewPurchaseReturnUsaPreview = (props) => (
+  <JewSalePrintUsaFormat
+    {...props}
+    documentTitle="JEWELLERY PURCHASE RETURN"
+    numberLabel="Invoice # :"
+    showPaymentInstructions
+    overflowThreshold={5}
+  />
+);
+
+const JEW_SALE_FORMATS = {
+  "Jewellery Sale USA Format": JewSaleUsaPreview,
+  "Mix Sale Invoice General Format": MixSalePrintUsaFormat
+};
+const JEW_MEMO_FORMATS = {
+  "Jewellery Memo USA Format": JewMemoUsaPreview,
+  MixMemoUSA_Stella: MixMemoStellaFormat
+};
+const JEW_MEMO_IN_FORMATS = {
+  "Jewellery Memo In USA Format": JewMemoInUsaPreview
+};
+const JEW_PURCHASE_FORMATS = {
+  "Jewellery Purchase USA Format": JewPurchaseUsaPreview
+};
+const JEW_SALE_RETURN_FORMATS = {
+  "Jewellery Sale Return USA Format": JewSaleReturnUsaPreview
+};
+const JEW_PURCHASE_RETURN_FORMATS = {
+  "Jewellery Purchase Return USA Format": JewPurchaseReturnUsaPreview
+};
+
 const MODULE_FORMATS = {
   solitaireMemo: SOLITAIRE_MEMO_FORMATS,
   parcelMemo: PARCEL_MEMO_FORMATS,
   solitaireSale: SOLITAIRE_SALE_FORMATS,
   parcelSale: PARCEL_SALE_FORMATS,
   mixSale: MIX_SALE_FORMATS,
-  mixMemo: MIX_MEMO_FORMATS
+  mixMemo: MIX_MEMO_FORMATS,
+  jewSale: JEW_SALE_FORMATS,
+  jewMemo: JEW_MEMO_FORMATS,
+  jewMemoIn: JEW_MEMO_IN_FORMATS,
+  jewPurchase: JEW_PURCHASE_FORMATS,
+  jewSaleReturn: JEW_SALE_RETURN_FORMATS,
+  jewPurchaseReturn: JEW_PURCHASE_RETURN_FORMATS
 };
 
 const MODULE_DEFAULTS = {
@@ -101,7 +185,13 @@ const MODULE_DEFAULTS = {
   solitaireSale: "Solitaire Sale Invoice USA_Format1",
   parcelSale: "Parcel Sale InvoiceUSA_Format",
   mixSale: "Mix Sale Invoice General Format",
-  mixMemo: "MixMemoUSA"
+  mixMemo: "MixMemoUSA",
+  jewSale: "Jewellery Sale USA Format",
+  jewMemo: "Jewellery Memo USA Format",
+  jewMemoIn: "Jewellery Memo In USA Format",
+  jewPurchase: "Jewellery Purchase USA Format",
+  jewSaleReturn: "Jewellery Sale Return USA Format",
+  jewPurchaseReturn: "Jewellery Purchase Return USA Format"
 };
 
 const SETTING_TO_MODULE = {
@@ -110,7 +200,13 @@ const SETTING_TO_MODULE = {
   [PRINT_SETTING_NAMES.solitaireSale]: "solitaireSale",
   [PRINT_SETTING_NAMES.parcelSale]: "parcelSale",
   [PRINT_SETTING_NAMES.mixSale]: "mixSale",
-  [PRINT_SETTING_NAMES.mixMemo]: "mixMemo"
+  [PRINT_SETTING_NAMES.mixMemo]: "mixMemo",
+  [PRINT_SETTING_NAMES.jewSale]: "jewSale",
+  [PRINT_SETTING_NAMES.jewMemo]: "jewMemo",
+  [PRINT_SETTING_NAMES.jewMemoIn]: "jewMemoIn",
+  [PRINT_SETTING_NAMES.jewPurchase]: "jewPurchase",
+  [PRINT_SETTING_NAMES.jewSaleReturn]: "jewSaleReturn",
+  [PRINT_SETTING_NAMES.jewPurchaseReturn]: "jewPurchaseReturn"
 };
 
 export function resolvePrintModule(settingName) {

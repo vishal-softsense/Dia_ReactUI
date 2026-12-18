@@ -11,6 +11,10 @@ import {
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
 import MixPurPrintUsaFormat from "../../../../printFormats/mixPurchase/MixPurPrintUsaFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 import { getVal } from "../../../../printFormats/shared/printUtils";
 
 // MVC MixPurchaseReturn/MixPurRtnPrintInv → MixPurRtnPrint_USA.cshtml
@@ -75,6 +79,11 @@ const MixPurchaseReturnPrintView = () => {
     return { qty, wt, amount };
   }, [items]);
 
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
+
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
@@ -86,9 +95,10 @@ const MixPurchaseReturnPrintView = () => {
     ? `MixPurRtn_${invDisplay}_${partyDisplay}`
     : `MixPurRtn_${invDisplay || "Print"}`;
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const prevTitle = document.title;
     document.title = pdfFileName;
+    await waitForPrintThumbImages("mix-pur-rtn-print-area");
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
@@ -150,15 +160,29 @@ const MixPurchaseReturnPrintView = () => {
               margin: "0 auto"
             }}
           >
-            <MixPurPrintUsaFormat
-              data={data}
-              items={items}
-              totals={totals}
-              company={company}
-              logoUrl={logoUrl}
-              heading="GENERAL PURCHASE RETURN"
-              variant="usa"
-            />
+            {hasAnyJewellery ? (
+              <JewSalePrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                documentTitle="JEWELLERY PURCHASE RETURN"
+                numberLabel="Invoice # :"
+                showPaymentInstructions
+                overflowThreshold={5}
+              />
+            ) : (
+              <MixPurPrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                heading="GENERAL PURCHASE RETURN"
+                variant="usa"
+              />
+            )}
           </div>
         </Container>
 
@@ -179,7 +203,7 @@ const MixPurchaseReturnPrintView = () => {
           }
           @media print {
             /* Match MVC Rotativa Letter + 10mm margins; margin:0 avoids browser chrome */
-            @page { size: Letter portrait; margin: 0; }
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: 0; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -209,11 +233,11 @@ const MixPurchaseReturnPrintView = () => {
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
             }
-            #mix-pur-rtn-print-area,
+            ${hasAnyJewellery ? "" : `#mix-pur-rtn-print-area,
             #mix-pur-rtn-print-area * {
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-            }
+            }`}
             /* MVC return title is 24px */
             #mix-pur-rtn-print-area .mix-pur-title {
               font-size: 24px !important;
@@ -271,6 +295,22 @@ const MixPurchaseReturnPrintView = () => {
             }
             #mix-pur-rtn-print-area .mix-pur-footer {
               margin-top: 24px !important;
+            }
+            #mix-pur-rtn-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
+              max-width: 100% !important;
+              object-fit: contain !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #mix-pur-rtn-print-area .jew-sale-usa-page:last-child {
+              page-break-after: avoid !important;
+              break-after: avoid !important;
+            }
+            #mix-pur-rtn-print-area .jew-sale-usa-footer-block {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
             }
             /* Second+ pages top margin */
             #mix-pur-rtn-print-area .mix-pur-print-page-next {
