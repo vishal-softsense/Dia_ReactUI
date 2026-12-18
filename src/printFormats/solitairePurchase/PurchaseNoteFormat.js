@@ -36,17 +36,18 @@ const topCell = {
   height: 24
 };
 
-/** MVC .invoice-item-table td — height 24px = record gap like SoftSense PDF */
+/** MVC .invoice-item-table td — compact cell allowing wrapped text without clipping */
 const itemCell = {
   borderLeft: "1px solid #000",
   borderRight: "1px solid #000",
   borderTop: "none",
   borderBottom: "none",
-  padding: "0 6px",
+  padding: "2px 6px",
   textAlign: "center",
   verticalAlign: "middle",
-  height: 24,
-  lineHeight: "24px"
+  minHeight: 22,
+  height: "auto",
+  lineHeight: 1.25
 };
 
 const computeDueDate = (trnDate, dueDays) => {
@@ -98,8 +99,14 @@ const PurchaseNoteFormat = ({ data, items, totals, company, logoUrl }) => {
       <table style={{ width: "100%", paddingBottom: 10 }}>
         <tbody>
           <tr>
-            <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+            <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                />
+              ) : null}
             </td>
             <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
               <div style={{ fontWeight: "bold", fontSize: 14 }}>{company?.companyName}</div>
@@ -206,10 +213,10 @@ const PurchaseNoteFormat = ({ data, items, totals, company, logoUrl }) => {
           <thead>
             <tr>
               {[
-                { label: "RECEIVED VIA", width: "30%" },
-                { label: "CUSTOMER INVOICE NO", width: "30%" },
-                { label: "TERMS", width: "20%" },
-                { label: "DUE DATE", width: "30%" }
+                { label: "RECEIVED VIA", width: "27%" },
+                { label: "CUSTOMER INVOICE NO", width: "27%" },
+                { label: "TERMS", width: "18%" },
+                { label: "DUE DATE", width: "28%" }
               ].map((h) => (
                 <th key={h.label} style={{ ...th, width: h.width }}>
                   {h.label}
@@ -288,9 +295,9 @@ const PurchaseNoteFormat = ({ data, items, totals, company, logoUrl }) => {
                 ))}
 
                 {Array.from({ length: Math.max(0, pageCapacity - pageItems.length) }).map((_, i) => (
-                  <tr key={`empty-${i}`} className="empty-row">
+                  <tr key={`empty-${i}`} className="empty-row" style={{ height: 22 }}>
                     {Array.from({ length: COL_COUNT }).map((__, col) => (
-                      <td key={col} style={{ ...itemCell, width: ITEM_COL_WIDTHS[col] }}>
+                      <td key={col} style={{ ...itemCell, height: 22, padding: "0 6px", width: ITEM_COL_WIDTHS[col] }}>
                         &nbsp;
                       </td>
                     ))}

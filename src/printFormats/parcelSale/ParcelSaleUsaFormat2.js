@@ -35,7 +35,7 @@ const fmtJewOnlyWt = (item, ...keys) => {
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false, heading = "INVOICE" }) => {
   const showJewCols = Boolean(showJewelleryWeights) && (items || []).some(isJewelleryRow);
   const colW = showJewCols ? COL_W_WITH_JEW : COL_W_NO_JEW;
-  const pages = paginateVariable(items, { single: 15, first: 15, middle: 24, last: 14 });
+  const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
   const {
     effectiveCurrency,
     amountHeader,
@@ -68,15 +68,21 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
     <div className="parcel-sale-usa2-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
-        const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 15 : isLastPage ? 14 : 24;
+        const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 24 : isLastPage ? 14 : 24;
         let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
         return (
           <div key={pageIdx} className={`parcel-sale-usa2-page${isLastPage ? "" : " page-break"}`}>
             <table style={{ width: "100%", marginBottom: 6 }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "13%", verticalAlign: "top" }}>
-                    {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 76 }} /> : null}
+                  <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+                    {logoUrl ? (
+                      <img
+                        src={logoUrl}
+                        alt="Logo"
+                        style={{ width: 86, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                      />
+                    ) : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
                     <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
@@ -168,6 +174,23 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                     ))}
                   </tr>
                 ))}
+                {!isLastPage && (
+                  <tr>
+                    {Array.from({ length: showJewCols ? 10 : 8 }).map((__, c) => (
+                      <td
+                        key={c}
+                        style={{
+                          borderLeft: "1px solid #000",
+                          borderRight: "1px solid #000",
+                          borderBottom: "1px solid #000",
+                          height: 0,
+                          padding: 0,
+                          width: colW[c]
+                        }}
+                      />
+                    ))}
+                  </tr>
+                )}
                 {isLastPage && (
                   <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
                     <td style={{ ...td, width: colW[0] }}></td><td style={{ ...td, width: colW[1] }}></td><td style={{ ...td, width: colW[2] }}></td>
@@ -218,7 +241,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                     <tr><td colSpan={2}>{company.companyAddress}</td></tr>
                     <tr><td style={{ width: 130, paddingTop: 3 }}>Bank Name :</td><td style={{ paddingLeft: 30 }}>{getVal(data, "bnm", "BankName")}</td></tr>
                     <tr><td>Account No :</td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "BankAccNo")}</strong></td></tr>
-                    <tr><td>Routing Number :</td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "ABARoutingNumber")}</strong></td></tr>
+                    <tr><td>Routing Number :</td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</strong></td></tr>
                     <tr><td><b>Swift Code :</b></td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "SwiftCode")}</strong></td></tr>
                     <tr><td><b>ZELLE Id :</b></td><td style={{ paddingLeft: 30 }}><strong>{getVal(data, "ZelleID")}</strong></td></tr>
                   </tbody>

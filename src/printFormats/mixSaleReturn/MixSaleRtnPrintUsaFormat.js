@@ -3,8 +3,8 @@ import { fmt, fmtCarat, fmtCaratNum, fmtDateMMM, fmtNum, getVal, paginateVariabl
 
 // MVC Views/MixSaleReturnPartial/MixSaleRtnPrint_USA.cshtml — same-to-same
 const SINGLE_PAGE = 18;
-const FIRST_PAGE = 26;
-const MIDDLE_PAGE = 24;
+const FIRST_PAGE = 30;
+const MIDDLE_PAGE = 32;
 const LAST_PAGE = 16;
 const COL_COUNT = 8;
 
@@ -55,7 +55,13 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
         <tbody>
           <tr>
             <td style={{ width: "55%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ height: 90, width: 110 }} /> : null}
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 110, maxWidth: "100%", height: "auto", maxHeight: 100, objectFit: "contain", display: "block" }}
+                />
+              ) : null}
               <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 11, fontWeight: "bold" }}>
                 <div style={{ fontSize: 14 }}>{company.companyName}</div>
                 <div>{company.companyAddress}</div>
@@ -222,7 +228,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                     ["Sr No", "6%"],
                     ["InvNo", "9%"],
                     ["Stock Id", "11%"],
-                    ["ItemName", "25%"],
+                    ["ItemName", "26%"],
                     ["Pcs", "6%"],
                     ["Carats/Qty", "14%"],
                     ["Price/Carat", "14%"],
@@ -262,37 +268,27 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                 ))}
 
                 {/* Empty rows — always fill to page capacity (MVC: complete set for any record count) */}
-                {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i) => (
-                  <tr key={`e-${i}`} className="mix-sale-rtn-empty-row">
-                    <td
-                      style={{
-                        borderLeft: "1px solid #000",
-                        borderRight: "none",
-                        borderTop: "none",
-                        borderBottom: "none",
-                        height: 24
-                      }}
-                    >
-                      &nbsp;
-                    </td>
-                    {Array.from({ length: COL_COUNT - 2 }).map((__, c) => (
-                      <td key={c} style={{ border: "none", height: 24 }}>
-                        &nbsp;
-                      </td>
-                    ))}
-                    <td
-                      style={{
-                        borderRight: "1px solid #000",
-                        borderLeft: "none",
-                        borderTop: "none",
-                        borderBottom: "none",
-                        height: 24
-                      }}
-                    >
-                      &nbsp;
-                    </td>
-                  </tr>
-                ))}
+                {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i, arr) => {
+                  const isLastEmpty = i === arr.length - 1;
+                  return (
+                    <tr key={`e-${i}`} className="mix-sale-rtn-empty-row">
+                      {Array.from({ length: COL_COUNT }).map((__, c) => (
+                        <td
+                          key={c}
+                          style={{
+                            borderLeft: "2px solid #A2A1A1",
+                            borderRight: "2px solid #A2A1A1",
+                            borderTop: "none",
+                            borderBottom: !isLastPage && isLastEmpty ? "2px solid #A2A1A1" : "none",
+                            height: 22
+                          }}
+                        >
+                          &nbsp;
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
 
                 {isLastPage && (
                   <>

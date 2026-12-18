@@ -86,18 +86,21 @@ const SolitairePartyHoldPrintView = () => {
   const printPageSize = isLetterMemoFormat ? "Letter" : "A4";
   const isUsaSingle = memoFormat === "Solitaire Memo USA_SiglePage Format";
   const isIndiaSingle = memoFormat === "Solitaire Memo India_Single Format";
+  const isIndiaDual = memoFormat === "Solitaire Memo India_SideBySideDual Format";
   const isClassic = memoFormat === "Solitaire Memo";
   const isClassicSinglePage = isClassic && items.length >= 11;
   const isClassicDual = isClassic && !isClassicSinglePage;
-  const sheetHostClass = isIndiaSingle
-    ? "india-single-print-host"
-    : isUsaSingle
-      ? "usa-single-print-host"
-      : isClassicSinglePage
-        ? "single-page-print-host"
-        : isClassicDual
-          ? "classic-print-host"
-          : undefined;
+  const sheetHostClass = isIndiaDual
+    ? "india-dual-print-host"
+    : isIndiaSingle
+      ? "india-single-print-host"
+      : isUsaSingle
+        ? "usa-single-print-host"
+        : isClassicSinglePage
+          ? "single-page-print-host"
+          : isClassicDual
+            ? "classic-print-host"
+            : undefined;
 
   const handlePrint = () => {
     window.print();
@@ -171,7 +174,12 @@ const SolitairePartyHoldPrintView = () => {
               padding: 0 !important;
               border: none !important;
               box-shadow: none !important;
-              zoom: 0.98 !important;
+              zoom: 0.94 !important;
+            }
+            #party-hold-print-area .usa-single-sheet {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 266mm !important;
             }
             #party-hold-print-area .invoice-top-table th,
             #party-hold-print-area .invoice-item-table th {
@@ -191,13 +199,14 @@ const SolitairePartyHoldPrintView = () => {
               overflow: visible !important;
             }
           `
-              : isClassicDual
-                ? `
+                : isClassicDual
+                  ? `
             @page {
               size: Letter portrait;
               margin: 5mm;
             }
             #party-hold-print-area.classic-print-host {
+              display: block !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
@@ -210,7 +219,7 @@ const SolitairePartyHoldPrintView = () => {
               padding: 0 !important;
               border: none !important;
               box-shadow: none !important;
-              zoom: 0.72 !important;
+              zoom: 0.84 !important;
             }
             #party-hold-print-area .classic-copy {
               page-break-inside: auto !important;
@@ -226,8 +235,12 @@ const SolitairePartyHoldPrintView = () => {
               height: 14px !important;
             }
             #party-hold-print-area .classic-logo {
-              max-height: 72px !important;
-              width: 90px !important;
+              width: 105px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: 92px !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #party-hold-print-area .classic-qr {
               height: 40px !important;
@@ -237,8 +250,8 @@ const SolitairePartyHoldPrintView = () => {
               print-color-adjust: exact !important;
             }
           `
-                : isClassicSinglePage
-                  ? `
+                  : isClassicSinglePage
+                    ? `
             @page {
               size: Letter portrait;
               margin: 8mm;
@@ -297,13 +310,20 @@ const SolitairePartyHoldPrintView = () => {
               page-break-after: avoid !important;
               break-after: avoid !important;
             }
+            #party-hold-print-area .sp-data-table thead {
+              display: table-row-group !important;
+            }
             #party-hold-print-area .sp-data-table tbody tr {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
             }
             #party-hold-print-area .sp-company-logo {
-              max-height: 72px !important;
-              width: 88px !important;
+              width: 105px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: 92px !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #party-hold-print-area .sp-memo-box td {
               height: 40px !important;
@@ -316,22 +336,23 @@ const SolitairePartyHoldPrintView = () => {
               font-size: 10px !important;
             }
             #party-hold-print-area .sp-footer-wrap {
-              margin-top: 100px !important;
-              margin-bottom: 48px !important;
+              margin-top: 24px !important;
+              margin-bottom: 0 !important;
               page-break-before: avoid !important;
               break-before: avoid !important;
             }
           `
-                  : ""
+                    : ""
           }
         />
-        {isIndiaSingle || isUsaSingle || isClassic ? (
+        {isIndiaSingle || isUsaSingle || isClassic || isIndiaDual ? (
           <style>{`
             @media screen {
               .party-hold-print-page .india-single-print-host,
               .party-hold-print-page .usa-single-print-host,
               .party-hold-print-page .classic-print-host,
-              .party-hold-print-page .single-page-print-host {
+              .party-hold-print-page .single-page-print-host,
+              .party-hold-print-page .india-dual-print-host {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -342,7 +363,8 @@ const SolitairePartyHoldPrintView = () => {
               [data-bs-theme="dark"] .party-hold-print-page .india-single-print-host,
               [data-bs-theme="dark"] .party-hold-print-page .usa-single-print-host,
               [data-bs-theme="dark"] .party-hold-print-page .classic-print-host,
-              [data-bs-theme="dark"] .party-hold-print-page .single-page-print-host {
+              [data-bs-theme="dark"] .party-hold-print-page .single-page-print-host,
+              [data-bs-theme="dark"] .party-hold-print-page .india-dual-print-host {
                 background: #262a2f;
                 border: 1px solid #32383e;
               }

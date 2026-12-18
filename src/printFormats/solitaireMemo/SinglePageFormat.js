@@ -153,8 +153,12 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
             margin-bottom: 6px !important;
           }
           .single-page-print-container .sp-company-logo {
-            max-height: 72px !important;
-            width: 88px !important;
+            width: 105px !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 92px !important;
+            object-fit: contain !important;
+            display: block !important;
           }
           .single-page-print-container .sp-office-title {
             font-size: 18px !important;
@@ -175,8 +179,8 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
             height: 12px !important;
           }
           .single-page-print-container .sp-footer-wrap {
-            margin-top: 32px !important;
-            margin-bottom: 48px !important;
+            margin-top: 24px !important;
+            margin-bottom: 0 !important;
             page-break-before: avoid !important;
             break-before: avoid !important;
           }
@@ -194,8 +198,12 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
           border-collapse: collapse;
         }
         .single-page-print-container .sp-company-logo {
-          max-height: 100px;
-          width: 120px;
+          width: 105px;
+          max-width: 100%;
+          height: auto;
+          max-height: 92px;
+          object-fit: contain;
+          display: block;
         }
         .single-page-print-container .sp-company-name {
           font-size: 14px;
@@ -266,13 +274,11 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
       {pages.map((page, pageIndex) => {
         const { pageItems, isLastPage, skip, padTo } = page;
         let srNo = skip + 1;
-        /* Pad only when page is sparse; full 30-row pages need no filler */
+        /* Always pad sparse/last pages up to 30 so layout matches MVC single-page fill */
         const emptyCount =
           pageItems.length >= padTo
             ? 0
-            : isLastPage && pageItems.length >= 20
-              ? 0
-              : Math.max(0, padTo - pageItems.length);
+            : Math.max(0, padTo - pageItems.length);
 
         return (
           <div
@@ -532,17 +538,17 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
 
                 {isLastPage && (
                   <>
-                    <tr style={{ fontWeight: "bold", fontSize: 12 }}>
-                      <td colSpan={11} style={{ border: "1px solid #999", textAlign: "left", paddingLeft: 15 }}>
+                    <tr style={{ fontWeight: "bold", fontSize: 12, border: "2px solid #A2A1A1" }}>
+                      <td colSpan={11} style={{ border: "2px solid #A2A1A1", textAlign: "left", paddingLeft: 15 }}>
                         Total Carats :
                       </td>
-                      <td style={{ border: "1px solid #999", textAlign: "right", paddingRight: 5 }}>
+                      <td style={{ border: "2px solid #A2A1A1", textAlign: "right", paddingRight: 5 }}>
                         {fmtSolitaireCarat(totalWt)}
                       </td>
-                      <td colSpan={2} style={{ border: "1px solid #999", textAlign: "right", paddingRight: 15 }}>
+                      <td colSpan={2} style={{ border: "2px solid #A2A1A1", textAlign: "right", paddingRight: 15 }}>
                         US $ :
                       </td>
-                      <td style={{ border: "1px solid #999", textAlign: "right", paddingRight: 5 }}>
+                      <td style={{ border: "2px solid #A2A1A1", textAlign: "right", paddingRight: 5 }}>
                         {fmtNum(totalAmt, 2)}
                       </td>
                     </tr>
@@ -571,8 +577,8 @@ const SinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
               className="sp-footer-wrap"
               style={{
                 width: "100%",
-                marginTop: 100,
-                marginBottom: 48,
+                marginTop: 28,
+                marginBottom: 0,
                 borderCollapse: "collapse"
               }}
             >

@@ -8,6 +8,7 @@ import {
   resolveCompanyLogoUrl
 } from "../../../helpers/reportCompanyDefaults";
 import PrintDocumentStyles from "../../../printFormats/shared/PrintDocumentStyles";
+import SalePrintStyles from "../../../printFormats/solitaireSale/SalePrintStyles";
 import { isLandscapePrintFormat, resolvePrintComponent, resolvePrintModule } from "../../../printFormats/registry";
 import { getPrintFormatSample } from "../../../printFormats/samplePreviewData";
 
@@ -35,15 +36,38 @@ const PrintFormatPreview = () => {
   const sample = getPrintFormatSample(moduleKey);
   const FormatComponent = resolvePrintComponent(moduleKey, formatName, { itemCount: sample.items.length });
   const isLandscape = isLandscapePrintFormat(formatName);
-  const isLetterMemoFormat =
+  const isSolitaireSaleModule = moduleKey === "solitaireSale";
+  const isLetterFormat =
     formatName === "Solitaire Memo India_Single Format" ||
     formatName === "Solitaire Memo USA_SiglePage Format" ||
-    formatName === "Solitaire Memo";
-  const printPageSize = isLetterMemoFormat ? "Letter" : "A4";
+    formatName === "Solitaire Memo" ||
+    formatName === "Parcel Memo USA_SiglePage Format" ||
+    formatName === "MixMemoUSA_Stella" ||
+    (formatName === "MixMemoUSA" && sample.items.length >= 11) ||
+    formatName === "Solitaire Sale Invoice USA_Format1" ||
+    formatName === "Solitaire Sale Invoice USA_Format2" ||
+    formatName === "Solitaire Sale Invoice USA" ||
+    formatName === "Solitaire Sale Invoice India" ||
+    formatName === "Parcel Sale Invoice USA" ||
+    formatName === "Parcel Sale USA" ||
+    formatName === "Parcel Sale USA_Format2" ||
+    moduleKey === "solitairePurchase" ||
+    moduleKey === "solitaireConsignmentIn" ||
+    moduleKey === "mixPurchase";
+  const printPageSize = isLetterFormat ? "Letter" : "A4";
+  const isMixSaleFormat = moduleKey === "mixSale";
+  const isParcelSaleUsa2 = formatName === "Parcel Sale USA_Format2";
   const isIndiaSingle =
     formatName === "Solitaire Memo India_Single Format" ||
+    formatName === "Parcel Memo India_Single Format" ||
     formatName === "Mix Memo India_Single Format";
-  const isUsaSingle = formatName === "Solitaire Memo USA_SiglePage Format";
+  const isUsaSingle =
+    formatName === "Solitaire Memo USA_SiglePage Format" ||
+    formatName === "Parcel Memo USA_UpAndDownDual Format" ||
+    formatName === "Parcel Memo USA_SiglePage Format" ||
+    formatName === "MixMemoUSA_Stella" ||
+    formatName === "MixMemoUSA" ||
+    formatName === "MixMemoDual";
   const isClassic = formatName === "Solitaire Memo";
   const isClassicSinglePage = isClassic && sample.items.length >= 11;
   const isClassicDual = isClassic && !isClassicSinglePage;
@@ -89,16 +113,16 @@ const PrintFormatPreview = () => {
             style={
               !hasSelfPaperSheet && FormatComponent
                 ? {
-                    background: "#fff",
-                    color: "#000",
-                    padding: 16,
-                    border: "1px solid #dee2e6",
-                    borderRadius: 8,
-                    width: "100%",
-                    maxWidth: 960,
-                    margin: "0 auto",
-                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)"
-                  }
+                  background: "#fff",
+                  color: "#000",
+                  padding: 16,
+                  border: "1px solid #dee2e6",
+                  borderRadius: 8,
+                  width: "100%",
+                  maxWidth: 960,
+                  margin: "0 auto",
+                  boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)"
+                }
                 : undefined
             }
           >
@@ -117,13 +141,21 @@ const PrintFormatPreview = () => {
             )}
           </div>
         </Container>
-        <PrintDocumentStyles
-          printAreaId="print-format-preview-area"
-          landscape={isLandscape}
-          pageSize={printPageSize}
-          extraPrintCss={
-            isIndiaSingle
-              ? `
+        {isSolitaireSaleModule ? (
+          <SalePrintStyles
+            printAreaId="print-format-preview-area"
+            sheetClass="preview-paper-sheet"
+            isLandscape={isLandscape}
+            saleFormat={formatName}
+          />
+        ) : (
+          <PrintDocumentStyles
+            printAreaId="print-format-preview-area"
+            landscape={isLandscape}
+            pageSize={printPageSize}
+            extraPrintCss={
+              isIndiaSingle
+                ? `
             #print-format-preview-area.india-single-print-host {
               width: 100% !important;
               max-width: 100% !important;
@@ -144,17 +176,34 @@ const PrintFormatPreview = () => {
               z-index: 10 !important;
             }
           `
-              : isUsaSingle
-              ? `
+                : isUsaSingle
+                  ? `
+            #print-format-preview-area.usa-single-print-host {
+              width: 100% !important;
+              max-width: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #fff !important;
+              overflow: visible !important;
+            }
+            #print-format-preview-area .usa-single-print-container {
+              zoom: 0.94 !important;
+            }
+            #print-format-preview-area .usa-single-sheet {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 266mm !important;
+            }
             #print-format-preview-area .invoice-top-table th,
-            #print-format-preview-area .invoice-item-table th {
-              background-color: #BFBFBF !important;
+            #print-format-preview-area .invoice-item-table th,
+            #print-format-preview-area .parcel-usa-items th {
+              background-color: #c0c0c0 !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
           `
-              : isClassicSinglePage
-                ? `
+                  : isClassicSinglePage
+                    ? `
             @page {
               size: Letter portrait;
               margin: 10mm;
@@ -166,9 +215,22 @@ const PrintFormatPreview = () => {
               print-color-adjust: exact !important;
             }
           `
-                : ""
-          }
-        />
+                    : isMixSaleFormat
+                      ? `
+            #print-format-preview-area .mix-sale-usa-root {
+              zoom: 0.90 !important;
+            }
+          `
+                      : isParcelSaleUsa2
+                        ? `
+            #print-format-preview-area .parcel-sale-usa2-root {
+              zoom: 0.90 !important;
+            }
+          `
+                        : ""
+            }
+          />
+        )}
         <style>{`
           @media screen {
             #print-format-preview-area.preview-paper-sheet {

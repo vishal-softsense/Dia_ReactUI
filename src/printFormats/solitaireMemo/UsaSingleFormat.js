@@ -1,16 +1,27 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, FALLBACK_USA_MEMO_INFORMATION, fmtSolitaireCaratNum, fmtNum, fmtQty, getVal } from "../shared/printUtils";
+import {
+  FALLBACK_MEMO_CONDITIONS,
+  FALLBACK_USA_MEMO_INFORMATION,
+  fmtSolitaireCaratNum,
+  fmtNum,
+  fmtQty,
+  getVal,
+  paginateStella
+} from "../shared/printUtils";
 
 /**
  * Solitaire Memo USA_SiglePage Format — mirrors MVC
  * Views/Memo/SoMemoOutPrintInv_USASingle.cshtml (Rotativa Letter).
- * 25 records per page; single page when ≤25 (no empty 2nd page / bottom gap).
+ * 25 records per page, 21 on last/single page; pads empty rows to fill sheet cleanly.
  */
+const ITEMS_PER_PAGE = 25;
+const LAST_PAGE_ITEMS = 21;
+const COL_WIDTHS = ["6%", "13%", "6%", "8%", "37%", "14%", "16%"];
+
 const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
-  const itemsPerPage = 25;
   const list = items || [];
-  const totalItems = list.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage) || 1);
+  const pages = paginateStella(list, ITEMS_PER_PAGE, LAST_PAGE_ITEMS);
+  const totalPages = pages.length || 1;
 
   // MVC amounts use MasterCurrencyAmount (N2)
   let totalQty = 0;
@@ -92,83 +103,90 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
             padding: 0 !important;
             border: none !important;
             box-shadow: none !important;
-            zoom: 0.90 !important;
+            zoom: 0.94 !important;
           }
           .usa-single-print-container .usa-single-sheet {
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 266mm !important;
             page-break-after: always !important;
             break-after: page !important;
             page-break-inside: auto !important;
             break-inside: auto !important;
             height: auto !important;
-            min-height: 0 !important;
           }
           .usa-single-print-container .usa-single-sheet-last {
             page-break-after: avoid !important;
             break-after: avoid !important;
           }
           .usa-single-print-container .usa-logo {
-            width: 70px !important;
+            width: 90px !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
+            display: block !important;
           }
           .usa-single-print-container .address-box {
-            height: 95px !important;
-            padding: 4px 10px 6px 8px !important;
+            height: 104px !important;
+            padding: 5px 12px 6px 10px !important;
           }
           .usa-single-print-container .address-box div {
-            line-height: 1.3 !important;
-            margin-bottom: 1px !important;
+            line-height: 1.35 !important;
+            margin-bottom: 2px !important;
             font-size: 11px !important;
           }
           .usa-single-print-container .usa-info-block {
-            font-size: 11px !important;
+            font-size: 10.5px !important;
             text-align: justify !important;
-            height: 80px !important;
-            min-height: 80px !important;
-            max-height: none !important;
-            margin: 13px 0 !important;
-            line-height: 1.35 !important;
-            overflow: visible !important;
+            height: auto !important;
+            min-height: 62px !important;
+            max-height: 76px !important;
+            margin: 8px 0 !important;
+            line-height: 1.32 !important;
+            overflow: hidden !important;
             font-family: "Segoe UI", "Segoe UI Historic", sans-serif !important;
             width: 100% !important;
           }
           .usa-single-print-container .usa-meta-wrap {
-            margin-bottom: 10px !important;
+            margin-bottom: 8px !important;
           }
           .usa-single-print-container .invoice-top-table th,
           .usa-single-print-container .invoice-item-table th {
-            padding: 2px 0 !important;
-            font-size: 10px !important;
+            padding: 3px 2px !important;
+            font-size: 11px !important;
           }
           .usa-single-print-container .invoice-top-table td,
           .usa-single-print-container .invoice-item-table td {
-            height: 18px !important;
-            padding: 0 3px !important;
-            font-size: 10px !important;
-            line-height: 1.15 !important;
+            height: 20px !important;
+            padding: 0 4px !important;
+            font-size: 11px !important;
+            line-height: 1.2 !important;
           }
-          .usa-single-print-container .invoice-item-table tbody tr.usa-item-row td {
-            height: 19px !important;
-            padding-top: 2px !important;
-            padding-bottom: 2px !important;
-          }
-          .usa-single-print-container .invoice-item-table tbody tr.usa-item-row + tr.usa-item-row td {
-            border-top: 1px solid #d8d8d8 !important;
+          .usa-single-print-container .invoice-item-table tbody tr.usa-item-row td,
+          .usa-single-print-container .invoice-item-table tbody tr.empty-row td {
+            height: 21px !important;
+            padding-top: 1px !important;
+            padding-bottom: 1px !important;
           }
           .usa-single-print-container .usa-sign-block {
-            margin-top: 15px !important;
+            margin-top: 12px !important;
             margin-bottom: 0 !important;
           }
           .usa-single-print-container .usa-conditions-block {
-            font-size: 11px !important;
+            font-size: 10.5px !important;
             text-align: justify !important;
-            height: 80px !important;
-            margin: 10px 0 !important;
-            line-height: 1.35 !important;
+            height: auto !important;
+            min-height: 50px !important;
+            max-height: 74px !important;
+            margin: 8px 0 !important;
+            line-height: 1.32 !important;
             font-family: "Segoe UI", "Segoe UI Historic", sans-serif !important;
-            overflow: visible !important;
+            overflow: hidden !important;
           }
           .usa-single-print-container .footer-section {
-            margin-top: 0 !important;
-            padding-top: 0 !important;
+            margin-top: auto !important;
+            padding-top: 4px !important;
           }
           .usa-single-print-container .footer-section table {
             width: 100% !important;
@@ -280,27 +298,25 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
           border: none;
           font-size: 12px;
         }
-        /* Small vertical gap between data records */
-        .usa-single-print-container .invoice-item-table tbody tr.usa-item-row td {
-          height: 26px;
-          padding-top: 3px;
-          padding-bottom: 3px;
+        /* Screen preview item row spacing — clean vertical column lines (no row dividers) */
+        .usa-single-print-container .invoice-item-table tbody tr.usa-item-row td,
+        .usa-single-print-container .invoice-item-table tbody tr.empty-row td {
+          height: 21px;
+          padding-top: 1px;
+          padding-bottom: 1px;
         }
-        .usa-single-print-container .invoice-item-table tbody tr.usa-item-row + tr.usa-item-row td {
-          border-top: 1px solid #e0e0e0;
+        .usa-single-print-container .invoice-item-table {
+          table-layout: fixed;
         }
       `}</style>
 
-      {Array.from({ length: totalPages }).map((_, pageIdx) => {
+      {pages.map((pageItems, pageIdx) => {
         const isFirstPage = pageIdx === 0;
         const isLastPage = pageIdx === totalPages - 1;
-        const skip = pageIdx * itemsPerPage;
-        const pageItems = list.slice(skip, skip + itemsPerPage);
+        const skip = pages.slice(0, pageIdx).reduce((acc, p) => acc + p.length, 0);
         let srNo = skip + 1;
-        // Pad empty rows only on non-last full pages; last page = real rows only (no empty gap)
-        const emptyRowsCount = isLastPage
-          ? 0
-          : Math.max(0, itemsPerPage - pageItems.length);
+        const targetCap = isLastPage ? LAST_PAGE_ITEMS : ITEMS_PER_PAGE;
+        const emptyRowsCount = Math.max(0, targetCap - pageItems.length);
 
         return (
           <div
@@ -311,9 +327,14 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
             <table className="header-table" style={{ width: "100%", paddingBottom: 10 }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "13%", verticalAlign: "top" }}>
+                  <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
                     {logoUrl ? (
-                      <img src={logoUrl} alt="Logo" className="usa-logo" style={{ width: 90 }} />
+                      <img
+                        src={logoUrl}
+                        alt="Logo"
+                        className="usa-logo"
+                        style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                      />
                     ) : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
@@ -428,6 +449,11 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
 
             {/* Items */}
             <table className="invoice-item-table">
+              <colgroup>
+                {COL_WIDTHS.map((w, idx) => (
+                  <col key={idx} style={{ width: w }} />
+                ))}
+              </colgroup>
               <thead>
                 <tr style={{ fontSize: 12 }}>
                   <th>Sr No</th>
@@ -507,7 +533,7 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
                       {fmtSolitaireCaratNum(totalWt)}
                     </td>
                     <td></td>
-                    <td style={{ paddingLeft: 10, fontSize: 12, lineHeight: 1.8, textAlign: "left" }}>
+                    <td style={{ paddingLeft: 4, paddingRight: 4, fontSize: 12, lineHeight: 1.75, textAlign: "center" }}>
                       Sub Total
                       <br />
                       Charges

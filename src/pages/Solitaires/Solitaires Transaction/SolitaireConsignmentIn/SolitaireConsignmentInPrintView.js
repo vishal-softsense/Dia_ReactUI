@@ -172,15 +172,24 @@ const SolitaireConsignmentInPrintView = () => {
               margin: 0 !important;
               padding: 0 !important;
             }
+            .page-content,
+            .consignment-print-page,
+            .main-content,
+            .container-fluid {
+              padding: 0 !important;
+              margin: 0 !important;
+              max-width: 100% !important;
+              width: 100% !important;
+            }
             body * { visibility: hidden !important; }
             #consignment-print-area,
             #consignment-print-area * {
               visibility: visible !important;
             }
             #consignment-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
@@ -192,7 +201,7 @@ const SolitaireConsignmentInPrintView = () => {
               color: #000 !important;
             }
             .memo-in-root {
-              zoom: 0.80 !important;
+              zoom: 0.89 !important;
             }
             .memo-in-sign-block {
               margin-top: 16px !important;

@@ -105,8 +105,14 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
               <table style={{ width: "100%", marginBottom: 6, borderCollapse: "collapse" }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "13%", verticalAlign: "top" }}>
-                      {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 85 }} /> : null}
+                    <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt="Logo"
+                          style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                        />
+                      ) : null}
                     </td>
                     <td style={{ width: "55%", verticalAlign: "top", fontSize: 12, fontFamily: FONT }}>
                       <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
@@ -192,8 +198,6 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                   fontSize: 10,
                   textAlign: "justify",
                   minHeight: 40,
-                  maxHeight: 50,
-                  overflow: "hidden",
                   margin: "8px 0",
                   fontFamily: "Segoe UI, Verdana, sans-serif",
                   lineHeight: 1.35
@@ -288,20 +292,29 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
 
                   {isLastPage && (
                     <tr className="sale-usa-f2-totals-row" style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
-                      <td style={{ ...td, borderBottom: "1px solid #000" }} />
-                      <td style={{ ...td, borderBottom: "1px solid #000" }} />
-                      <td style={{ ...td, borderBottom: "1px solid #000" }} />
+                      <td
+                        colSpan={3}
+                        style={{
+                          ...td,
+                          textAlign: "left",
+                          paddingLeft: 6,
+                          verticalAlign: "top",
+                          fontSize: 11,
+                          fontWeight: "bold",
+                          borderBottom: "1px solid #000"
+                        }}
+                      >
+                        <div>Total: {fmtSolitaireCarat(wtTotal)} Carats</div>
+                        <div style={{ fontSize: 10 }}>Avg Price : {fmt(avgPrice, 2)}/carats</div>
+                      </td>
                       <td style={{ ...td, textAlign: "right", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
                         {fmtQty(qtyTotal)}
                       </td>
-                      <td style={{ ...td, textAlign: "right", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
+                      <td style={{ ...td, textAlign: "right", paddingRight: 10, verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
                         {fmtSolitaireCarat(wtTotal)}
                       </td>
                       <td style={{ ...td, fontWeight: "bold", verticalAlign: "top", fontSize: 12, borderBottom: "1px solid #000" }}>
                         <div>Terms: Due upon receipt</div>
-                        <div style={{ marginTop: 4, fontSize: 11 }}>
-                          Avg Price : {fmt(avgPrice, 2)} per Carat
-                        </div>
                       </td>
                       <td
                         style={{
@@ -373,7 +386,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
                     <tr style={{ letterSpacing: 0.5 }}>
                       <td>Routing Number :</td>
                       <td style={{ paddingLeft: 28 }}>
-                        <strong>{getVal(data, "ABARoutingNumber")}</strong>
+                        <strong>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</strong>
                       </td>
                     </tr>
                     <tr style={{ letterSpacing: 0.5 }}>

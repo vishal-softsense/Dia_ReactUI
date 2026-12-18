@@ -82,19 +82,45 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl, hea
       : fmtNum(!isUsd ? txFinal + masterTax : masterGross + masterAdj + masterTax, 2);
 
   return (
-    <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+    <div className="parcel-sale-dubai-local-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+      <style>{`
+        .parcel-sale-dubai-local-page {
+          display: flex;
+          flex-direction: column;
+        }
+        @media print {
+          .parcel-sale-dubai-local-root {
+            zoom: 0.94 !important;
+          }
+          .parcel-sale-dubai-local-page {
+            min-height: 276mm !important;
+            box-sizing: border-box !important;
+          }
+          .parcel-sale-dubai-local-footer {
+            margin-top: auto !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+        }
+      `}</style>
       {pages.map((pageItems, pageIdx) => {
         const isFirstPage = pageIdx === 0;
         const isLastPage = pageIdx === pages.length - 1;
         const itemsPerPage = isFirstPage && isLastPage ? 15 : isFirstPage ? 30 : isLastPage ? 20 : 40;
         let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
         return (
-          <div key={pageIdx} className={isLastPage ? "" : "page-break"}>
+          <div key={pageIdx} className={`parcel-sale-dubai-local-page${isLastPage ? "" : " page-break"}`}>
             <table style={{ width: "100%", marginBottom: 10 }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "20%", verticalAlign: "middle" }}>
-                    {logoUrl ? <img src={logoUrl} alt="Logo" width={120} height={100} /> : null}
+                  <td style={{ width: "20%", verticalAlign: "middle", paddingRight: 8 }}>
+                    {logoUrl ? (
+                      <img
+                        src={logoUrl}
+                        alt="Logo"
+                        style={{ width: 120, maxWidth: "100%", height: "auto", maxHeight: 105, objectFit: "contain", display: "block" }}
+                      />
+                    ) : null}
                   </td>
                   <td style={{ width: "47%", verticalAlign: "top", fontSize: 13 }}>
                     <div style={{ fontWeight: "bold", fontSize: 22 }}>{company.companyName}</div>
@@ -216,7 +242,7 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl, hea
                       <td style={{ ...td, fontSize: 10 }}>Total {masterSymbol}</td>
                     </tr>
                     <tr>
-                      <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6 }}>Amount in Words : <b>{currencyLabel} {getVal(data, "AmountWords")}.</b></td>
+                      <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6, verticalAlign: "top" }}>Amount in Words : <b>{currencyLabel} {getVal(data, "AmountWords")}.</b></td>
                       <td colSpan={2} style={{ ...td, fontWeight: "bold" }}>Gross Amount</td>
                       <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(stockGross, 2)}</td>
                       <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(masterGross, 2)}</td>
@@ -230,7 +256,7 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl, hea
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Company Name</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {company.companyName}</b></td>
-                      <td></td><td></td>
+                      <td colSpan={2} style={{ border: "none" }} />
                       <td colSpan={2} style={{ ...td, fontWeight: "bold" }}>Total Amount</td>
                       <td style={{ ...td, fontWeight: "bold" }}>{usdFinal}</td>
                       <td style={{ ...td, fontWeight: "bold" }}>{aedFinal}</td>
@@ -238,51 +264,58 @@ const ParcelSaleDubaiLocalFormat = ({ data, items, totals, company, logoUrl, hea
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Account Number</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {getVal(data, "BankAccNo")}</b></td>
+                      <td colSpan={6} style={{ border: "none" }} />
                     </tr>
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Swift Code</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {getVal(data, "SwiftCode")}</b></td>
+                      <td colSpan={6} style={{ border: "none" }} />
                     </tr>
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Bank Name</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {getVal(data, "bnm", "BankName")}</b></td>
+                      <td colSpan={6} style={{ border: "none" }} />
                     </tr>
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Bank Address</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {getVal(data, "BankAddress1")}</b></td>
+                      <td colSpan={6} style={{ border: "none" }} />
                     </tr>
                     <tr>
                       <td style={{ border: "none", fontSize: 10 }}><b>Iban No</b></td>
                       <td style={{ border: "none", fontSize: 10 }}><b>- {getVal(data, "IbanNo")}</b></td>
+                      <td colSpan={6} style={{ border: "none" }} />
                     </tr>
                   </>
                 )}
               </tbody>
             </table>
-            {isLastPage && (
-              <>
-                <div style={{ fontSize: 10, marginTop: 5, textAlign: "justify", marginLeft: 12, fontFamily: "Segoe UI" }}>{conditions}</div>
-                <table style={{ width: "100%", marginTop: 42, marginBottom: 10, fontFamily: "Calibri", fontSize: 12 }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ width: "40%", verticalAlign: "top" }}>
-                        <div style={{ borderTop: "2px solid #000", width: "94%", marginBottom: 5 }} />
-                        <div><b>Buyer's signature & Co. Stamp confirming the purchase of above<br />mentioned goods as per terms set out.</b></div>
-                      </td>
-                      <td style={{ width: "20%", textAlign: "center" }}>
-                        <div style={{ fontWeight: "bold", fontSize: 16 }}>THANK YOU</div>
-                        <div style={{ fontSize: 13, marginTop: 7 }}>FOR DOING BUSINESS WITH US</div>
-                      </td>
-                      <td style={{ width: "40%", textAlign: "center", fontWeight: "bold", fontSize: 15 }}>For {company.companyName}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div style={{ background: "#000", color: "#fff", margin: "2px 0", textAlign: "center", fontFamily: "Calibri", fontSize: 14, fontWeight: "bold" }}>
-                  The right source for quality & consistency…
-                </div>
-              </>
-            )}
-            <div style={{ textAlign: "center", fontWeight: "bold", fontSize: 12 }}>Page {pageIdx + 1} of {pages.length}</div>
+            <div className="parcel-sale-dubai-local-footer" style={{ marginTop: "auto" }}>
+              {isLastPage && (
+                <>
+                  <div style={{ fontSize: 10, marginTop: 5, textAlign: "justify", marginLeft: 12, fontFamily: "Segoe UI" }}>{conditions}</div>
+                  <table style={{ width: "100%", marginTop: 42, marginBottom: 10, fontFamily: "Calibri", fontSize: 12 }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ width: "40%", verticalAlign: "top" }}>
+                          <div style={{ borderTop: "2px solid #000", width: "94%", marginBottom: 5 }} />
+                          <div><b>Buyer's signature & Co. Stamp confirming the purchase of above<br />mentioned goods as per terms set out.</b></div>
+                        </td>
+                        <td style={{ width: "20%", textAlign: "center", verticalAlign: "top" }}>
+                          <div style={{ fontWeight: "bold", fontSize: 16 }}>THANK YOU</div>
+                          <div style={{ fontSize: 13, marginTop: 7 }}>FOR DOING BUSINESS WITH US</div>
+                        </td>
+                        <td style={{ width: "40%", textAlign: "center", verticalAlign: "top", fontWeight: "bold", fontSize: 15 }}>For {company.companyName}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div style={{ background: "#000", color: "#fff", margin: "2px 0", textAlign: "center", fontFamily: "Calibri", fontSize: 14, fontWeight: "bold" }}>
+                    The right source for quality & consistency…
+                  </div>
+                </>
+              )}
+              <div style={{ textAlign: "center", fontWeight: "bold", fontSize: 12 }}>Page {pageIdx + 1} of {pages.length}</div>
+            </div>
           </div>
         );
       })}

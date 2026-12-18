@@ -1,14 +1,14 @@
 import React from "react";
-import { fmtCaratNum, fmtDateSlash, fmtNum, fmtQty, getPrintAmountHeader, getVal, paginateStella } from "../shared/printUtils";
+import { fmtCaratNum, fmtDateSlash, fmtNum, fmtQty, getPrintAmountHeader, getVal } from "../shared/printUtils";
 
 // MVC Views/MixPurchase/MixPurchasePrint_USA.cshtml — source of truth for Mix Purchase (variant=note)
-// MVC layout: 24 on full pages, 20 on single/last page with totals, signature and footer.
-const ITEMS_PER_PAGE_DEFAULT = 20;
-const LAST_PAGE_ITEMS_DEFAULT = 16;
+// MVC layout: 24 on full pages, 22 on return/consignment last page; 25 on note.
+const ITEMS_PER_PAGE_DEFAULT = 24;
+const LAST_PAGE_ITEMS_DEFAULT = 22;
 const ITEMS_PER_PAGE_NOTE = 25;
 const LAST_PAGE_ITEMS_NOTE = 25;
 const ITEMS_PER_PAGE_CONSIGNMENT = 24;
-const LAST_PAGE_ITEMS_CONSIGNMENT = 20;
+const LAST_PAGE_ITEMS_CONSIGNMENT = 22;
 const COL_COUNT = 7;
 
 const getItemStockNo = (item) =>
@@ -40,8 +40,8 @@ const countWrappedLines = (text, charsPerLine) => {
   }, 0);
 };
 
-const estimateItemLineCount = (item, isNote) => {
-  const descLines = countWrappedLines(getItemDescription(item), isNote ? 24 : 26);
+const estimateItemLineCount = (item, isNote = true) => {
+  const descLines = countWrappedLines(getItemDescription(item), isNote ? 21 : 26);
   const stockText = String(getItemStockNo(item) ?? "").trim();
   const stockCharsPerLine = stockText.length > 26 ? 25 : stockText.length > 18 ? 22 : 19;
   const stockLines = countWrappedLines(stockText, stockCharsPerLine);
@@ -49,16 +49,14 @@ const estimateItemLineCount = (item, isNote) => {
 };
 
 /**
- * Mix Purchase Note pagination:
- * - 25 line-height rows per page
- * - <= 25 line units: single page with Totals + Signature + Footer
- * - > 25 line units: splits cleanly across pages so wrapped rows don't push totals/footer off-page.
+ * Mix Purchase pagination:
+ * - Splits cleanly across pages so wrapped rows don't push totals/footer off-page.
  */
-export const paginateMixPur = (items, fullPageCap = 25, lastPageCap = 25) => {
+export const paginateMixPur = (items, fullPageCap = 25, lastPageCap = 25, isNote = true) => {
   const list = items || [];
   if (!list.length) return [[]];
 
-  const totalUnits = list.reduce((sum, item) => sum + estimateItemLineCount(item, true), 0);
+  const totalUnits = list.reduce((sum, item) => sum + estimateItemLineCount(item, isNote), 0);
   if (totalUnits <= lastPageCap) {
     return [list];
   }
@@ -69,7 +67,7 @@ export const paginateMixPur = (items, fullPageCap = 25, lastPageCap = 25) => {
 
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
-    const itemUnits = estimateItemLineCount(item, true);
+    const itemUnits = estimateItemLineCount(item, isNote);
     if (currentPage.length > 0 && currentUnits + itemUnits > fullPageCap) {
       pages.push(currentPage);
       currentPage = [item];
@@ -139,7 +137,7 @@ const itemCell = {
  * Sr No (5%), Stock # (18%), DESCRIPTION (28%), QTY (5%), WT. (8%), Price/Carat (14%), Amount (22%)
  */
 const ITEM_COL_WIDTHS_DEFAULT = ["5%", "18%", "32%", "5%", "8%", "13%", "19%"];
-const ITEM_COL_WIDTHS_NOTE = ["4%", "21%", "32%", "5%", "8%", "12%", "18%"];
+const ITEM_COL_WIDTHS_NOTE = ["6%", "21%", "30%", "5%", "8%", "12%", "18%"];
 
 const WRAPPED_CELL_STYLE = {
   height: "auto",
@@ -206,9 +204,7 @@ const MixPurPrintUsaFormat = ({
     : isConsignment
       ? LAST_PAGE_ITEMS_CONSIGNMENT
       : LAST_PAGE_ITEMS_DEFAULT;
-  const pages = isNote
-    ? paginateMixPur(items, itemsPerPage, lastPageItems)
-    : paginateStella(items, itemsPerPage, lastPageItems);
+  const pages = paginateMixPur(items, itemsPerPage, lastPageItems, isNote);
   const trnDate = getVal(data, "TrnDate", "trnDate");
   const dueDays = getVal(data, "DueDays", "dueDays");
   const dueDateDisplay = fmtDateSlashOrRaw(getVal(data, "DueDate", "dueDate"));
@@ -375,8 +371,14 @@ const MixPurPrintUsaFormat = ({
       <table className="mix-pur-header-table" style={{ width: "100%", paddingBottom: 10, fontFamily: FONT_BODY, fontSize: FS }}>
         <tbody>
           <tr>
-            <td className="mix-pur-logo-cell" style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90, maxWidth: "100%", height: "auto" }} /> : null}
+            <td className="mix-pur-logo-cell" style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                />
+              ) : null}
             </td>
             <td className="mix-pur-company-cell" style={{ width: companyColWidth, verticalAlign: "top", fontSize: companyDetailSize, fontFamily: FONT_BODY }}>
               <div
@@ -800,7 +802,7 @@ const MixPurPrintUsaFormat = ({
               </table>
             </div>
 
-            <div className="mix-pur-signature" style={{ marginTop: 6, fontFamily: FONT_BODY }}>
+            <div className="mix-pur-signature" style={{ marginTop: 15, fontFamily: FONT_BODY }}>
               <span style={{ fontSize: FS, fontFamily: FONT_BODY }}>Signature:</span>
               <span
                 style={{
@@ -818,7 +820,7 @@ const MixPurPrintUsaFormat = ({
               className="mix-pur-footer"
               style={{
                 width: "100%",
-                marginTop: 8,
+                marginTop: 36,
                 fontFamily: FONT_BODY,
                 fontSize: FS
               }}

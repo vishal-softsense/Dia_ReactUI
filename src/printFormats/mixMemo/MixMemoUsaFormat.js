@@ -11,8 +11,8 @@ import {
   resolveTransactionPrintTotals
 } from "../shared/printUtils";
 
-// MVC Views/GeneralMemo/MixMemoOutPrint_USA.cshtml — 20 records per Letter page
-const PAGE_SIZE = 20;
+// MVC Views/GeneralMemo/MixMemoOutPrint_USA.cshtml — 24 records per Letter page
+const PAGE_SIZE = 24;
 // Mix Memo In/Out Current Status — default 20; Mix Consignment Cur Status uses 25
 const CUR_STATUS_PAGE_SIZE_DEFAULT = 20;
 const FONT_BODY = "Verdana, Arial, sans-serif";
@@ -71,8 +71,8 @@ const MixMemoUsaFormat = ({
   );
   const colW = isCurrentStatus ? CUR_COL_W : COL_W;
   const colCount = colW.length;
-  const rowH = isCurrentStatus ? 16 : ROW_H;
-  const addrH = isCurrentStatus ? 100 : 150;
+  const rowH = isCurrentStatus ? 16 : 19;
+  const addrH = isCurrentStatus ? 100 : 128;
   // MVC memo / Cur Status: Information mid-page; MemoConditions footer (Crystal Conditions param)
   const conditions =
     company.memoConditions || company.saleConditions || FALLBACK_MEMO_CONDITIONS;
@@ -143,22 +143,17 @@ const MixMemoUsaFormat = ({
     >
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
-        const pageCap = isCurrentStatus ? curPageSize : PAGE_SIZE;
         // Current Status: do not pad empty rows (avoids Letter overflow / blank sheets)
-        const fillTo = isCurrentStatus
-          ? pageItems.length
-          : isLastPage
-            ? Math.max(pageItems.length, pageCap - 4)
-            : pageCap;
+        const fillTo = isCurrentStatus ? pageItems.length : PAGE_SIZE;
         const srNoStart = pages.slice(0, pageIdx).reduce((sum, p) => sum + p.length, 0) + 1;
         let srNo = srNoStart;
 
         return (
           <div
             key={pageIdx}
-            className={`mix-memo-usa-page mix-memo-print-page-block${isLastPage ? "" : " page-break"}${
-              pageIdx > 0 ? " mix-memo-print-page-next" : ""
-            }`}
+            className={`mix-memo-usa-page mix-memo-print-page-block${isCurrentStatus ? " mix-memo-curstatus-page" : ""
+              }${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-memo-print-page-next" : ""
+              }`}
             style={{
               fontFamily: FONT_BODY,
               fontSize: FS,
@@ -169,9 +164,14 @@ const MixMemoUsaFormat = ({
             <table style={{ width: "100%", paddingBottom: 10, fontFamily: FONT_BODY }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "13%", verticalAlign: "top" }}>
+                  <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
                     {logoUrl ? (
-                      <img src={logoUrl} alt="Logo" className="mix-memo-usa-logo" style={{ width: 90 }} />
+                      <img
+                        src={logoUrl}
+                        alt="Logo"
+                        className="mix-memo-usa-logo"
+                        style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                      />
                     ) : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>

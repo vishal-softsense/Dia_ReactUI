@@ -44,8 +44,9 @@ const itemCell = {
   padding: "0 6px",
   textAlign: "center",
   verticalAlign: "middle",
-  height: 20,
-  lineHeight: "20px"
+  minHeight: 20,
+  height: "auto",
+  lineHeight: 1.25
 };
 
 const fmtRate = (v) => {
@@ -74,8 +75,14 @@ const MemoInFormat = ({
       <table style={{ width: "100%", paddingBottom: 10 }}>
         <tbody>
           <tr>
-            <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+            <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                />
+              ) : null}
             </td>
             <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
               <div style={{ fontWeight: "bold", fontSize: 14 }}>{company?.companyName}</div>
@@ -238,7 +245,7 @@ const MemoInFormat = ({
               </thead>
               <tbody>
                 {pageItems.map((it, idx) => (
-                  <tr key={idx} style={{ fontSize: 12 }}>
+                  <tr key={idx} style={{ fontSize: 13 }}>
                     <td style={{ ...itemCell, width: ITEM_COL_WIDTHS[0] }}>{srNo++}</td>
                     <td style={{ ...itemCell, width: ITEM_COL_WIDTHS[1], textAlign: "left" }}>
                       {getVal(it, "StockNo", "stockNo", "Lotno", "lotno", "LotNo", "lotNo")}
