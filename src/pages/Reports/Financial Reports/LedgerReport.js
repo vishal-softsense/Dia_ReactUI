@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter, renderCompanyFooterHtml } from "../../../helpers/companyFooterLink";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -200,7 +201,7 @@ const writeLedgerPrintWindow = (printWin, printData, company) => {
                     </tbody>
                 </table>
                 <div class="page-footer">
-                    <span>${escapeHtml(companyFooter)}</span>
+                    <span>${renderCompanyFooterHtml(companyFooter)}</span>
                     <span>${page + 1}</span>
                 </div>
             </div>`;
@@ -816,7 +817,7 @@ const buildCustomLedgerHtml = ({
             <tbody>${body}</tbody>
             <tfoot>${footer}</tfoot>
         </table>
-        ${company?.companyFooter ? `<div id="cpny-footer">${escapeHtml(company.companyFooter)}</div>` : ""}
+        ${company?.companyFooter ? `<div id="cpny-footer">${renderCompanyFooterHtml(company.companyFooter)}</div>` : ""}
     `;
 };
 
@@ -2208,7 +2209,7 @@ ${printArea.innerHTML}
                                     {reportMode === "running" ? renderRunningTable() : null}
                                     {companyInfo?.companyFooter ? (
                                         <div className="mt-3 mb-1" id="cpny-footer">
-                                            {companyInfo.companyFooter}
+                                            {renderCompanyFooter(companyInfo.companyFooter)}
                                         </div>
                                     ) : null}
                                 </div>

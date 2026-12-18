@@ -9,7 +9,7 @@
 
 import { encodeCode128, generateCode128Svg } from "./jewelleryBarcodeTagPrint";
 
-export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v2";
+export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v3";
 
 export const DEFAULT_SOLITAIRE_LABEL_SETTINGS = {
   labelWidthMm: 70,
@@ -593,13 +593,13 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   const safeWidthMm = Math.max(20, widthMm - 0.5);
   const safeHeightMm = Math.max(12, heightMm - 0.5);
   const fontScale = Math.min(widthMm / 70, heightMm / 30);
-  const idPt = (16.2 * fontScale).toFixed(2);
-  const idMdPt = (15.5 * fontScale).toFixed(2);
-  const idSmPt = (13.8 * fontScale).toFixed(2);
-  const idXsPt = (12.0 * fontScale).toFixed(2);
-  const linePt = (9.0 * fontScale).toFixed(2);
-  const compactColPt = (7.8 * fontScale).toFixed(2);
-  const barH = (7.8 * fontScale).toFixed(2);
+  const idPt = (15.0 * fontScale).toFixed(2);
+  const idMdPt = (14.2 * fontScale).toFixed(2);
+  const idSmPt = (12.8 * fontScale).toFixed(2);
+  const idXsPt = (11.2 * fontScale).toFixed(2);
+  const linePt = (8.5 * fontScale).toFixed(2);
+  const compactColPt = (7.4 * fontScale).toFixed(2);
+  const barH = (7.6 * fontScale).toFixed(2);
 
   // IMPORTANT for Zebra ZD230 / Windows thermal drivers:
   // On Zebra Windows drivers, 70mm (across printhead) x 30mm (feed) is defined as PORTRAIT.
@@ -665,23 +665,23 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       margin-bottom: 0.5mm;
     }
     .sol-stock-id {
-      flex: 0 0 49%;
-      width: 49%;
+      flex: 0 0 46%;
+      width: 46%;
       font-family: Consolas, "Lucida Console", "Courier New", monospace;
       font-size: ${idPt}pt;
       font-weight: 700;
-      letter-spacing: 0.9px;
+      letter-spacing: 0.6px;
       line-height: 1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .sol-stock-id.sol-id-md { font-size: ${idMdPt}pt; letter-spacing: 0.6px; }
-    .sol-stock-id.sol-id-sm { font-size: ${idSmPt}pt; letter-spacing: 0.3px; }
+    .sol-stock-id.sol-id-md { font-size: ${idMdPt}pt; letter-spacing: 0.4px; }
+    .sol-stock-id.sol-id-sm { font-size: ${idSmPt}pt; letter-spacing: 0.2px; }
     .sol-stock-id.sol-id-xs { font-size: ${idXsPt}pt; letter-spacing: 0; }
     .sol-barcode {
-      flex: 0 0 50%;
-      width: 50%;
+      flex: 0 0 52%;
+      width: 52%;
       height: ${barH}mm;
       display: flex;
       align-items: center;
@@ -707,9 +707,9 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       gap: 1.5mm;
       font-size: ${linePt}pt;
       font-weight: 700;
-      letter-spacing: 0.45px;
-      line-height: 1.16;
-      min-height: 1.16em;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      min-height: 1.15em;
     }
     .sol-left {
       width: 38%;

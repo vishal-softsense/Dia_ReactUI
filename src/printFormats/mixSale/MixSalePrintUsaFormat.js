@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import axios from "axios";
 import {
   collectDriveImageCandidates,
@@ -739,7 +740,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
             <table style={{ width: "100%", marginTop: 4, fontSize: 11.5 }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "50%", textAlign: "left" }}>{company.companyFooter || "Powered by SoftOnCloud"}</td>
+                  <td style={{ width: "50%", textAlign: "left" }}>{renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}</td>
                   <td style={{ width: "50%", textAlign: "right" }}>
                     {pageIdx + 1} / {pages.length}
                   </td>
