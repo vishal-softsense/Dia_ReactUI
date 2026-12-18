@@ -24,6 +24,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import PrintFormatDropdownButton from "../../../../Components/Common/PrintFormatDropdownButton";
 import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addSolitaireSale,
@@ -1472,9 +1473,19 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
                       <>
                         <Link to="/sale/add-sale" className="btn btn-primary btn-sm" target="_blank">{t("Create Sale Invoice")}</Link>
                         {header.invNo && (
-                          <Button color="primary" size="sm" onClick={() => window.open(`/sale/printinvview?InvNo=${encodeURIComponent(header.invNo)}`, "_blank")}>
-                            {t("Print Invoice")}
-                          </Button>
+                          <PrintFormatDropdownButton
+                            moduleKey="solitaireSale"
+                            label={t("Print Invoice")}
+                            color="primary"
+                            size="sm"
+                            onSelectFormat={(formatName) => {
+                              if (!header.invNo) return;
+                              window.open(
+                                `/sale/printinvview?InvNo=${encodeURIComponent(header.invNo)}&format=${encodeURIComponent(formatName)}`,
+                                "_blank"
+                              );
+                            }}
+                          />
                         )}
                       </>
                     )}

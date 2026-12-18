@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { renderCompanyFooter } from "../../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Container } from "reactstrap";
@@ -543,7 +544,7 @@ const JewPurchasePrintView = () => {
                     <table style={{ width: "100%" }}>
                       <tbody>
                         <tr>
-                          <td style={{ width: "50%", textAlign: "left" }}>{company.companyFooter || ""}</td>
+                          <td style={{ width: "50%", textAlign: "left" }}>{renderCompanyFooter(company.companyFooter || "")}</td>
                           <td style={{ width: "50%", textAlign: "right" }}>{page + 1}</td>
                         </tr>
                       </tbody>

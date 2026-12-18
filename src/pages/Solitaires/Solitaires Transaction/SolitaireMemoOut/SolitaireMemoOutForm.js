@@ -22,6 +22,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import PrintFormatDropdownButton from "../../../../Components/Common/PrintFormatDropdownButton";
 import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addSolitaireMemoOut,
@@ -1122,12 +1123,20 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
     }
   };
 
-  const handlePrintMemo = () => {
+  const handleCheckPrintMemo = () => {
     if (!header.invNo) {
       toast.warning(t("Invoice number is required."));
-      return;
+      return false;
     }
-    window.open(`/memo/printinvview?InvNo=${encodeURIComponent(header.invNo)}`, "_blank");
+    return true;
+  };
+
+  const handleConfirmPrintMemo = (formatName) => {
+    if (!header.invNo) return;
+    window.open(
+      `/memo/printinvview?InvNo=${encodeURIComponent(header.invNo)}&format=${encodeURIComponent(formatName)}`,
+      "_blank"
+    );
   };
 
   const title = isView ? t("View Memo Out") : isEdit ? t("Edit Memo Out") : t("Add Memo Out");
@@ -1166,9 +1175,14 @@ const SolitaireMemoOutForm = ({ mode = "add" }) => {
                         <Link to="/memo/add-memo" className="btn btn-primary btn-sm" target="_blank">
                           {t("Create Memo")}
                         </Link>
-                        <Button color="primary" size="sm" onClick={handlePrintMemo}>
-                          {t("Print Memo")}
-                        </Button>
+                        <PrintFormatDropdownButton
+                          moduleKey="solitaireMemo"
+                          label={t("Print Memo")}
+                          color="primary"
+                          size="sm"
+                          beforeOpen={handleCheckPrintMemo}
+                          onSelectFormat={handleConfirmPrintMemo}
+                        />
                       </>
                     )}
                     {(isEdit || isView) && (

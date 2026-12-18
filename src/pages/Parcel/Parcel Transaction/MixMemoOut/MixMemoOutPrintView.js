@@ -99,7 +99,8 @@ const MixMemoOutPrintView = () => {
   }, [items, isCurrentStatus]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
-  const memoFormat = company?.mixMemoPrintFormat || "MixMemoUSA";
+  const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
+  const memoFormat = formatParam || company?.mixMemoPrintFormat || "MixMemoUSA";
   // MVC Current Status always uses MemoRandumPending (USA-style Memorandum layout) — not Dual
   const FormatComponent = isCurrentStatus
     ? MixMemoUsaFormat

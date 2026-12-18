@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter } from "../../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Container } from "reactstrap";
@@ -621,7 +622,7 @@ const MixPurchaseCurStatus = () => {
                       <tbody>
                         <tr>
                           <td className="footer-powered" style={{ width: "33%", textAlign: "left" }}>
-                            {companyFooter}
+                            {renderCompanyFooter(companyFooter)}
                           </td>
                           <td style={{ width: "33%", textAlign: "center" }}>
                             Page {pageIndex + 1}&nbsp; of &nbsp;{totalPages}

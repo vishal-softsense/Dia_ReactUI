@@ -9,7 +9,7 @@
 
 import { encodeCode128, generateCode128Svg } from "./jewelleryBarcodeTagPrint";
 
-export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v2";
+export const SOLITAIRE_LABEL_SETTINGS_KEY = "solitaire_barcode_label_settings_v3";
 
 export const DEFAULT_SOLITAIRE_LABEL_SETTINGS = {
   labelWidthMm: 70,
@@ -523,25 +523,36 @@ export function buildSolitaireStickerHtml(row, settings = DEFAULT_SOLITAIRE_LABE
   const m = buildSolitaireStickerModel(row, settings);
   // ISO/IEC 15417 recommends >= 10-module quiet zone for reliable handheld & mobile scanning
   const svg = m.barcodeValue
-    ? generateCode128Svg(m.barcodeValue, { height: 28, quietZone: 10 })
+    ? generateCode128Svg(m.barcodeValue, { height: 28, quietZone: 6 })
     : "";
 
   const isLongColor = m.colLine.length > 14;
+  const isVeryLongColor = m.colLine.length > 18;
+  const idLen = (m.stockId || "").length;
+  const idSizeClass =
+    idLen >= 12 ? "sol-id-xs" : idLen >= 10 ? "sol-id-sm" : idLen >= 9 ? "sol-id-md" : "";
+
+  const colShpRowHtml = isLongColor
+    ? `<div class="sol-row sol-row-colshp">
+          <div class="sol-col-text ${isVeryLongColor ? "sol-col-compact" : ""}">${escapeHtml(m.colLine)}</div>
+          <div class="sol-shp-text">${escapeHtml(m.shpLine)}</div>
+        </div>`
+    : `<div class="sol-row">
+          <div class="sol-left">${escapeHtml(m.colLine)}</div>
+          <div class="sol-right sol-shp-aligned">${escapeHtml(m.shpLine)}</div>
+        </div>`;
 
   return `
     <div class="sol-sticker">
       <div class="sol-top">
-        <div class="sol-stock-id">${escapeHtml(m.stockId)}</div>
+        <div class="sol-stock-id ${idSizeClass}">${escapeHtml(m.stockId)}</div>
         <div class="sol-barcode">${svg}</div>
       </div>
       <div class="sol-rows">
         <div class="sol-row">
           <div class="sol-left sol-full">${escapeHtml(m.ctsLine)}</div>
         </div>
-        <div class="sol-row sol-row-colshp">
-          <div class="sol-col-text ${isLongColor ? "sol-col-compact" : ""}">${escapeHtml(m.colLine)}</div>
-          <div class="sol-shp-text">${escapeHtml(m.shpLine)}</div>
-        </div>
+        ${colShpRowHtml}
         <div class="sol-row">
           <div class="sol-left">${escapeHtml(m.claLine)}</div>
           <div class="sol-right">${escapeHtml(m.tdTbLine)}</div>
@@ -582,10 +593,13 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
   const safeWidthMm = Math.max(20, widthMm - 0.5);
   const safeHeightMm = Math.max(12, heightMm - 0.5);
   const fontScale = Math.min(widthMm / 70, heightMm / 30);
-  const idPt = (13.0 * fontScale).toFixed(2);
-  const linePt = (8.0 * fontScale).toFixed(2);
-  const compactColPt = (7.0 * fontScale).toFixed(2);
-  const barH = (7.8 * fontScale).toFixed(2);
+  const idPt = (15.0 * fontScale).toFixed(2);
+  const idMdPt = (14.2 * fontScale).toFixed(2);
+  const idSmPt = (12.8 * fontScale).toFixed(2);
+  const idXsPt = (11.2 * fontScale).toFixed(2);
+  const linePt = (8.5 * fontScale).toFixed(2);
+  const compactColPt = (7.4 * fontScale).toFixed(2);
+  const barH = (7.6 * fontScale).toFixed(2);
 
   // IMPORTANT for Zebra ZD230 / Windows thermal drivers:
   // On Zebra Windows drivers, 70mm (across printhead) x 30mm (feed) is defined as PORTRAIT.
@@ -627,7 +641,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       page-break-inside: avoid;
       break-inside: avoid;
       overflow: hidden;
-      padding: 2.0mm 2.0mm 1.5mm 2.2mm;
+      padding: 1.5mm 2.0mm 1.2mm 2.2mm;
       display: flex;
       flex-direction: column;
     }
@@ -646,23 +660,28 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 2mm;
+      gap: 0.8mm;
       height: ${barH}mm;
       margin-bottom: 0.5mm;
     }
     .sol-stock-id {
-      font-family: Arial, Helvetica, sans-serif;
+      flex: 0 0 46%;
+      width: 46%;
+      font-family: Consolas, "Lucida Console", "Courier New", monospace;
       font-size: ${idPt}pt;
-      font-weight: 800;
-      letter-spacing: 0.3px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
       line-height: 1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 44%;
     }
+    .sol-stock-id.sol-id-md { font-size: ${idMdPt}pt; letter-spacing: 0.4px; }
+    .sol-stock-id.sol-id-sm { font-size: ${idSmPt}pt; letter-spacing: 0.2px; }
+    .sol-stock-id.sol-id-xs { font-size: ${idXsPt}pt; letter-spacing: 0; }
     .sol-barcode {
-      flex: 1;
+      flex: 0 0 52%;
+      width: 52%;
       height: ${barH}mm;
       display: flex;
       align-items: center;
@@ -688,11 +707,12 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       gap: 1.5mm;
       font-size: ${linePt}pt;
       font-weight: 700;
-      line-height: 1.28;
-      min-height: 1.28em;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      min-height: 1.15em;
     }
     .sol-left {
-      width: 39%;
+      width: 38%;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
@@ -702,7 +722,7 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
       width: 100%;
     }
     .sol-right {
-      width: 61%;
+      width: 62%;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
@@ -720,14 +740,18 @@ export function printSolitaireLabelsViaBrowser({ rows, settings = DEFAULT_SOLITA
     }
     .sol-col-compact {
       font-size: ${compactColPt}pt;
+      letter-spacing: 0.15px;
     }
     .sol-shp-text {
       flex: 0 0 auto;
-      padding-right: 4mm;
+      padding-right: 10.5mm;
       white-space: nowrap;
     }
+    .sol-shp-aligned {
+      padding-left: 7.5mm;
+    }
     .sol-cps {
-      padding-left: 3.8mm;
+      padding-left: 0;
     }
   </style>
 </head>

@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { fmt, fmtCarat, getVal } from "../shared/printUtils";
 
 const border = "1px solid #A2A1A1";
@@ -172,7 +173,7 @@ const ParcelUsaCopy = ({
         <tbody>
           <tr>
             <td style={{ width: "35%" }}></td>
-            <td style={{ width: "30%", textAlign: "center", color: "#777", fontSize: 10 }}>{company.companyFooter || "Powered by SoftOnCloud"}</td>
+            <td style={{ width: "30%", textAlign: "center", color: "#777", fontSize: 10 }}>{renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}</td>
             <td style={{ width: "35%", textAlign: "right", fontWeight: "bold", fontSize: 14 }}>Signature  ______________________</td>
           </tr>
         </tbody>

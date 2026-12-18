@@ -23,6 +23,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import PrintFormatDropdownButton from "../../../../Components/Common/PrintFormatDropdownButton";
 import {
   addMixMemoOut,
   editMixMemoOut,
@@ -1375,12 +1376,17 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     setEmailModal({ open: false, docId: "" });
   };
 
-  const handlePrintMemo = () => {
+  const handleCheckPrintMemo = () => {
     if (!header.code && !header.invNo) {
       toast.warning(t("Invoice number is required."));
-      return;
+      return false;
     }
-    const qs = `ID=${encodeURIComponent(header.code || "")}&InvNo=${encodeURIComponent(header.invNo || "")}`;
+    return true;
+  };
+
+  const handleConfirmPrintMemo = (formatName) => {
+    if (!header.code && !header.invNo) return;
+    const qs = `ID=${encodeURIComponent(header.code || "")}&InvNo=${encodeURIComponent(header.invNo || "")}&format=${encodeURIComponent(formatName)}`;
     window.open(`/mix-memo/MixMemoOutPrintInv?${qs}`, "_blank");
   };
 
@@ -1430,9 +1436,14 @@ const MixMemoOutForm = ({ mode = "add" }) => {
                         <Link to="/mixmemoform/add-mixmemo" className="btn btn-primary btn-sm" target="_blank">
                           {t("Create Mix Memo")}
                         </Link>
-                        <Button color="primary" size="sm" onClick={handlePrintMemo}>
-                          {t("Print Mix Memo")}
-                        </Button>
+                        <PrintFormatDropdownButton
+                          moduleKey="mixMemo"
+                          label={t("Print Mix Memo")}
+                          color="primary"
+                          size="sm"
+                          beforeOpen={handleCheckPrintMemo}
+                          onSelectFormat={handleConfirmPrintMemo}
+                        />
                         <Button color="info" size="sm" onClick={handleOpenEmail}>
                           <i className="ri-mail-send-line me-1 align-middle" />
                           {t("Email")}

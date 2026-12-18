@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   fmt,
   fmtCarat,
@@ -356,7 +357,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   verticalAlign: "middle"
                 }}
               >
-                {company.companyFooter}
+                {renderCompanyFooter(company.companyFooter)}
               </td>
               <td
                 style={{
