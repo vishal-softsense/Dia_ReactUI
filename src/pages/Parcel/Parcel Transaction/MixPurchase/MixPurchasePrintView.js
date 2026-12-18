@@ -237,8 +237,8 @@ const MixPurchasePrintView = () => {
           }
           @media print {
             @page {
-              size: A4 portrait;
-              margin: 0;
+              size: Letter portrait;
+              margin: 8mm;
             }
             html, body {
               background: #fff !important;
@@ -273,14 +273,14 @@ const MixPurchasePrintView = () => {
               visibility: visible !important;
             }
             #mix-pur-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               display: block !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 10mm !important;
+              padding: 0 !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -289,6 +289,7 @@ const MixPurchasePrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
+              zoom: 0.92 !important;
               overflow: visible !important;
             }
             .mix-pur-print-page-block {
@@ -306,7 +307,7 @@ const MixPurchasePrintView = () => {
             }
             .mix-pur-print-page-next {
               margin-top: 0 !important;
-              padding-top: 10mm !important;
+              padding-top: 0 !important;
               border-top: none !important;
             }
             #mix-pur-print-area .mix-pur-title {

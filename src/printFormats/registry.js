@@ -7,6 +7,7 @@ import UsaUpAndDownDualFormat from "./parcelMemo/UsaUpAndDownDualFormat";
 import UsaUpAndDownLongFormat from "./parcelMemo/UsaUpAndDownLongFormat";
 import UsaSinglePageFormat from "./parcelMemo/UsaSinglePageFormat";
 import ParcelIndiaSingleFormat from "./parcelMemo/ParcelIndiaSingleFormat";
+import ParcelIndiaDualFormat from "./parcelMemo/ParcelIndiaDualFormat";
 import SaleUsaFormat from "./solitaireSale/SaleUsaFormat";
 import SaleUsaFormat1 from "./solitaireSale/SaleUsaFormat1";
 import SaleUsaFormat2 from "./solitaireSale/SaleUsaFormat2";
@@ -47,7 +48,7 @@ const PARCEL_MEMO_FORMATS = {
   "Parcel Memo USA_UpAndDownDual Format_Long": UsaUpAndDownLongFormat,
   "Parcel Memo India_Single Format": ParcelIndiaSingleFormat,
   "Parcel Memo USA_SiglePage Format": UsaSinglePageFormat,
-  "Parcel Memo India_SideBySideDual Format": IndiaDualFormat
+  "Parcel Memo India_SideBySideDual Format": ParcelIndiaDualFormat
 };
 
 const SOLITAIRE_SALE_FORMATS = {

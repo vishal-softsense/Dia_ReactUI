@@ -172,13 +172,13 @@ const MixSalePrintView = () => {
           .page-break { page-break-after: always; break-after: page; }
           .mix-sale-print-page-next { margin-top: 24px; }
           @media print {
-            @page { size: A4 portrait; margin: 5mm; }
+            @page { size: A4 portrait; margin: 7mm 9mm; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
               padding: 0 !important;
               height: auto !important;
-              overflow: hidden !important;
+              overflow: visible !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
@@ -203,7 +203,7 @@ const MixSalePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 3mm 6mm !important;
+              padding: 0 !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -224,8 +224,8 @@ const MixSalePrintView = () => {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
-            #mix-sale-print-area .mix-sale-usa-page-dense-last {
-              zoom: 0.90;
+            #mix-sale-print-area .mix-sale-usa-root {
+              zoom: 0.90 !important;
             }
             #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-address-box {
               height: 112px !important;
@@ -245,7 +245,7 @@ const MixSalePrintView = () => {
               line-height: 1.28 !important;
               overflow: visible !important;
             }
-            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-item-row td {
+            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-item-row:not(.mix-sale-item-row-img) td {
               height: 29px !important;
               line-height: 1.3 !important;
               padding-top: 2px !important;
@@ -286,9 +286,8 @@ const MixSalePrintView = () => {
             }
             #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-item-row td,
             #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-empty-row td {
-              height: 16px !important;
-              max-height: 16px !important;
-              line-height: 1.2 !important;
+              height: 18px !important;
+              line-height: 1.25 !important;
               padding-top: 1px !important;
               padding-bottom: 1px !important;
             }

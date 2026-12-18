@@ -15,7 +15,7 @@ import {
  * ≤30 → 1 page (header + rows + footer)
  */
 const PAGE_SIZE = 30;
-const LAST_PAGE_SIZE = 30;
+const LAST_PAGE_SIZE = 26;
 const COL_COUNT = 16;
 
 function paginateSaleFormat1(items, pageSize = PAGE_SIZE, lastCap = LAST_PAGE_SIZE) {
@@ -56,8 +56,8 @@ const cell = {
 };
 const emptyCell = {
   border: "none",
-  height: 22,
-  padding: "4px 0",
+  height: 20,
+  padding: "2px 0",
   fontSize: 9
 };
 
@@ -291,7 +291,7 @@ const SaleUsaFormat1 = ({ data, items, totals, company, logoUrl }) => {
                 ))}
 
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => (
-                  <tr key={`e-${i}`} className="empty-row" style={{ height: 22 }}>
+                  <tr key={`e-${i}`} className="empty-row" style={{ height: 20 }}>
                     {Array.from({ length: COL_COUNT }).map((__, c) => (
                       <td key={c} style={emptyCell}>
                         &nbsp;
@@ -306,7 +306,7 @@ const SaleUsaFormat1 = ({ data, items, totals, company, logoUrl }) => {
                     style={{ fontSize: 11, borderTop: "2px solid #484848", height: 24 }}
                   >
                     <td
-                      colSpan={13}
+                      colSpan={3}
                       style={{
                         ...cell,
                         textAlign: "left",
@@ -317,6 +317,8 @@ const SaleUsaFormat1 = ({ data, items, totals, company, logoUrl }) => {
                     >
                       Total : {fmtSolitaireCaratNum(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
                     </td>
+                    <td style={{ ...cell, fontSize: 11, fontWeight: "bold" }}>{fmtSolitaireCaratNum(totalWt)}</td>
+                    <td colSpan={9} style={cell} />
                     <td style={{ ...cell, fontSize: 11, fontWeight: "bold" }}>{fmtNum(totalAmt, 2)}</td>
                     <td colSpan={2} style={{ ...cell, textAlign: "center" }} />
                   </tr>

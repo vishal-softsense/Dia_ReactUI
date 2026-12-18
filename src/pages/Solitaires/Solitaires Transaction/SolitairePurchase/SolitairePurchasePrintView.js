@@ -163,15 +163,24 @@ const SolitairePurchasePrintView = () => {
               margin: 0 !important;
               padding: 0 !important;
             }
+            .page-content,
+            .purchase-print-page,
+            .main-content,
+            .container-fluid {
+              padding: 0 !important;
+              margin: 0 !important;
+              max-width: 100% !important;
+              width: 100% !important;
+            }
             body * { visibility: hidden !important; }
             #purchase-print-area,
             #purchase-print-area * {
               visibility: visible !important;
             }
             #purchase-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;

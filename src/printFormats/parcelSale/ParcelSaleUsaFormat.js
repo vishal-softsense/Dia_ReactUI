@@ -54,7 +54,13 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
         <tbody>
           <tr>
             <td style={{ width: "55%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ height: 100, width: 110 }} /> : null}
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 110, maxWidth: "100%", height: "auto", maxHeight: 105, objectFit: "contain", display: "block" }}
+                />
+              ) : null}
               <div style={{ fontFamily: "Verdana", marginTop: 6, fontSize: 12, fontWeight: "bold" }}>
                 <div style={{ fontSize: 14 }}>{company.companyName}</div>
                 <div style={{ fontFamily: "Arial", letterSpacing: 1, fontWeight: "normal" }}>{company.companyAddress}</div>
@@ -70,11 +76,12 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
                 <tbody>
                   {[
                     ["Date", fmtDateMMM(getVal(data, "TrnDate", "trnDate"))],
-                    ["Invoice #", getVal(data, "InvNo", "invNo")]
+                    ["Invoice #", getVal(data, "InvNo", "invNo")],
+                    ["Printed On", fmtDateMMM(getVal(data, "RoundDate", "roundDate") || new Date())]
                   ].map(([k, v]) => (
                     <tr key={k}>
-                      <td style={{ border: "2px solid #A2A1A1", padding: "6px 0 6px 50px", fontWeight: "bold", textAlign: "left" }}>{k}</td>
-                      <td style={{ border: "2px solid #A2A1A1", padding: "6px 10px", textAlign: "center" }}>{v}</td>
+                      <td style={{ border: "2px solid #A2A1A1", padding: "5px 0 5px 36px", fontWeight: "bold", textAlign: "left" }}>{k}</td>
+                      <td style={{ border: "2px solid #A2A1A1", padding: "5px 10px", textAlign: "center" }}>{v}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -122,7 +129,7 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
   );
 
   return (
-    <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+    <div className="ps-usa-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       <style>{`
         .ps-usa-sheet {
           min-height: 277mm;
@@ -143,6 +150,14 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
           border-right: 1px solid #999;
           padding: 0;
         }
+        @media print {
+          .ps-usa-root {
+            zoom: 0.90 !important;
+          }
+          .ps-usa-sheet {
+            min-height: 292mm !important;
+          }
+        }
       `}</style>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
@@ -154,8 +169,16 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
             <table className="ps-usa-items">
               <thead>
                 <tr style={{ height: 29 }}>
-                  {["Sr No", "Memo No", "ItemName", "PCS", "Carats/Qty", "Price/Carat", amountHeader].map((h) => (
-                    <th key={h} style={itemTh}>{h}</th>
+                  {[
+                    ["Sr No", "6%"],
+                    ["Memo No", "10%"],
+                    ["ItemName", "34%"],
+                    ["PCS", "8%"],
+                    ["Carats/Qty", "14%"],
+                    ["Price/Carat", "14%"],
+                    [amountHeader, "14%"]
+                  ].map(([h, w]) => (
+                    <th key={h} style={{ ...itemTh, width: w }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -211,13 +234,20 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
               <table style={{ width: "100%", marginTop: 10 }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "60%" }}>
-                      <table style={{ fontSize: 13, marginTop: 60 }}>
+                    <td style={{ width: "60%", verticalAlign: "top" }}>
+                      <table style={{ fontSize: 13, marginTop: 20 }}>
                         <tbody>
+                          {getVal(data, "InvFeesDescription", "invFeesDescription") ? (
+                            <tr>
+                              <td colSpan={2} style={{ fontWeight: "bold", color: "red", paddingBottom: 8 }}>
+                                {getVal(data, "InvFeesDescription", "invFeesDescription")}
+                              </td>
+                            </tr>
+                          ) : null}
                           <tr><td colSpan={2} style={{ fontWeight: "bold", fontSize: 15, paddingBottom: 15 }}>Payment Instruction:</td></tr>
                           <tr><td style={{ width: 200, fontWeight: "bold" }}>Bank Name :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "bnm", "BankName")}</td></tr>
                           <tr><td style={{ fontWeight: "bold" }}>Account No :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "BankAccNo")}</td></tr>
-                          <tr><td style={{ fontWeight: "bold" }}>ABA Routing Number :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "ABARoutingNumber")}</td></tr>
+                          <tr><td style={{ fontWeight: "bold" }}>ABA Routing Number :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</td></tr>
                           <tr><td style={{ fontWeight: "bold" }}>Swift Code :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "SwiftCode")}</td></tr>
                           <tr><td style={{ fontWeight: "bold" }}>ZELLE Id :</td><td style={{ paddingLeft: 40 }}>{getVal(data, "ZelleID")}</td></tr>
                         </tbody>
@@ -233,7 +263,7 @@ const ParcelSaleUsaFormat = ({ data, items, totals, company, logoUrl, heading = 
                 </tbody>
               </table>
             )}
-            <div style={{ float: "right", fontSize: 15, marginTop: 5 }}>{pageIdx + 1} / {pages.length}</div>
+            <div style={{ textAlign: "right", fontSize: 15, marginTop: 5 }}>{pageIdx + 1} / {pages.length}</div>
           </div>
         );
       })}

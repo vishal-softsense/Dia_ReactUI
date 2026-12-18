@@ -1,18 +1,22 @@
 import React from "react";
-import ParcelUsaCopy from "./ParcelUsaCopy";
+import ParcelUsaCopy, { ParcelUsaPrintSheet } from "./ParcelUsaCopy";
 
 const UsaSinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
+  const list = items || [];
   const pageSize = 45;
-  const totalPages = Math.ceil(items.length / pageSize) || 1;
+  const totalPages = Math.ceil(list.length / pageSize) || 1;
 
   return (
-    <div style={{ width: "100%" }}>
+    <ParcelUsaPrintSheet>
       {Array.from({ length: totalPages }).map((_, pageIdx) => {
-        const pageItems = items.slice(pageIdx * pageSize, (pageIdx + 1) * pageSize);
+        const pageItems = list.slice(pageIdx * pageSize, (pageIdx + 1) * pageSize);
         const startRow = pageIdx * pageSize + 1;
         const isLastPage = pageIdx === totalPages - 1;
         return (
-          <div key={pageIdx} className={isLastPage ? "" : "page-break"}>
+          <div
+            key={pageIdx}
+            className={`parcel-usa-page${isLastPage ? " parcel-usa-page-last" : " page-break"}`}
+          >
             <ParcelUsaCopy
               data={data}
               items={pageItems}
@@ -28,7 +32,7 @@ const UsaSinglePageFormat = ({ data, items, totals, company, logoUrl }) => {
           </div>
         );
       })}
-    </div>
+    </ParcelUsaPrintSheet>
   );
 };
 

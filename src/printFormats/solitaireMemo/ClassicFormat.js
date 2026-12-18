@@ -62,9 +62,14 @@ const MemoCopy = ({
       <table className="classic-header" style={{ width: "100%", marginBottom: 10, borderCollapse: "collapse" }}>
         <tbody>
           <tr>
-            <td style={{ width: "16%", verticalAlign: "top", paddingRight: 0 }}>
+            <td style={{ width: "16%", verticalAlign: "top", paddingRight: 8 }}>
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="classic-logo" style={{ maxHeight: 95, width: 120 }} />
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  className="classic-logo"
+                  style={{ width: 105, maxWidth: "100%", height: "auto", maxHeight: 92, objectFit: "contain", display: "block" }}
+                />
               ) : null}
             </td>
             <td style={{ width: "42%", verticalAlign: "top", letterSpacing: 1, fontSize: 11, paddingLeft: 5 }}>
@@ -318,12 +323,28 @@ const MemoCopy = ({
               <tr
                 key={`empty-${i}`}
                 className="classic-empty-row"
-                style={{ height: 20, borderLeft: "1px solid #A2A1A1", borderRight: "1px solid #A2A1A1" }}
+                style={{ height: 20 }}
               >
                 {Array.from({ length: 14 }).map((__, j) => (
-                  <td key={j} style={{ border: "none" }} />
+                  <td
+                    key={j}
+                    style={{
+                      border: "none",
+                      borderLeft: j === 0 ? "1px solid #A2A1A1" : "none"
+                    }}
+                  >
+                    &nbsp;
+                  </td>
                 ))}
-                <td style={{ border: "none", borderLeft: "1px solid #A2A1A1" }} />
+                <td
+                  style={{
+                    border: "none",
+                    borderLeft: "1px solid #A2A1A1",
+                    borderRight: "1px solid #A2A1A1"
+                  }}
+                >
+                  &nbsp;
+                </td>
               </tr>
             ))}
 
@@ -466,6 +487,11 @@ const ClassicFormat = ({ data, items, totals, company, logoUrl }) => {
             width: 100%;
           }
         }
+        .classic-print-container .classic-main-table th,
+        .classic-print-container .classic-main-table td {
+          white-space: nowrap;
+          overflow: hidden;
+        }
         @media print {
           .classic-print-container {
             width: 100% !important;
@@ -474,8 +500,8 @@ const ClassicFormat = ({ data, items, totals, company, logoUrl }) => {
             padding: 0 !important;
             border: none !important;
             box-shadow: none !important;
-            /* Scale whole sheet so OFFICE + CUSTOMER fit one Letter page */
-            zoom: 0.72 !important;
+            /* Scale whole sheet so OFFICE + CUSTOMER fit one Letter page cleanly */
+            zoom: 0.84 !important;
           }
           .classic-print-container .classic-sheet {
             page-break-after: always !important;
@@ -504,8 +530,12 @@ const ClassicFormat = ({ data, items, totals, company, logoUrl }) => {
             height: 14px !important;
           }
           .classic-print-container .classic-logo {
-            max-height: 72px !important;
-            width: 90px !important;
+            width: 105px !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 92px !important;
+            object-fit: contain !important;
+            display: block !important;
           }
           .classic-print-container .classic-qr {
             height: 40px !important;

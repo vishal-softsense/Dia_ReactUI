@@ -119,7 +119,24 @@ const PrintDocumentStyles = ({
       text-align: center;
       background: #e0e0e0;
       font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
     }
+    .india-dual-data-table th:nth-child(1) { width: 4%; }
+    .india-dual-data-table th:nth-child(2) { width: 8%; }
+    .india-dual-data-table th:nth-child(3) { width: 6%; }
+    .india-dual-data-table th:nth-child(4) { width: 5%; }
+    .india-dual-data-table th:nth-child(5),
+    .india-dual-data-table th:nth-child(6),
+    .india-dual-data-table th:nth-child(7),
+    .india-dual-data-table th:nth-child(8),
+    .india-dual-data-table th:nth-child(9),
+    .india-dual-data-table th:nth-child(10) { width: 6%; }
+    .india-dual-data-table th:nth-child(11) { width: 5%; }
+    .india-dual-data-table th:nth-child(12) { width: 8%; }
+    .india-dual-data-table th:nth-child(13) { width: 12%; }
+    .india-dual-data-table th:nth-child(14) { width: 6%; }
+    .india-dual-data-table th:nth-child(15) { width: 10%; }
     .india-dual-total-row td {
       background: #f5f5f5;
     }
@@ -131,12 +148,8 @@ const PrintDocumentStyles = ({
       font-size: 7px;
       text-align: justify;
       line-height: 1.3;
-      border: 1px solid #ddd;
-      padding: 5px;
-      border-radius: 4px;
+      padding: 4px 6px 0;
       white-space: pre-line;
-      max-height: 52px;
-      overflow: hidden;
     }
     .india-dual-sign-table {
       width: 100%;
@@ -198,7 +211,7 @@ const PrintDocumentStyles = ({
         overflow: visible !important;
         max-height: none !important;
         height: auto !important;
-        ${landscape ? "zoom: 0.96;" : ""}
+        ${landscape ? "zoom: 0.94;" : ""}
       }
       .d-print-none,
       .navbar-menu,
@@ -245,12 +258,12 @@ const PrintDocumentStyles = ({
       }
       #${printAreaId} .india-dual-copy {
         min-height: 0 !important;
-        height: 185mm !important;
-        max-height: 185mm !important;
+        height: 194mm !important;
+        max-height: 194mm !important;
         overflow: visible !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
-        padding: 8px 8px 4px !important;
+        padding: 6px 8px 4px !important;
       }
       #${printAreaId} .india-dual-shree {
         top: -7px !important;
@@ -262,7 +275,7 @@ const PrintDocumentStyles = ({
       #${printAreaId} .india-dual-table-section {
         min-height: 0 !important;
         flex: 1 1 auto !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
       #${printAreaId} .india-dual-data-table th {
         background: #e0e0e0 !important;
@@ -271,16 +284,17 @@ const PrintDocumentStyles = ({
       }
       #${printAreaId} .india-dual-data-table td,
       #${printAreaId} .india-dual-data-table th {
-        padding-top: 2px !important;
-        padding-bottom: 2px !important;
+        padding-top: 1.5px !important;
+        padding-bottom: 1.5px !important;
         line-height: 1.15 !important;
       }
       #${printAreaId} .india-dual-bottom {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
+        padding-top: 4px !important;
       }
       #${printAreaId} .india-dual-sign-table {
-        margin-top: 12px !important;
+        margin-top: 10px !important;
       }
       ${extraPrintCss}
     }

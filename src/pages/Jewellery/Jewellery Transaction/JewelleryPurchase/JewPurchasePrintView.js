@@ -11,7 +11,7 @@ import {
   getReportCompanySettings,
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
-import { fmtCarat, fmtNum, getPrintAmountHeader, getVal } from "../../../../printFormats/shared/printUtils";
+import { fmtCarat, fmtNum, getItemImageUrl, getPrintAmountHeader, getVal } from "../../../../printFormats/shared/printUtils";
 
 // MVC Views/JewelleryPurchase/Jewellery_PurchaseUSA_Print.cshtml
 const ITEMS_PER_PAGE = 7;
@@ -103,8 +103,22 @@ const JewPurchasePrintView = () => {
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   // MVC Jewellery_PurchaseUSA_Print: Amount US {SSymbol} | Amount {MSymbol}
   const amountHeader = getPrintAmountHeader(data, company);
+  const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
+    .replace(/\s+/g, "_")
+    .replace(/[\\/]/g, "");
+  const invDisplay = getVal(data, "InvNo", "invNo") || invNo || "Print";
+  const printFileName = partyDisplay ? `JewPurchase_${invDisplay}_${partyDisplay}` : `JewPurchase_${invDisplay}`;
 
-  document.title = `Jewellery Purchase_${invNo} | Admin`;
+  const handlePrint = () => {
+    const prevTitle = document.title;
+    document.title = printFileName;
+    window.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 500);
+  };
+
+  document.title = printFileName;
 
   if (loading) {
     return (
@@ -121,8 +135,14 @@ const JewPurchasePrintView = () => {
       <table style={{ width: "100%", paddingBottom: 10 }}>
         <tbody>
           <tr>
-            <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: 90 }} /> : null}
+            <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                />
+              ) : null}
             </td>
             <td style={{ width: "47%", verticalAlign: "top", fontSize: 12 }}>
               <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
@@ -201,6 +221,8 @@ const JewPurchasePrintView = () => {
                 >
                   <legend
                     style={{
+                      float: "none",
+                      lineHeight: 1.2,
                       fontWeight: "bold",
                       fontSize: 13,
                       padding: "0 10px",
@@ -376,7 +398,7 @@ const JewPurchasePrintView = () => {
             <Link to="/jewpurchase/jew-purchase-list" className="btn btn-soft-secondary btn-sm">
               {t("Back to List")}
             </Link>
-            <Button color="primary" size="sm" onClick={() => window.print()}>
+            <Button color="primary" size="sm" onClick={handlePrint}>
               <i className="ri-printer-line me-1" />
               {t("Print")}
             </Button>
@@ -441,7 +463,9 @@ const JewPurchasePrintView = () => {
                     </thead>
                     <tbody>
                       {pageItems.map((item, idx) => {
-                        const img = getVal(item, "ImagePath", "imagePath");
+                        const img = getItemImageUrl(item) || getVal(item, "ImagePath", "imagePath");
+                        const grossText = fmtWt(getVal(item, "GrossWeight", "grossWeight"));
+                        const netText = fmtWt(getVal(item, "NetWeight", "netWeight"));
                         return (
                           <tr key={idx} style={{ fontSize: 11, height: 65 }}>
                             <td style={{ ...td, verticalAlign: "top", paddingTop: 5 }}>{srNo++}</td>
@@ -464,7 +488,7 @@ const JewPurchasePrintView = () => {
                                 <tbody>
                                   <tr style={{ height: 15 }}>
                                     <td style={{ width: "50%", textAlign: "left", padding: 5, border: "none" }}>
-                                      {fmtWt(getVal(item, "GrossWeight", "grossWeight"))}
+                                      {grossText}
                                     </td>
                                     <td
                                       style={{
@@ -474,12 +498,12 @@ const JewPurchasePrintView = () => {
                                         border: "none"
                                       }}
                                     >
-                                      GMS
+                                      {grossText ? "GMS" : ""}
                                     </td>
                                   </tr>
                                   <tr style={{ height: 15 }}>
                                     <td style={{ width: "50%", textAlign: "left", padding: 5, border: "none" }}>
-                                      {fmtWt(getVal(item, "NetWeight", "netWeight"))}
+                                      {netText}
                                     </td>
                                     <td
                                       style={{
@@ -489,7 +513,7 @@ const JewPurchasePrintView = () => {
                                         border: "none"
                                       }}
                                     >
-                                      Carat
+                                      {netText ? "Carat" : ""}
                                     </td>
                                   </tr>
                                 </tbody>
@@ -561,8 +585,20 @@ const JewPurchasePrintView = () => {
             @page { size: Letter portrait; margin: 10mm; }
             html, body {
               background: #fff !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: visible !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
+            }
+            .page-content,
+            .purchase-print-page,
+            .main-content,
+            .container-fluid {
+              margin: 0 !important;
+              padding: 0 !important;
+              width: 100% !important;
+              max-width: 100% !important;
             }
             body * { visibility: hidden !important; }
             #purchase-print-area,
@@ -570,9 +606,9 @@ const JewPurchasePrintView = () => {
               visibility: visible !important;
             }
             #purchase-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
@@ -582,6 +618,7 @@ const JewPurchasePrintView = () => {
               box-shadow: none !important;
               background: #fff !important;
               color: #000 !important;
+              zoom: 0.78 !important;
             }
             .d-print-none,
             .navbar-menu,
@@ -590,8 +627,15 @@ const JewPurchasePrintView = () => {
             .footer,
             .vertical-menu,
             #page-topbar,
-            .page-title-box {
+            .page-title-box,
+            .Toastify {
               display: none !important;
+            }
+          }
+          @media screen and (max-width: 767px) {
+            .purchase-print-sheet {
+              overflow-x: auto !important;
+              display: block !important;
             }
           }
         `}</style>
