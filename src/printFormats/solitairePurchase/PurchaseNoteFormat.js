@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   fmtSolitaireCaratNum,
   fmtDateSlash,
@@ -381,7 +382,7 @@ const PurchaseNoteFormat = ({ data, items, totals, company, logoUrl }) => {
               <tbody>
                 <tr>
                   <td style={{ width: "50%", textAlign: "left", fontSize: 12 }}>
-                    {company?.companyFooter || "Powered by SoftOnCloud"}
+                    {renderCompanyFooter(company?.companyFooter || "Powered by SoftOnCloud")}
                   </td>
                   <td style={{ width: "50%", textAlign: "right", fontSize: 12 }}>{pageIdx + 1}</td>
                 </tr>

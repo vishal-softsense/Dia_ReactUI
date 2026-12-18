@@ -646,7 +646,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
               <div className="text-muted fs-11 mt-3 pt-2 border-top d-flex align-items-center gap-1">
                 <i className="ri-information-line"></i>
                 <span>
-                  Click any stone on the left to preview. Use <strong>Test Print (1 Label)</strong> to check Zebra ZD230 alignment first.
+                  In Chrome Print Dialog, keep <strong>Margins: None</strong>, <strong>Scale: Default (100%)</strong>, and <strong>Headers &amp; footers: Off</strong> (Zebra paper: <strong>70 × 30 mm</strong>).
                 </span>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter } from "../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -902,7 +903,7 @@ const SolitaireAgingReport = () => {
                   )}
 
                   {companyInfo.companyFooter ? (
-                    <div className="aging-footer mt-3 text-muted small">{companyInfo.companyFooter}</div>
+                    <div className="aging-footer mt-3 text-muted small">{renderCompanyFooter(companyInfo.companyFooter)}</div>
                   ) : null}
                 </div>
               </CardBody>

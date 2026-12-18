@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter } from "../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import {
     Button,
@@ -1381,7 +1382,7 @@ const InvoiceLedgerReport = () => {
                                         )}
 
                                         {companyInfo?.companyFooter ? (
-                                            <div className="mt-3">{companyInfo.companyFooter}</div>
+                                            <div className="mt-3">{renderCompanyFooter(companyInfo.companyFooter)}</div>
                                         ) : null}
                                     </CardBody>
                                 </Card>

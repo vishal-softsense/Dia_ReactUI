@@ -26,6 +26,7 @@ import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
+import PrintFormatDropdownButton from "../../../../Components/Common/PrintFormatDropdownButton";
 import StockWarningModal from "../../../../Components/Common/StockWarningModal";
 import {
   addMixSale,
@@ -2284,6 +2285,22 @@ const MixSaleForm = ({ mode = "add" }) => {
     setEmailModal({ open: false, docId: "" });
   };
 
+  const handleCheckPrintReady = () => {
+    const docId = header.code || editId || header.invNo;
+    if (!docId) {
+      toast.warning(t("Invoice number is required."));
+      return false;
+    }
+    return true;
+  };
+
+  const handleConfirmPrintFormat = (formatName) => {
+    const docId = header.code || editId || header.invNo;
+    if (!docId) return;
+    const qs = `ID=${encodeURIComponent(docId)}&format=${encodeURIComponent(formatName)}`;
+    window.open(`/MixSale/MixSalePrintInv?${qs}`, "_blank");
+  };
+
   const title = isView ? t("View Mix Sale") : isEdit ? t("Edit Mix Sale") : t("Add Mix Sale");
   document.title = `${title} | DiaJewSoft`;
 
@@ -2317,6 +2334,18 @@ const MixSaleForm = ({ mode = "add" }) => {
                     <span>{title}</span>
                   </h5>
                   <div className="d-flex gap-2 flex-wrap align-items-center w-100 w-sm-auto justify-content-start justify-content-sm-end">
+                    {(isEdit || isView) && (
+                      <PrintFormatDropdownButton
+                        moduleKey="mixSale"
+                        label={t("Print")}
+                        color="primary"
+                        outline
+                        size="sm"
+                        className="flex-fill flex-sm-grow-0"
+                        beforeOpen={handleCheckPrintReady}
+                        onSelectFormat={handleConfirmPrintFormat}
+                      />
+                    )}
                     {isEdit && (
                       <Button color="info" size="sm" className="flex-fill flex-sm-grow-0 text-nowrap" onClick={handleOpenEmail}>
                         <i className="ri-mail-send-line me-1 align-middle" />

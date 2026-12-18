@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   FALLBACK_MEMO_CONDITIONS,
   fmtCaratNum,
@@ -501,7 +502,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               <table className="mix-memo-footer" style={{ width: "100%", fontFamily: FONT_BODY, fontSize: 12 }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "50%", textAlign: "left", fontSize: 12 }}>{company.companyFooter}</td>
+                    <td style={{ width: "50%", textAlign: "left", fontSize: 12 }}>{renderCompanyFooter(company.companyFooter)}</td>
                     <td style={{ width: "50%", textAlign: "right", fontSize: 12 }}>{pageIdx + 1}</td>
                   </tr>
                 </tbody>

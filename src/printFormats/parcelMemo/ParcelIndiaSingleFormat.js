@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { FALLBACK_MEMO_CONDITIONS, fmt, fmtCarat, fmtDate, getVal, paginateFixed } from "../shared/printUtils";
 
 const line = "2px solid #585858";
@@ -121,7 +122,7 @@ const ParcelIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
               </table>
             </div>
             <div style={{ fontSize: 10, marginTop: 12, textAlign: "justify" }}>{conditions}</div>
-            <div style={{ marginTop: 8, fontSize: 11 }}>{company.companyFooter}</div>
+            <div style={{ marginTop: 8, fontSize: 11 }}>{renderCompanyFooter(company.companyFooter)}</div>
           </div>
         );
       })}

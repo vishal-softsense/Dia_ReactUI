@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { renderCompanyFooter } from "../../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Container } from "reactstrap";
@@ -376,7 +377,7 @@ const SolitaireSaleCurStatus = () => {
         <tbody>
           <tr>
             <td style={{ width: "33%", textAlign: "left", fontSize: 12 }}>
-              {company.companyFooter || "Powered by SoftOnCloud"}
+              {renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}
             </td>
             <td style={{ width: "34%", textAlign: "center", fontSize: 12 }}>
               Page {pageIndex + 1}&nbsp; of &nbsp;{totalPages}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter, renderCompanyFooterHtml } from "../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import {
     Button,
@@ -326,7 +327,7 @@ const buildBalanceSheetPrintHtml = ({
                 </tbody>
             </table>
         </div>
-        <div id="cpny-footer">${escapeHtml(companyInfo?.companyFooter || "")}</div>
+        <div id="cpny-footer">${renderCompanyFooterHtml(companyInfo?.companyFooter || "")}</div>
     </div>
     <script>
         window.onload = function () {
@@ -1151,7 +1152,7 @@ const BalanceSheetReport = () => {
                                     </div>
 
                                     <div id="cpny-footer" className="mt-3 mb-1">
-                                        {companyInfo?.companyFooter}
+                                        {renderCompanyFooter(companyInfo?.companyFooter)}
                                     </div>
                                 </div>
                             ) : null}

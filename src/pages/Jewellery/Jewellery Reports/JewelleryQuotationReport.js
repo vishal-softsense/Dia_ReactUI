@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter } from "../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -2616,7 +2617,7 @@ ${hideCss} { display: none; }
                       Showing {stockCount > 0 ? 1 : 0} to {stockCount} of {stockCount} entries
                     </div>
                     <div id="cpny-footer" className="jew-report-footer">
-                      {companyInfo?.companyFooter || "Powered by SoftOnCloud"}
+                      {renderCompanyFooter(companyInfo?.companyFooter || "Powered by SoftOnCloud")}
                     </div>
                   </div>
                 </div>

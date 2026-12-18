@@ -74,7 +74,8 @@ const SolitaireMemoOutPrintView = () => {
   }, [items]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
-  const memoFormat = company?.memoPrintFormat || "Solitaire Memo India_Single Format";
+  const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
+  const memoFormat = formatParam || company?.memoPrintFormat || "Solitaire Memo India_Single Format";
   // MVC: "Solitaire Memo" + itemCount >= 11 → SoMemoOutSiglePageFormat; else SoMemoOutPrintInv
   const FormatComponent = resolvePrintComponent("solitaireMemo", memoFormat, {
     itemCount: items.length

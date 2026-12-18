@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { renderCompanyFooter } from "../../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Container } from "reactstrap";
@@ -371,7 +372,7 @@ const JewPurchaseCurStatus = () => {
                 flexWrap: "wrap"
               }}
             >
-              <span>{company.companyFooter || "Powered by SoftOnCloud"}</span>
+              <span>{renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}</span>
               <span>Page 1 of 1</span>
               <span>Printed on {fmtDate(new Date())}</span>
             </div>
