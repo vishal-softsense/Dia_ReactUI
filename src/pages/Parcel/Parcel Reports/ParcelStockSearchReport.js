@@ -357,7 +357,7 @@ const ParcelStockSearchReport = () => {
         instruction: [],
         productType: [],
         status: "All",
-        hideTempMixingLot: false,
+        hideTempMixingLot: true,
         show: "Unsold",
         holdUnHold: "Unhold",
         stoneTypes: "Parcel",
