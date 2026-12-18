@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { fmtCarat, fmtDate, fmtDateSlash, fmtNum, fmtQty, getVal } from "../shared/printUtils";
 import deltaQr from "../../assets/images/print/deltaqr.png";
 import deltaInstaQr from "../../assets/images/print/delta.png";
@@ -471,7 +472,7 @@ const ParcelUsaCopy = ({
               <img src={deltaInstaQr} alt="Insta QR" style={{ height: compact ? 46 : 44 }} />
             </td>
             <td style={{ width: "30%", verticalAlign: "middle", textAlign: "center", color: "#777", fontSize: 9 }}>
-              {company?.companyFooter || "Powered by SoftOnCloud"}
+              {renderCompanyFooter(company?.companyFooter || "Powered by SoftOnCloud")}
             </td>
             <td
               style={{

@@ -75,7 +75,8 @@ const SolitaireSalePrintView = () => {
   }, [items]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
-  const saleFormat = company?.salePrintFormat || "Solitaire Sale Invoice USA_Format1";
+  const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
+  const saleFormat = formatParam || company?.salePrintFormat || "Solitaire Sale Invoice USA_Format1";
   const FormatComponent = resolvePrintComponent("solitaireSale", saleFormat);
   const isLandscape = isLandscapePrintFormat(saleFormat);
 

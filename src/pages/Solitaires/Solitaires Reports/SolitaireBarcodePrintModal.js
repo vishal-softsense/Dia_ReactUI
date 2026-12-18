@@ -137,7 +137,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
 
   const previewBarcodeSvg = useMemo(() => {
     if (!previewModel?.barcodeValue) return "";
-    return generateCode128Svg(previewModel.barcodeValue, { height: 30, quietZone: 10 });
+    return generateCode128Svg(previewModel.barcodeValue, { height: 30, quietZone: 6 });
   }, [previewModel]);
 
   const dims = resolveSolitaireLabelDimsMm(settings);
@@ -309,8 +309,8 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                 <Input
                   type="number"
                   bsSize="sm"
-                  min={-10}
-                  max={10}
+                  min={-25}
+                  max={25}
                   step={0.5}
                   value={settings.offsetXmm}
                   onChange={(e) => updateSetting("offsetXmm", Number(e.target.value))}
@@ -321,8 +321,8 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                 <Input
                   type="number"
                   bsSize="sm"
-                  min={-10}
-                  max={10}
+                  min={-25}
+                  max={25}
                   step={0.5}
                   value={settings.offsetYmm}
                   onChange={(e) => updateSetting("offsetYmm", Number(e.target.value))}
@@ -511,28 +511,44 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
-                          gap: "8px",
+                          gap: "4px",
                           height: "34px"
                         }}
                       >
                         <div
                           style={{
-                            fontFamily: "Arial, Helvetica, sans-serif",
-                            fontSize: "19px",
-                            fontWeight: 800,
-                            letterSpacing: "0.3px",
+                            flex: "0 0 49%",
+                            width: "49%",
+                            fontFamily: 'Consolas, "Lucida Console", "Courier New", monospace',
+                            fontSize:
+                              (previewModel.stockId || "").length >= 12
+                                ? "16px"
+                                : (previewModel.stockId || "").length >= 10
+                                ? "18.5px"
+                                : (previewModel.stockId || "").length >= 9
+                                ? "20.5px"
+                                : "21.5px",
+                            fontWeight: 700,
+                            letterSpacing:
+                              (previewModel.stockId || "").length >= 12
+                                ? "0px"
+                                : (previewModel.stockId || "").length >= 10
+                                ? "0.3px"
+                                : (previewModel.stockId || "").length >= 9
+                                ? "0.6px"
+                                : "0.9px",
                             lineHeight: 1,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            maxWidth: "45%"
+                            textOverflow: "ellipsis"
                           }}
                         >
                           {previewModel.stockId}
                         </div>
                         <div
                           style={{
-                            flex: 1,
+                            flex: "0 0 50%",
+                            width: "50%",
                             height: "32px",
                             display: "flex",
                             alignItems: "center",
@@ -557,31 +573,44 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                           width: "100%",
                           flex: 1,
                           marginTop: "2px",
-                          fontSize: "11px",
+                          fontSize: "11.8px",
                           fontWeight: 700,
-                          lineHeight: 1.32
+                          letterSpacing: "0.55px",
+                          lineHeight: 1.2
                         }}
                       >
                         <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                           {previewModel.ctsLine || "\u00A0"}
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px" }}>
-                          <div
-                            style={{
-                              flex: "1 1 auto",
-                              minWidth: 0,
-                              fontSize: previewModel.colLine.length > 14 ? "9.8px" : "11px",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis"
-                            }}
-                          >
-                            {previewModel.colLine || "\u00A0"}
+                        {previewModel.colLine.length > 14 ? (
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px" }}>
+                            <div
+                              style={{
+                                flex: "1 1 auto",
+                                minWidth: 0,
+                                fontSize: previewModel.colLine.length > 18 ? "10.2px" : "11.8px",
+                                letterSpacing: previewModel.colLine.length > 18 ? "0.15px" : "0.55px",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis"
+                              }}
+                            >
+                              {previewModel.colLine || "\u00A0"}
+                            </div>
+                            <div style={{ flex: "0 0 auto", paddingRight: "42px", whiteSpace: "nowrap" }}>
+                              {previewModel.shpLine || "\u00A0"}
+                            </div>
                           </div>
-                          <div style={{ flex: "0 0 auto", paddingRight: "16px", whiteSpace: "nowrap" }}>
-                            {previewModel.shpLine || "\u00A0"}
+                        ) : (
+                          <div style={{ display: "flex", gap: "6px" }}>
+                            <div style={{ width: "39%", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {previewModel.colLine || "\u00A0"}
+                            </div>
+                            <div style={{ width: "61%", minWidth: 0, paddingLeft: "34px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {previewModel.shpLine || "\u00A0"}
+                            </div>
                           </div>
-                        </div>
+                        )}
                         <div style={{ display: "flex", gap: "6px" }}>
                           <div style={{ width: "39%", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                             {previewModel.claLine || "\u00A0"}
@@ -591,7 +620,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
                           </div>
                         </div>
                         <div style={{ display: "flex", gap: "6px" }}>
-                          <div style={{ width: "39%", minWidth: 0, paddingLeft: "18px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          <div style={{ width: "39%", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                             {previewModel.cpsLine || "\u00A0"}
                           </div>
                           <div style={{ width: "61%", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -617,7 +646,7 @@ const SolitaireBarcodePrintModal = ({ isOpen, toggle, rows = [] }) => {
               <div className="text-muted fs-11 mt-3 pt-2 border-top d-flex align-items-center gap-1">
                 <i className="ri-information-line"></i>
                 <span>
-                  Click any stone on the left to preview. Use <strong>Test Print (1 Label)</strong> to check Zebra ZD230 alignment first.
+                  In Chrome Print Dialog, keep <strong>Margins: None</strong>, <strong>Scale: Default (100%)</strong>, and <strong>Headers &amp; footers: Off</strong> (Zebra paper: <strong>70 × 30 mm</strong>).
                 </span>
               </div>
             </div>

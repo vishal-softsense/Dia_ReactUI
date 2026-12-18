@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   FALLBACK_MEMO_CONDITIONS,
   fmt,
@@ -429,7 +430,7 @@ const SaleUsaFormat2 = ({ data, items, company, logoUrl }) => {
               <table style={{ width: "100%", fontSize: 11, fontFamily: FONT }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "50%", textAlign: "left" }}>{company.companyFooter}</td>
+                    <td style={{ width: "50%", textAlign: "left" }}>{renderCompanyFooter(company.companyFooter)}</td>
                     <td style={{ width: "50%", textAlign: "right" }}>{pageIdx + 1}</td>
                   </tr>
                 </tbody>

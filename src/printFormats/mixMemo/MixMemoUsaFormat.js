@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   FALLBACK_MEMO_CONDITIONS,
   FALLBACK_USA_MEMO_INFORMATION,
@@ -571,7 +572,7 @@ const MixMemoUsaFormat = ({
                       className="footer-powered"
                       style={{ width: "50%", textAlign: "left", fontSize: FS, paddingTop: 4, paddingBottom: 8 }}
                     >
-                      {company.companyFooter}
+                      {renderCompanyFooter(company.companyFooter)}
                     </td>
                     <td style={{ width: "50%", textAlign: "right", fontSize: FS }}>{pageIdx + 1}</td>
                   </tr>

@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { FALLBACK_MEMO_CONDITIONS, fmtCarat, fmtDate, fmtNum, getVal, paginateFixed } from "../shared/printUtils";
 
 const PAGE_SIZE = 40;

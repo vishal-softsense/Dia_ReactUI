@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { renderCompanyFooter, renderCompanyFooterHtml } from "../../../helpers/companyFooterLink";
 import { flexRender } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import {
@@ -798,7 +799,7 @@ const MixSaleReport = () => {
         `;
 
         const footerHtml = companyInfo?.companyFooter
-            ? `<div id="cpny-footer">${escapeHtml(companyInfo.companyFooter)}</div>`
+            ? `<div id="cpny-footer">${renderCompanyFooterHtml(companyInfo.companyFooter)}</div>`
             : `<div id="cpny-footer"></div>`;
 
         const printWindow = window.open("", "", "height=1000,width=1200");
@@ -1763,7 +1764,7 @@ const MixSaleReport = () => {
                                 )}
 
                                 {companyInfo?.companyFooter ? (
-                                    <div className="mt-2 mb-0 small text-muted">{companyInfo.companyFooter}</div>
+                                    <div className="mt-2 mb-0 small text-muted">{renderCompanyFooter(companyInfo.companyFooter)}</div>
                                 ) : null}
                             </CardBody>
                         </Card>

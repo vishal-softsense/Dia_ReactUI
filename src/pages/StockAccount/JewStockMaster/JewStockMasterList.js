@@ -289,8 +289,8 @@ const MountingStockList = () => {
                                             data={mountingStock}
                                             isGlobalFilter
                                             isPagination
-                                            customPageSize={500}
-                                            customPageSizes={[500, 1000, 1500]}
+                                            customPageSize={50}
+                                            customPageSizes={[50, 100, 250, 500, 1000]}
                                             SearchPlaceholder={t("Filter items...")}
                                             divClass="table-responsive table-card mb-0"
                                             tableClass="table table-bordered table-hover table-sm align-middle mb-0"

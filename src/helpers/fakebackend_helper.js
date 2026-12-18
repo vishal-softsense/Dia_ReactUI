@@ -958,12 +958,16 @@ export const getJewCategoryDropdown = () => api.get(url.GET_JEW_CATEGORY);
 export const getJewSubCategory = () => api.get(url.GET_JEW_SUBCATEGORY);
 export const getJewSettingType = () => api.get(url.GET_JEW_SETTING_TYPE);
 export const getAddMountingStockData = () => api.get(url.GET_ADD_MOUNTING_STOCK_DATA);
+export const getEditMountingStockData = (id) => api.get(`${url.GET_EDIT_MOUNTING_STOCK_DATA}/${id}`);
 export const saveMountingStock = data => api.create(url.SAVE_MOUNTING_STOCK, data);
 export const deleteMountingStock = id => api.delete(`${url.DELETE_MOUNTING_STOCK}/${id}`);
 export const addMountingItemInGrid = data => api.create(url.ADD_MOUNTING_ITEM_IN_GRID, data);
 export const deleteMountingItemFromGrid = index => api.create(url.DELETE_MOUNTING_ITEM_FROM_GRID, index);
 export const getNextMountingStockId = designId => api.get(`${url.GET_NEXT_MOUNTING_STOCK_ID}?designId=${encodeURIComponent(designId)}`);
-export const getMountingStockDropdown = (category, actionType = "") => api.get(`${url.GET_MOUNTING_STOCK_DROPDOWN}?category=${encodeURIComponent(category)}&actionType=${encodeURIComponent(actionType)}`);
+export const getMountingStockDropdown = (category, actionType = "", useMounting = "") =>
+  api.get(
+    `${url.GET_MOUNTING_STOCK_DROPDOWN}?category=${encodeURIComponent(category)}&actionType=${encodeURIComponent(actionType)}${useMounting ? `&useMounting=${encodeURIComponent(useMounting)}` : ""}`
+  );
 export const checkStockIdExists = (stockId, excludeId) =>
   api.get(`${url.CHECK_STOCK_ID_EXISTS}?stockId=${encodeURIComponent(stockId || "")}${excludeId ? `&excludeId=${excludeId}` : ""}`);
 export const getJewDriveFindByName = (name, mediaType = "image") =>

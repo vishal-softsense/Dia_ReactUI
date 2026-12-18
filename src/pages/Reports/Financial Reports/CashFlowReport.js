@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { renderCompanyFooter } from "../../../helpers/companyFooterLink";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, Col, Container, Row, Spinner } from "reactstrap";
 import { toast, ToastContainer } from "react-toastify";
@@ -156,7 +157,7 @@ const CashFlowReport = () => {
 
                                 {companyInfo?.companyFooter ? (
                                     <div className="mt-3" id="cpny-footer">
-                                        {companyInfo.companyFooter}
+                                        {renderCompanyFooter(companyInfo.companyFooter)}
                                     </div>
                                 ) : null}
                             </CardBody>

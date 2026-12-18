@@ -79,7 +79,8 @@ const MixSalePrintView = () => {
   }, [items]);
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
-  const saleFormat = company?.mixSalePrintFormat || "Mix Sale Invoice General Format";
+  const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
+  const saleFormat = formatParam || company?.mixSalePrintFormat || "Mix Sale Invoice General Format";
   const FormatComponent = resolvePrintComponent("mixSale", saleFormat) || MixSalePrintUsaFormat;
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")

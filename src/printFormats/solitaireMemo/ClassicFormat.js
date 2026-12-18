@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { fmt, fmtSolitaireCarat, fmtNum, getVal } from "../shared/printUtils";
 import deltaQr from "../../assets/images/print/deltaqr.png";
 import deltaInstaQr from "../../assets/images/print/delta.png";
@@ -420,7 +421,7 @@ const MemoCopy = ({
                 fontSize: 9
               }}
             >
-              {companyFooter}
+              {renderCompanyFooter(companyFooter)}
             </td>
             <td
               style={{

@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
   FALLBACK_MEMO_CONDITIONS,
   FALLBACK_USA_MEMO_INFORMATION,
@@ -568,7 +569,7 @@ const UsaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
               <table>
                 <tbody>
                   <tr>
-                    <td style={{ textAlign: "left" }}>{companyFooter}</td>
+                    <td style={{ textAlign: "left" }}>{renderCompanyFooter(companyFooter)}</td>
                     <td style={{ textAlign: "right" }}>{pageIdx + 1}</td>
                   </tr>
                 </tbody>

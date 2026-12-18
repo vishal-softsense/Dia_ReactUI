@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import { fmtCaratNum, fmtDateSlash, fmtNum, fmtQty, getPrintAmountHeader, getVal } from "../shared/printUtils";
 
 // MVC Views/MixPurchase/MixPurchasePrint_USA.cshtml — source of truth for Mix Purchase (variant=note)
@@ -828,7 +829,7 @@ const MixPurPrintUsaFormat = ({
               <tbody>
                 <tr>
                   <td style={{ width: "50%", textAlign: "left", fontSize: FS, fontFamily: FONT_BODY }}>
-                    {company.companyFooter || "Powered by SoftOnCloud"}
+                    {renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}
                   </td>
                   <td style={{ width: "50%", textAlign: "right", fontSize: FS, fontFamily: FONT_BODY }}>
                     {pageIdx + 1}

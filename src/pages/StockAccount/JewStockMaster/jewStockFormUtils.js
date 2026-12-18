@@ -10,6 +10,36 @@ export const MAKING_TYPE_OPTIONS = [
   { value: "Per%", label: "Per%" },
 ];
 
+export const JEW_CATEGORY_OPTIONS = [
+  "Finished Jewellery",
+  "Semi Jewellery",
+  "Mounting",
+  "Metal",
+];
+
+export const ELEMENT_TYPE_OPTIONS = [
+  "Natural Diamond",
+  "Lab Grown Diamond",
+  "Gem Stone",
+  "Mounting",
+];
+
+/** Case-insensitive match for Jewellery Category (handles UPPERCASE/lowercase from Excel imports). */
+export function normalizeJewCategory(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const match = JEW_CATEGORY_OPTIONS.find((opt) => opt.toLowerCase() === raw.toLowerCase());
+  return match || raw;
+}
+
+/** Case-insensitive match for Diamond / Stone Element Type. */
+export function normalizeElementType(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const match = ELEMENT_TYPE_OPTIONS.find((opt) => opt.toLowerCase() === raw.toLowerCase());
+  return match || raw;
+}
+
 export function isDiamondStoneType(type) {
   const t = (type || "").toLowerCase();
   return t === "natural diamond" || t === "lab grown diamond";
