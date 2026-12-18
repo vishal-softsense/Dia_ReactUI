@@ -27,6 +27,12 @@ const STORAGE_KEYS = {
   parcelSalePrintFormat: "reportParcelSalePrintFormat",
   mixMemoPrintFormat: "reportMixMemoPrintFormat",
   mixSalePrintFormat: "reportMixSalePrintFormat",
+  jewSalePrintFormat: "reportJewSalePrintFormat",
+  jewMemoPrintFormat: "reportJewMemoPrintFormat",
+  jewMemoInPrintFormat: "reportJewMemoInPrintFormat",
+  jewPurchasePrintFormat: "reportJewPurchasePrintFormat",
+  jewSaleReturnPrintFormat: "reportJewSaleReturnPrintFormat",
+  jewPurchaseReturnPrintFormat: "reportJewPurchaseReturnPrintFormat",
   saleConditions: "reportSaleConditions",
   information: "reportInformation"
 };
@@ -54,6 +60,12 @@ const DEFAULT_COMPANY = {
   parcelSalePrintFormat: "",
   mixMemoPrintFormat: "",
   mixSalePrintFormat: "",
+  jewSalePrintFormat: "",
+  jewMemoPrintFormat: "",
+  jewMemoInPrintFormat: "",
+  jewPurchasePrintFormat: "",
+  jewSaleReturnPrintFormat: "",
+  jewPurchaseReturnPrintFormat: "",
   saleConditions: "",
   information: ""
 };
@@ -173,6 +185,12 @@ export function getCachedReportCompany() {
     parcelSalePrintFormat: localStorage.getItem(STORAGE_KEYS.parcelSalePrintFormat) || DEFAULT_COMPANY.parcelSalePrintFormat,
     mixMemoPrintFormat: localStorage.getItem(STORAGE_KEYS.mixMemoPrintFormat) || DEFAULT_COMPANY.mixMemoPrintFormat,
     mixSalePrintFormat: localStorage.getItem(STORAGE_KEYS.mixSalePrintFormat) || DEFAULT_COMPANY.mixSalePrintFormat,
+    jewSalePrintFormat: localStorage.getItem(STORAGE_KEYS.jewSalePrintFormat) || DEFAULT_COMPANY.jewSalePrintFormat,
+    jewMemoPrintFormat: localStorage.getItem(STORAGE_KEYS.jewMemoPrintFormat) || DEFAULT_COMPANY.jewMemoPrintFormat,
+    jewMemoInPrintFormat: localStorage.getItem(STORAGE_KEYS.jewMemoInPrintFormat) || DEFAULT_COMPANY.jewMemoInPrintFormat,
+    jewPurchasePrintFormat: localStorage.getItem(STORAGE_KEYS.jewPurchasePrintFormat) || DEFAULT_COMPANY.jewPurchasePrintFormat,
+    jewSaleReturnPrintFormat: localStorage.getItem(STORAGE_KEYS.jewSaleReturnPrintFormat) || DEFAULT_COMPANY.jewSaleReturnPrintFormat,
+    jewPurchaseReturnPrintFormat: localStorage.getItem(STORAGE_KEYS.jewPurchaseReturnPrintFormat) || DEFAULT_COMPANY.jewPurchaseReturnPrintFormat,
     saleConditions: localStorage.getItem(STORAGE_KEYS.saleConditions) || DEFAULT_COMPANY.saleConditions,
     information: localStorage.getItem(STORAGE_KEYS.information) || DEFAULT_COMPANY.information
   };
@@ -205,6 +223,12 @@ export function setCachedReportCompany(company, { dispatchEvent = true } = {}) {
   localStorage.setItem(STORAGE_KEYS.parcelSalePrintFormat, merged.parcelSalePrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.mixMemoPrintFormat, merged.mixMemoPrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.mixSalePrintFormat, merged.mixSalePrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewSalePrintFormat, merged.jewSalePrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewMemoPrintFormat, merged.jewMemoPrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewMemoInPrintFormat, merged.jewMemoInPrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewPurchasePrintFormat, merged.jewPurchasePrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewSaleReturnPrintFormat, merged.jewSaleReturnPrintFormat || "");
+  localStorage.setItem(STORAGE_KEYS.jewPurchaseReturnPrintFormat, merged.jewPurchaseReturnPrintFormat || "");
   localStorage.setItem(STORAGE_KEYS.saleConditions, merged.saleConditions || "");
   localStorage.setItem(STORAGE_KEYS.information, merged.information || "");
   if (dispatchEvent && typeof window !== "undefined") {
@@ -290,6 +314,12 @@ export async function getReportCompanySettings({ forceRefresh = true, persist = 
       parcelSalePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.parcelSale) || fallback.parcelSalePrintFormat,
       mixMemoPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.mixMemo) || fallback.mixMemoPrintFormat,
       mixSalePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.mixSale) || fallback.mixSalePrintFormat,
+      jewSalePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewSale) || fallback.jewSalePrintFormat,
+      jewMemoPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewMemo) || fallback.jewMemoPrintFormat,
+      jewMemoInPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewMemoIn) || fallback.jewMemoInPrintFormat,
+      jewPurchasePrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewPurchase) || fallback.jewPurchasePrintFormat,
+      jewSaleReturnPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewSaleReturn) || fallback.jewSaleReturnPrintFormat,
+      jewPurchaseReturnPrintFormat: pickSettingValue(rows, PRINT_SETTING_NAMES.jewPurchaseReturn) || fallback.jewPurchaseReturnPrintFormat,
       saleConditions: pickSettingValue(rows, "SaleConditions") || fallback.saleConditions,
       information: pickSettingValue(rows, "Information") || fallback.information
     };

@@ -57,7 +57,7 @@ const DocumentEmailModal = ({
         if (cancelled) return;
 
         if (res && res.success === false) {
-          setErrorMsg(res.message || res.Data || "Failed to load email details.");
+          setErrorMsg(res.message || res.Data || res.data || "Failed to load email details.");
           return;
         }
 

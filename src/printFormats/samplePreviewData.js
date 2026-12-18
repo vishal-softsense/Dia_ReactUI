@@ -106,6 +106,67 @@ export function getPrintFormatSample(moduleKey) {
     Information: "Sample goods delivered for examination and inspection only. This is a preview using sample records."
   };
 
+  const isJewModule = typeof moduleKey === "string" && moduleKey.startsWith("jew");
+  if (isJewModule) {
+    const jewHeader = {
+      ...header,
+      bnm: "Sample Bank NA",
+      BankAccNo: "1234567890",
+      ABARoutingNumber: "021000021",
+      SwiftCode: "CHASUS33",
+      ZelleID: "payments@sample.com",
+      InvFeesDescription:
+        moduleKey === "jewSale"
+          ? "ALL RETURNS AFTER 10DAYS OF INVOICE DATE WILL INCURE 10% RESTOCKING FEES."
+          : "",
+      FinalAmount: 6850
+    };
+    const jewItems = [
+      {
+        Lotno: "JW-1001",
+        StockNo: "JW-1001",
+        ItemName: "JW-1001 14KT WHITE GOLD SOLITAIRE RING",
+        Description: "JW-1001 14KT WHITE GOLD SOLITAIRE RING",
+        Pcs: 1,
+        Qty: 1,
+        GrossWeight: 4.25,
+        TotalDiamondCarat: 1.5,
+        StockType: "Jewellery",
+        Rate: 3250,
+        PricePerCarat: 3250,
+        Amount: 3250,
+        MasterCurrencyAmount: 3250,
+        Status: "Open",
+        SpCarats: 0,
+        ReturnCarats: 0
+      },
+      {
+        Lotno: "JW-1002",
+        StockNo: "JW-1002",
+        ItemName: "JW-1002 18KT YELLOW GOLD TENNIS BRACELET",
+        Description: "JW-1002 18KT YELLOW GOLD TENNIS BRACELET",
+        Pcs: 1,
+        Qty: 1,
+        GrossWeight: 9.8,
+        TotalDiamondCarat: 4.0,
+        StockType: "Jewellery",
+        Rate: 3600,
+        PricePerCarat: 3600,
+        Amount: 3600,
+        MasterCurrencyAmount: 3600,
+        Status: "Open",
+        SpCarats: 0,
+        ReturnCarats: 0
+      }
+    ];
+    return {
+      data: jewHeader,
+      items: jewItems,
+      totals: { qty: 2, wt: 5.5, grossWt: 14.05, tdc: 5.5, amount: 6850, masterAmount: 6850 },
+      moduleKey
+    };
+  }
+
   const isMixWithJewellery = moduleKey === "mixMemo" || moduleKey === "mixSale";
   const items = isMixWithJewellery
     ? sampleItems.map((it, idx) =>

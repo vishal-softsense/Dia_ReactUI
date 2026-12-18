@@ -15,6 +15,10 @@ import {
 } from "../../../../helpers/reportCompanyDefaults";
 import MixPurPrintUsaFormat from "../../../../printFormats/mixPurchase/MixPurPrintUsaFormat";
 import MixMemoUsaFormat from "../../../../printFormats/mixMemo/MixMemoUsaFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 import { getVal } from "../../../../printFormats/shared/printUtils";
 
 // MVC MixConsignment/MixConsignmentPrintInv → MixConsignmentPrint_USA
@@ -91,6 +95,11 @@ const MixConsignmentPrintView = () => {
     return { qty, wt, balanceWt, amount };
   }, [items, isCurrentStatus]);
 
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
+
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const invDisplay = String(
     getVal(data, "InvNo", "invNo", "ID", "Id", "Inv") || invNo || ""
@@ -111,9 +120,10 @@ const MixConsignmentPrintView = () => {
       ? `MixMemoIn_${invDisplay}_${partyDisplay}`
       : `MixMemoIn_${invDisplay || "Print"}`;
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     // Keep title as PDF name for Chrome "Save as PDF" (do not restore early)
     document.title = pdfFileName;
+    await waitForPrintThumbImages("mix-cons-print-area");
     window.print();
   };
 
@@ -176,7 +186,19 @@ const MixConsignmentPrintView = () => {
               margin: "0 auto"
             }}
           >
-            {isCurrentStatus ? (
+            {hasAnyJewellery ? (
+              <JewSalePrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                documentTitle="JEWELLERY MEMO IN"
+                numberLabel="Invoice # :"
+                showPaymentInstructions={false}
+                overflowThreshold={7}
+              />
+            ) : isCurrentStatus ? (
               <MixMemoUsaFormat
                 data={data}
                 items={items}
@@ -228,7 +250,7 @@ const MixConsignmentPrintView = () => {
             padding-bottom: 8px;
           }
           @media print {
-            @page { size: Letter portrait; margin: 8mm; }
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: ${hasAnyJewellery ? "0" : "8mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -278,7 +300,7 @@ const MixConsignmentPrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              ${isCurrentStatus ? "zoom: 0.86;" : "zoom: 0.92;"}
+              ${hasAnyJewellery ? "" : (isCurrentStatus ? "zoom: 0.86;" : "zoom: 0.92;")}
             }
             /* Allow natural multi-page flow for GENERAL MEMO IN */
             #mix-cons-print-area .mix-pur-print-page-block {
@@ -286,6 +308,22 @@ const MixConsignmentPrintView = () => {
               break-inside: auto !important;
               margin: 0 !important;
               padding: 0 !important;
+            }
+            #mix-cons-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
+              max-width: 100% !important;
+              object-fit: contain !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #mix-cons-print-area .jew-sale-usa-page:last-child {
+              page-break-after: avoid !important;
+              break-after: avoid !important;
+            }
+            #mix-cons-print-area .jew-sale-usa-footer-block {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
             }
             #mix-cons-print-area .mix-pur-print-page-next {
               margin: 0 !important;
