@@ -43,7 +43,7 @@ const getField = (row, key) => {
 /** Same 3-column categorisation as MVC MissingStock.js for Filters === "LotNo". */
 const buildGridData = (dbData, enteredText, filterType) => {
     const rawLots = String(enteredText || "")
-        .split("\n")
+        .split(/[\r\n,]+/)
         .map(item => item.trim())
         .filter(item => item.length > 0);
 
@@ -327,8 +327,8 @@ const MissingStock = () => {
                                         <Input type="select" value={filters} onChange={e => setFilters(e.target.value)}>
                                             <option value="">{t("Select Option")}</option>
                                             <option value="LotNo">{t("Lot No")}</option>
-                                            <option value="LotNo Not">{t("Lot No Not")}</option>
-                                            <option value="LotNo Like">{t("Lot No Like")}</option>
+                                            <option value="LotNo Not">{t("Exclude Lot No")}</option>
+                                            <option value="LotNo Like">{t("Include Lot No Like")}</option>
                                         </Input>
                                     </Col>
                                     <Col lg={3} md={6} sm={12}>
@@ -336,7 +336,11 @@ const MissingStock = () => {
                                         <Input
                                             type="textarea"
                                             rows={5}
-                                            placeholder={t("Search by lot no")}
+                                            placeholder={
+                                                filters === "LotNo Like"
+                                                    ? t("Search by lot no sequence (e.g. SS or SS%, %SS)")
+                                                    : t("Search by lot no")
+                                            }
                                             value={lotNo}
                                             onChange={e => setLotNo(e.target.value)}
                                         />
