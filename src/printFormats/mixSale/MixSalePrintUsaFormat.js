@@ -274,15 +274,11 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const isMasterInr =
     isMaster && (masterSymbol.toUpperCase() === "INR" || rawCurrency.toUpperCase() === "INR" || rawCurrency === "₹");
 
-  const currencySymbol =
-    getVal(data, "CurrencySymbol", "currencySymbol") ||
-    (isUsd ? "$" : (isMasterInr ? "₹" : (rawCurrency || masterSymbol || "$")));
-
   const amountHeader = isUsd
     ? "Amount US $"
     : (isMasterInr
-        ? "Amount INR (₹)"
-        : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
+      ? "Amount INR (₹)"
+      : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
 
   const totalAmount = Number(totals.amount) || 0;
   const totalCarat = Number(totals.wt) || 0;
@@ -323,8 +319,14 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
       <table style={{ width: "100%", paddingBottom: isFullGridPage ? 10 : 6 }}>
         <tbody>
           <tr>
-            <td style={{ width: "13%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ width: isFullGridPage ? 86 : 76 }} /> : null}
+            <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: isFullGridPage ? 90 : 86, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                />
+              ) : null}
             </td>
             <td style={{ width: "55%", verticalAlign: "top", fontSize: 12 }}>
               <div style={{ fontWeight: "bold", fontSize: 14 }}>{company.companyName}</div>
@@ -470,7 +472,10 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     <div className="mix-sale-usa-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
+        const isFirstPage = pageIdx === 0;
         const isFullGridPage = !isLastPage;
+        const nonLastCapacity = hasLikelyImages ? 14 : (isFirstPage ? FIRST_PAGE : MIDDLE_PAGE);
+        const emptyFillCount = isFullGridPage ? Math.max(0, nonLastCapacity - pageItems.length) : 0;
         const rowCellStyle = {
           ...itemCell,
           height: isFullGridPage ? (hasLikelyImages ? 42 : ITEM_FULL_PAGE_ROW_H) : ITEM_ROW_H
@@ -508,7 +513,11 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
               </thead>
               <tbody>
                 {pageItems.map((item, idx) => (
-                  <tr key={idx} className="mix-sale-item-row" style={{ fontSize: 11 }}>
+                  <tr
+                    key={idx}
+                    className={`mix-sale-item-row${hasLikelyImages ? " mix-sale-item-row-img" : ""}`}
+                    style={{ fontSize: 11 }}
+                  >
                     <td style={rowCellStyle}>{srNo++}</td>
                     <td
                       style={{
@@ -544,6 +553,29 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                       {fmtNum(getVal(item, "Amount", "amount", "MasterCurrencyAmount", "masterCurrencyAmount"), 2)}
                     </td>
+                  </tr>
+                ))}
+
+                {Array.from({ length: emptyFillCount }).map((_, i) => (
+                  <tr
+                    key={`e-${i}`}
+                    className={`mix-sale-empty-row${hasLikelyImages ? " mix-sale-item-row-img" : ""}`}
+                    style={{ height: rowCellStyle.height }}
+                  >
+                    {Array.from({ length: COL_COUNT }).map((__, col) => (
+                      <td
+                        key={col}
+                        style={{
+                          borderLeft: "1px solid #000",
+                          borderRight: "1px solid #000",
+                          borderTop: "none",
+                          borderBottom: "none",
+                          height: rowCellStyle.height
+                        }}
+                      >
+                        &nbsp;
+                      </td>
+                    ))}
                   </tr>
                 ))}
 

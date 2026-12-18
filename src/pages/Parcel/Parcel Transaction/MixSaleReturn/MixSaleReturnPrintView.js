@@ -191,13 +191,13 @@ const MixSaleReturnPrintView = () => {
             font-family: Verdana, Arial, sans-serif !important;
           }
           @media print {
-            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: 0; }
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: ${hasAnyJewellery ? "0" : "6mm 8mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
               padding: 0 !important;
               height: auto !important;
-              overflow: hidden !important;
+              overflow: visible !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
@@ -222,7 +222,7 @@ const MixSaleReturnPrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 6mm 8mm !important;
+              padding: 0 !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -240,11 +240,10 @@ const MixSaleReturnPrintView = () => {
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-item-row td,
             #mix-sale-rtn-print-area .mix-sale-rtn-empty-row td {
-              height: 20px !important;
-              max-height: 20px !important;
-              line-height: 20px !important;
-              padding-top: 0 !important;
-              padding-bottom: 0 !important;
+              height: 22px !important;
+              line-height: 1.25 !important;
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
             }
             #mix-sale-rtn-print-area th {
               background-color: #BFBFBF !important;

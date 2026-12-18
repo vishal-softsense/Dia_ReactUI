@@ -60,11 +60,6 @@ const fmtDateLong = (val) => {
   }
 };
 
-const fmtN2 = (v) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n.toFixed(2) : "0.00";
-};
-
 const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
   const pages = paginateWithLastCap(items, PAGE_SIZE, LAST_PAGE_SIZE);
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
@@ -88,7 +83,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
   const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
   const net = Number(getVal(data, "NetAmount", "netAmount")) || totalAmt;
   const finalAmount = Number(getVal(data, "FinalAmount", "finalAmount")) || 0;
-  const totalAmountUsd = rate ? finalAmount / rate : net;
+  const totalAmountUsd = finalAmount > 0 && rate ? finalAmount / rate : net;
 
   const companyFax = getVal(data, "CompanyFax", "companyFax") || company.companyFax || "";
   const companyMob = getVal(data, "CompanyMob", "companyMob") || company.companyMob || company.companyPhone || "";
@@ -162,6 +157,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
               </table>
 
               <div
+                className="sale-black-banner"
                 style={{
                   background: "#000",
                   color: "#fff",
@@ -221,7 +217,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
                                     <tr>
                                       <td style={{ width: "33%" }}>Description :</td>
                                       <td style={{ width: "67%", textAlign: "center" }}>
-                                        Country of Origin : <b>{fmtN2(getVal(data, "CountryCode", "countryCode"))}</b>
+                                        Country of Origin : <b>{getVal(data, "CountryCode", "countryCode")}</b>
                                       </td>
                                     </tr>
                                   </tbody>
@@ -256,7 +252,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
                             </tr>
                             <tr>
                               <td style={{ padding: "5px 0" }}>Through :</td>
-                              <td style={{ fontWeight: "bold" }}>{fmtN2(getVal(data, "Through", "through"))}</td>
+                              <td style={{ fontWeight: "bold" }}>{getVal(data, "Through", "through")}</td>
                             </tr>
                           </tbody>
                         </table>
@@ -350,12 +346,17 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
                   {isLastPage && (
                     <>
                       <tr style={{ height: 24, fontWeight: "bold" }}>
-                        <td style={td} />
-                        <td style={td} />
-                        <td style={td} />
-                        <td style={td} />
-                        <td style={td} />
-                        <td style={td} />
+                        <td
+                          colSpan={6}
+                          style={{
+                            ...td,
+                            textAlign: "left",
+                            paddingLeft: 8,
+                            fontSize: 10
+                          }}
+                        >
+                          Total : {fmtSolitaireCaratNum(totalWt)} Carats : Avg {fmt(avgPrice, 2)}/carats
+                        </td>
                         <td style={td}>{fmtSolitaireCaratNum(totalWt)}</td>
                         <td style={{ ...td, textAlign: "center", paddingRight: 3, fontSize: 10 }}>
                           Total
@@ -572,6 +573,7 @@ const SaleDubaiExportFormat = ({ data, items, company, logoUrl }) => {
                 </table>
 
                 <div
+                  className="sale-black-banner"
                   style={{
                     background: "#000",
                     color: "#fff",

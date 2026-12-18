@@ -288,7 +288,10 @@ const SaleUsaFormat = ({ data, items, company, logoUrl }) => {
                           paddingLeft: 10
                         }}
                       >
-                        Total : {fmtSolitaireCaratNum(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                        <span style={{ float: "left" }}>
+                          Total : {fmtSolitaireCaratNum(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                        </span>
+                        <span style={{ float: "right", fontSize: 13 }}>{fmtSolitaireCaratNum(totalWt)}</span>
                       </td>
                       <td colSpan={3} style={{ ...cell, borderTop: "2px solid #999", fontWeight: "bold" }}>
                         <span style={{ float: "left", paddingLeft: 12, fontSize: 9 }}>US $ :</span>

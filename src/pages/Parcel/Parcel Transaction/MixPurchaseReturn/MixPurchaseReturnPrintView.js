@@ -202,14 +202,24 @@ const MixPurchaseReturnPrintView = () => {
             color: #000;
           }
           @media print {
-            /* Match MVC Rotativa Letter + 10mm margins; margin:0 avoids browser chrome */
-            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: 0; }
+            /* Match MVC Rotativa Letter + 8mm 10mm margins (A4 margin:0 for Jewellery) */
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: ${hasAnyJewellery ? "0" : "8mm 10mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
               padding: 0 !important;
+              overflow: visible !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
+            }
+            .page-content,
+            .mix-pur-rtn-print-page,
+            .main-content,
+            .container-fluid {
+              margin: 0 !important;
+              padding: 0 !important;
+              width: 100% !important;
+              max-width: 100% !important;
             }
             body * { visibility: hidden !important; }
             #mix-pur-rtn-print-area,
@@ -217,13 +227,13 @@ const MixPurchaseReturnPrintView = () => {
               visibility: visible !important;
             }
             #mix-pur-rtn-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 10mm !important;
+              padding: 0 !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -233,11 +243,9 @@ const MixPurchaseReturnPrintView = () => {
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
             }
-            ${hasAnyJewellery ? "" : `#mix-pur-rtn-print-area,
             #mix-pur-rtn-print-area * {
               font-family: Verdana, Arial, sans-serif !important;
-              font-size: 13px !important;
-            }`}
+            }
             /* MVC return title is 24px */
             #mix-pur-rtn-print-area .mix-pur-title {
               font-size: 24px !important;
@@ -284,8 +292,7 @@ const MixPurchaseReturnPrintView = () => {
             }
             #mix-pur-rtn-print-area .mix-pur-empty-row td {
               height: 18px !important;
-              max-height: 18px !important;
-              line-height: 18px !important;
+              line-height: 1.2 !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
             }
@@ -312,10 +319,10 @@ const MixPurchaseReturnPrintView = () => {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
             }
-            /* Second+ pages top margin */
+            /* Second+ pages handled by @page margin */
             #mix-pur-rtn-print-area .mix-pur-print-page-next {
               margin-top: 0 !important;
-              padding-top: 10mm !important;
+              padding-top: 0 !important;
             }
             .d-print-none,
             .navbar-menu,

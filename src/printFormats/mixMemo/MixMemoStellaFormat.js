@@ -11,9 +11,9 @@ import {
   resolveTransactionPrintTotals
 } from "../shared/printUtils";
 
-// MVC Views/GeneralMemo/MixMemoOutPrint_Single.cshtml (MixMemoUSA_Stella) — 20 records per page
-const ITEMS_PER_PAGE = 20;
-const LAST_PAGE_ITEMS = 20;
+// MVC Views/GeneralMemo/MixMemoOutPrint_Single.cshtml (MixMemoUSA_Stella) — 25/22 records per page
+const ITEMS_PER_PAGE = 25;
+const LAST_PAGE_ITEMS = 22;
 const FONT_BODY = "Verdana, Arial, sans-serif";
 const FS = 13;
 const FS_COMPANY = 14;
@@ -22,8 +22,8 @@ const FS_COMPANY_ADDR = 12; // company address — smaller than name
 const FS_PARTY_ADDR = 11; // AddressLine 1,2,3 — small
 const FS_META = 11;
 const FS_ITEM_HDR = 12;
-const FS_ITEM = 10;
-const ROW_H = 19;
+const FS_ITEM = 10.5;
+const ROW_H = 22;
 const COL_W_WITH_JEW = ["5%", "14%", "4.5%", "6.5%", "9%", "7.5%", "27.5%", "12%", "14%"];
 const COL_W_NO_JEW = ["5%", "15%", "5%", "8%", "39%", "12%", "16%"];
 
@@ -161,7 +161,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
         // Always fill to page capacity — print stays a complete set for any record count
-        const fillTo = ITEMS_PER_PAGE;
+        const fillTo = isLastPage ? LAST_PAGE_ITEMS : ITEMS_PER_PAGE;
         const srNoStart = pages.slice(0, pageIdx).reduce((sum, p) => sum + p.length, 0) + 1;
         let srNo = srNoStart;
 
@@ -181,9 +181,14 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             <table style={{ width: "100%", paddingBottom: 6, fontFamily: FONT_BODY }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "13%", verticalAlign: "top" }}>
+                  <td style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
                     {logoUrl ? (
-                      <img src={logoUrl} alt="Logo" className="mix-memo-stella-logo" style={{ width: 78 }} />
+                      <img
+                        src={logoUrl}
+                        alt="Logo"
+                        className="mix-memo-stella-logo"
+                        style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                      />
                     ) : null}
                   </td>
                   <td style={{ width: "55%", verticalAlign: "top", fontSize: FS_COMPANY_ADDR, fontFamily: FONT_BODY }}>
@@ -267,16 +272,15 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               </tbody>
             </table>
 
-            {/* Information — MVC margin; auto height so print doesn't spill footer to next page */}
+            {/* Information — auto height so lines never clip or collide with table below */}
             <div
               className="mix-memo-stella-info"
               style={{
                 fontSize: 10.5,
                 textAlign: "justify",
-                maxHeight: 68,
-                margin: "6px 0",
+                margin: "8px 0",
                 lineHeight: 1.28,
-                overflow: "hidden",
+                overflow: "visible",
                 fontFamily: "Segoe UI, Verdana, Arial, sans-serif"
               }}
             >
@@ -321,15 +325,15 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             >
               <thead>
                 <tr style={{ fontSize: hasJewellery ? 11 : FS_ITEM_HDR }}>
-                      {(hasJewellery
-                        ? ["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
-                        : ["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
-                      ).map((h, col) => (
-                        <th key={h} style={{ ...th, fontSize: hasJewellery ? 11 : FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
+                  {(hasJewellery
+                    ? ["Sr No", "Stock #", "QTY", "WT.", "Gross Wt", "Dia. Ct", "DESCRIPTION", "Price/Carat", amountHeader]
+                    : ["Sr No", "Stock #", "QTY", "WT.", "DESCRIPTION", "Price/Carat", amountHeader]
+                  ).map((h, col) => (
+                    <th key={h} style={{ ...th, fontSize: hasJewellery ? 11 : FS_ITEM_HDR, border: "1px solid #000", width: colW[col] }}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
               </thead>
               <tbody>
                 {pageItems.map((item, idx) => {
@@ -373,32 +377,32 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                 {/* Fill empty rows to capacity on every page — complete set for any record count */}
                 {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i) => (
                   <tr key={`e-${i}`} className="mix-memo-empty-row" style={{ height: ROW_H }}>
-                      {
-                        Array.from({ length: colCount }).map((__, c) => (
-                          <td
-                            key={c}
-                            style={{
-                              borderLeft: "1px solid #000",
-                              borderRight: "1px solid #000",
-                              borderTop: "none",
-                              borderBottom: "none",
-                              height: ROW_H,
-                          width: colW[c]
-                            }}
-                          >
-                            &nbsp;
-                          </td>
-                        ))
-                      }
+                    {
+                      Array.from({ length: colCount }).map((__, c) => (
+                        <td
+                          key={c}
+                          style={{
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            borderTop: "none",
+                            borderBottom: "none",
+                            height: ROW_H,
+                            width: colW[c]
+                          }}
+                        >
+                          &nbsp;
+                        </td>
+                      ))
+                    }
                   </tr>
                 ))}
                 {!isLastPage && (
                   <tr>
                     {
-                        Array.from({ length: colCount }).map((_, c) => (
-                          <td key={c} style={{ borderBottom: "1px solid #000", width: colW[c] }} />
-                        ))
-                      }
+                      Array.from({ length: colCount }).map((_, c) => (
+                        <td key={c} style={{ borderBottom: "1px solid #000", width: colW[c] }} />
+                      ))
+                    }
                   </tr>
                 )}
                 {isLastPage && (
@@ -471,8 +475,8 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
             </table>
 
             <div className="mix-memo-stella-footer-block">
-              <div className="mix-memo-stella-signature" style={{ marginTop: 6 }}>
-                <span style={{ fontSize: 12, fontFamily: FONT_BODY }}>Signature:</span>
+              <div className="mix-memo-stella-signature" style={{ marginTop: 10 }}>
+                <span style={{ fontSize: 12.5, fontFamily: FONT_BODY }}>Signature:</span>
                 <span
                   style={{
                     display: "inline-block",
@@ -487,11 +491,11 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               <div
                 className="mix-memo-stella-conditions"
                 style={{
-                  fontSize: 10,
+                  fontSize: 10.5,
                   textAlign: "justify",
-                  maxHeight: 60,
-                  margin: "5px 0",
-                  lineHeight: 1.25,
+                  maxHeight: 62,
+                  margin: "6px 0",
+                  lineHeight: 1.3,
                   overflow: "hidden",
                   fontFamily: "Segoe UI, Verdana, Arial, sans-serif"
                 }}
@@ -499,7 +503,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                 {conditions}
               </div>
 
-              <table className="mix-memo-footer" style={{ width: "100%", fontFamily: FONT_BODY, fontSize: 12 }}>
+              <table className="mix-memo-footer" style={{ width: "100%", fontFamily: FONT_BODY, fontSize: 12.5 }}>
                 <tbody>
                   <tr>
                     <td style={{ width: "50%", textAlign: "left", fontSize: 12 }}>{renderCompanyFooter(company.companyFooter)}</td>
@@ -509,10 +513,10 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
               </table>
             </div>
           </div>
-              );
-      })}
-          </div>
         );
-      };
+      })}
+    </div>
+  );
+};
 
-      export default MixMemoStellaFormat;
+export default MixMemoStellaFormat;

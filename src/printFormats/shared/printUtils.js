@@ -10,12 +10,22 @@ export const FALLBACK_USA_MEMO_INFORMATION =
 
 export const getVal = (row, ...keys) => {
   if (!row) return "";
+  let lowerKeys = null;
   for (const key of keys) {
     if (row[key] !== undefined && row[key] !== null && row[key] !== "") return row[key];
     const camel = key.charAt(0).toLowerCase() + key.slice(1);
     const pascal = key.charAt(0).toUpperCase() + key.slice(1);
     if (row[camel] !== undefined && row[camel] !== null && row[camel] !== "") return row[camel];
     if (row[pascal] !== undefined && row[pascal] !== null && row[pascal] !== "") return row[pascal];
+    if (!lowerKeys) {
+      lowerKeys = Object.keys(row);
+    }
+    const targetLower = String(key).toLowerCase();
+    for (const rk of lowerKeys) {
+      if (rk.toLowerCase() === targetLower && row[rk] !== undefined && row[rk] !== null && row[rk] !== "") {
+        return row[rk];
+      }
+    }
   }
   return "";
 };
@@ -143,8 +153,12 @@ export const paginateVariable = (items, sizes) => {
   const middle = sizes.middle ?? 30;
   const last = sizes.last ?? 20;
   if (list.length <= single) return [list];
-  const pages = [list.slice(0, first)];
-  let idx = first;
+  const firstCap =
+    list.length <= first
+      ? Math.max(1, Math.min(single, list.length - 1))
+      : first;
+  const pages = [list.slice(0, firstCap)];
+  let idx = firstCap;
   while (idx < list.length) {
     const remaining = list.length - idx;
     if (remaining <= last) {
@@ -186,10 +200,8 @@ export const paginateWithLastCap = (items, pageSize = 25, lastCap = 21) => {
   const list = items || [];
   if (!list.length) return [[]];
 
-  // Single page: allow up to max(pageSize, lastCap)
-  // Sale Format1: 25/21 → ≤25 = 1 page; Purchase: 24/25 → ≤25 = 1 page
-  const singleMax = Math.max(pageSize, lastCap);
-  if (list.length <= singleMax) return [list];
+  // Single page: only allow up to lastCap so totals & footer never overflow Page 1
+  if (list.length <= lastCap) return [list];
 
   const pages = [];
   let start = 0;

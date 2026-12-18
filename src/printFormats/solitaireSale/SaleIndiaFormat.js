@@ -286,7 +286,10 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
                           height: "auto"
                         }}
                       >
-                        Total : {fmtSolitaireCarat(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                        <span style={{ float: "left" }}>
+                          Total : {fmtSolitaireCarat(totalWt)} Carats ; Avg Price : {fmt(avgPrice, 2)} per Carat
+                        </span>
+                        <span style={{ float: "right", fontSize: 13 }}>{fmtSolitaireCarat(totalWt)}</span>
                       </td>
                       <td colSpan={2} style={{ ...cell, height: "auto", padding: "4px 0" }}>
                         <table style={{ width: "70%", margin: "0 auto", borderCollapse: "collapse", fontSize: 10 }}>
@@ -374,7 +377,7 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
             </table>
 
             {isLastPage && (
-              <>
+              <div className="sale-india-footer">
                 <div
                   style={{
                     fontSize: 12,
@@ -404,7 +407,7 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
                             </tr>
                             <tr>
                               <td style={{ width: 200, fontWeight: "bold", whiteSpace: "nowrap" }}>Bank Name :</td>
-                              <td style={{ paddingLeft: 40 }}>{getVal(data, "bnm", "Bnm")}</td>
+                              <td style={{ paddingLeft: 40 }}>{getVal(data, "bnm", "Bnm", "BankName", "bankName")}</td>
                             </tr>
                             <tr>
                               <td style={{ fontWeight: "bold", whiteSpace: "nowrap", letterSpacing: 1 }}>
@@ -454,10 +457,10 @@ const SaleIndiaFormat = ({ data, items, company, logoUrl }) => {
                     </tr>
                   </tbody>
                 </table>
-              </>
+              </div>
             )}
 
-            <div style={{ float: "right", fontSize: 15, marginTop: 5 }}>
+            <div style={{ textAlign: "right", fontSize: 15, marginTop: 5 }}>
               {pageIdx + 1} / {pages.length}
             </div>
           </div>

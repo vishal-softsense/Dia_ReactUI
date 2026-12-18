@@ -7,17 +7,19 @@ import {
   fmtDateMMM,
   fmtNum,
   getVal,
-  paginateWithLastCap
+  paginateVariable
 } from "../shared/printUtils";
 
 /**
  * MVC: SoSale_Dubai_Local.cshtml
- * - ≤30 records → 1 page (header + rows + totals + payment + footer)
- * - Multi-page: full pages 30 rows; last page ≤21 rows + totals + footer
+ * - ≤15 records → 1 page (header + 15 rows + totals + payment + footer)
+ * - Multi-page: first 30, middle 40, last ≤20 rows + totals + footer
  * Fonts match MVC: Verdana/Arial 13 body, table header 10, data rows 13
  */
+const SINGLE_PAGE_SIZE = 15;
 const PAGE_SIZE = 30;
-const LAST_PAGE_SIZE = 21;
+const MIDDLE_PAGE_SIZE = 40;
+const LAST_PAGE_SIZE = 20;
 const COL_COUNT = 8;
 const FONT = "Verdana, Arial, sans-serif";
 
@@ -46,7 +48,12 @@ const td = {
 };
 
 const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
-  const pages = paginateWithLastCap(items, PAGE_SIZE, LAST_PAGE_SIZE);
+  const pages = paginateVariable(items, {
+    single: SINGLE_PAGE_SIZE,
+    first: PAGE_SIZE,
+    middle: MIDDLE_PAGE_SIZE,
+    last: LAST_PAGE_SIZE
+  });
   const conditions = company.saleConditions || FALLBACK_MEMO_CONDITIONS;
   const list = items || [];
 
@@ -67,10 +74,10 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
   );
   const avgPrice = totalWt > 0 ? totalAmt / totalWt : 0;
   const net = Number(getVal(data, "NetAmount", "netAmount")) || totalAmt;
-  const usdFinal =
-    getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount") || fmtNum(net, 2);
-  const aedFinal =
-    getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount") || fmtNum(net * rate, 2);
+  const rawUsdFinal = getVal(data, "StockCurrencyFinalAmount", "stockCurrencyFinalAmount");
+  const rawAedFinal = getVal(data, "MasterCurrencyFinalAmount", "masterCurrencyFinalAmount");
+  const usdFinal = rawUsdFinal !== "" && rawUsdFinal != null ? fmtNum(rawUsdFinal, 2) : fmtNum(net, 2);
+  const aedFinal = rawAedFinal !== "" && rawAedFinal != null ? fmtNum(rawAedFinal, 2) : fmtNum(net * rate, 2);
 
   const companyFax = getVal(data, "CompanyFax", "companyFax") || company.companyFax || "";
   const companyMob = getVal(data, "CompanyMob", "companyMob") || company.companyMob || company.companyPhone || "";
@@ -85,7 +92,14 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
       {pages.map((pageItems, pageIdx) => {
         const isFirstPage = pageIdx === 0;
         const isLastPage = pageIdx === pages.length - 1;
-        const fillTo = isLastPage ? Math.max(pageItems.length, LAST_PAGE_SIZE) : PAGE_SIZE;
+        const fillTo =
+          isFirstPage && isLastPage
+            ? SINGLE_PAGE_SIZE
+            : isFirstPage
+              ? PAGE_SIZE
+              : isLastPage
+                ? LAST_PAGE_SIZE
+                : MIDDLE_PAGE_SIZE;
         const emptyCount = Math.max(0, fillTo - pageItems.length);
 
         let srNo = 1;
@@ -110,8 +124,14 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
               <table style={{ width: "100%", marginBottom: 8, borderCollapse: "collapse" }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: "20%", verticalAlign: "middle" }}>
-                      {logoUrl ? <img src={logoUrl} alt="Logo" width={120} height={100} style={{ objectFit: "contain" }} /> : null}
+                    <td style={{ width: "20%", verticalAlign: "middle", paddingRight: 8 }}>
+                      {logoUrl ? (
+                        <img
+                          src={logoUrl}
+                          alt="Logo"
+                          style={{ width: 120, maxWidth: "100%", height: "auto", maxHeight: 105, objectFit: "contain", display: "block" }}
+                        />
+                      ) : null}
                     </td>
                     <td style={{ width: "47%", verticalAlign: "top", fontSize: 13 }}>
                       <div style={{ fontWeight: "bold", fontSize: 22 }}>{company.companyName}</div>
@@ -140,15 +160,16 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
               </table>
 
               <div
+                className="sale-black-banner"
                 style={{
                   background: "#000",
                   color: "#fff",
-                  margin: "8px 0",
+                  margin: "10px 0",
                   textAlign: "center",
                   fontFamily: "Calibri, Verdana, sans-serif",
                   fontSize: 14,
                   fontWeight: "bold",
-                  padding: "4px 0",
+                  padding: "2px 0",
                   WebkitPrintColorAdjust: "exact",
                   printColorAdjust: "exact"
                 }}
@@ -270,12 +291,12 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                   {Array.from({ length: emptyCount }).map((_, i) => {
                     const lastEmpty = i === emptyCount - 1;
                     return (
-                      <tr key={`e-${i}`} style={{ height: 18 }}>
+                      <tr key={`e-${i}`} style={{ height: 24 }}>
                         {Array.from({ length: COL_COUNT }).map((__, c) => (
                           <td
                             key={c}
                             style={{
-                              height: 18,
+                              height: 24,
                               borderTop: "none",
                               borderBottom: lastEmpty ? "2px solid #454545" : "none",
                               borderLeft: "2px solid #454545",
@@ -292,17 +313,20 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                   {isLastPage && (
                     <>
                       <tr style={{ fontWeight: "bold" }}>
-                        <td style={{ borderTop: "2px solid #454545", borderLeft: "2px solid #454545" }} />
-                        <td style={{ borderTop: "2px solid #454545" }} />
-                        <td style={{ borderTop: "2px solid #454545" }} />
-                        <td style={{ borderTop: "2px solid #454545" }} />
-                        <td style={{ borderTop: "2px solid #454545" }} />
-                        <td style={td}>{fmtSolitaireCaratNum(totalWt)}</td>
-                        <td style={{ ...td, fontSize: 10 }}>
-                          Total
-                          <div style={{ fontWeight: "normal" }}>Avg {fmt(avgPrice, 2)} / Ct</div>
+                        <td
+                          colSpan={5}
+                          style={{
+                            ...td,
+                            textAlign: "left",
+                            paddingLeft: 6,
+                            fontSize: 11
+                          }}
+                        >
+                          Total: {fmtSolitaireCaratNum(totalWt)} Carats : Avg {fmt(avgPrice, 2)}/carats
                         </td>
-                        <td style={{ ...td, textAlign: "right", paddingRight: 4 }}>{fmtNum(totalAmt, 2)}</td>
+                        <td style={td}>{fmtSolitaireCaratNum(totalWt)}</td>
+                        <td style={{ ...td, fontSize: 10 }}>Total</td>
+                        <td style={{ ...td, textAlign: "right", paddingRight: 3 }}>{fmtNum(totalAmt, 2)}</td>
                       </tr>
                       <tr style={{ fontWeight: "bold", height: 25 }}>
                         <td style={td} />
@@ -318,39 +342,39 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                         <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6, verticalAlign: "top" }}>
                           Amount in Words : <b style={{ fontSize: 10 }}>AED {getVal(data, "AmountWords", "amountWords")}.</b>
                         </td>
-                        <td colSpan={2} style={{ ...td, fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        <td colSpan={2} style={{ ...td, fontWeight: "bold", height: 25, whiteSpace: "nowrap" }}>
                           Gross Amount
                         </td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(net, 2)}</td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(net * rate, 2)}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{fmtNum(net, 2)}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{fmtNum(net * rate, 2)}</td>
                       </tr>
                       <tr>
-                        <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6 }}>
+                        <td colSpan={4} style={{ border: "none", fontSize: 10, paddingTop: 6, verticalAlign: "bottom" }}>
                           Payment Details :
                         </td>
-                        <td colSpan={2} style={{ ...td, fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        <td colSpan={2} style={{ ...td, fontWeight: "bold", height: 25, whiteSpace: "nowrap" }}>
                           Tax Amount
                         </td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(finalTax, 2)}</td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{fmtNum(finalTax * rate, 2)}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{fmtNum(finalTax, 2)}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{fmtNum(finalTax * rate, 2)}</td>
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap", verticalAlign: "bottom" }}>
                           <b>Company Name</b>
                         </td>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap", verticalAlign: "bottom" }}>
                           <b>- {company.companyName}</b>
                         </td>
                         <td />
                         <td />
-                        <td colSpan={2} style={{ ...td, fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        <td colSpan={2} style={{ ...td, fontWeight: "bold", height: 25, whiteSpace: "nowrap" }}>
                           Total Amount
                         </td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{usdFinal}</td>
-                        <td style={{ ...td, fontWeight: "bold" }}>{aedFinal}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{usdFinal}</td>
+                        <td style={{ ...td, fontWeight: "bold", paddingRight: 3 }}>{aedFinal}</td>
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap" }}>
                           <b>Account Number</b>
                         </td>
                         <td style={{ border: "none", fontSize: 10 }}>
@@ -359,7 +383,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                         <td colSpan={4} style={{ border: "none" }} />
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap" }}>
                           <b>Swift Code</b>
                         </td>
                         <td style={{ border: "none", fontSize: 10 }}>
@@ -368,7 +392,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                         <td colSpan={4} style={{ border: "none" }} />
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap" }}>
                           <b>Bank Name</b>
                         </td>
                         <td style={{ border: "none", fontSize: 10 }}>
@@ -377,7 +401,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                         <td colSpan={4} style={{ border: "none" }} />
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap" }}>
                           <b>Bank Address</b>
                         </td>
                         <td style={{ border: "none", fontSize: 10 }}>
@@ -386,7 +410,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                         <td colSpan={4} style={{ border: "none" }} />
                       </tr>
                       <tr>
-                        <td style={{ border: "none", fontSize: 10 }}>
+                        <td style={{ border: "none", fontSize: 10, whiteSpace: "nowrap" }}>
                           <b>Iban No</b>
                         </td>
                         <td style={{ border: "none", fontSize: 10 }}>
@@ -441,6 +465,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                 </table>
 
                 <div
+                  className="sale-black-banner"
                   style={{
                     background: "#000",
                     color: "#fff",
@@ -449,7 +474,7 @@ const SaleDubaiLocalFormat = ({ data, items, company, logoUrl }) => {
                     fontFamily: "Calibri, Verdana, sans-serif",
                     fontSize: 14,
                     fontWeight: "bold",
-                    padding: "4px 0",
+                    padding: "2px 0",
                     WebkitPrintColorAdjust: "exact",
                     printColorAdjust: "exact"
                   }}

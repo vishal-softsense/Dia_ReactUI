@@ -77,9 +77,8 @@ const JewPurchasePrintView = () => {
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
-    .replace(/ /g, "_")
-    .replace(/\//g, "")
-    .replace(/\\/g, "");
+    .replace(/\s+/g, "_")
+    .replace(/[\\/]/g, "");
   const pdfFileName = partyDisplay
     ? `JewPurchase_${invDisplay}_${partyDisplay}`
     : `JewPurchase_${invDisplay || "Print"}`;
@@ -192,9 +191,9 @@ const JewPurchasePrintView = () => {
               visibility: visible !important;
             }
             #purchase-print-area {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: relative !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
@@ -241,6 +240,12 @@ const JewPurchasePrintView = () => {
               height: 0 !important;
               margin: 0 !important;
               padding: 0 !important;
+            }
+          }
+          @media screen and (max-width: 767px) {
+            .purchase-print-sheet {
+              overflow-x: auto !important;
+              display: block !important;
             }
           }
         `}</style>

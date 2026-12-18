@@ -250,7 +250,7 @@ const MixConsignmentPrintView = () => {
             padding-bottom: 8px;
           }
           @media print {
-            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: 0; }
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: ${hasAnyJewellery ? "0" : "8mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -291,7 +291,7 @@ const MixConsignmentPrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: ${isCurrentStatus ? "4mm 6mm" : "6mm 8mm"} !important;
+              padding: 0 !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -302,10 +302,10 @@ const MixConsignmentPrintView = () => {
               font-size: 13px !important;
               ${hasAnyJewellery ? "" : (isCurrentStatus ? "zoom: 0.86;" : "zoom: 0.92;")}
             }
-            /* GENERAL MEMO IN — keep single page (MVC MixConsignmentPrint_USA) */
+            /* Allow natural multi-page flow for GENERAL MEMO IN */
             #mix-cons-print-area .mix-pur-print-page-block {
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
+              page-break-inside: auto !important;
+              break-inside: auto !important;
               margin: 0 !important;
               padding: 0 !important;
             }
@@ -327,7 +327,7 @@ const MixConsignmentPrintView = () => {
             }
             #mix-cons-print-area .mix-pur-print-page-next {
               margin: 0 !important;
-              padding: 8mm 0 0 0 !important;
+              padding: 0 !important;
             }
             #mix-cons-print-area .mix-pur-item-row td {
               height: auto !important;
@@ -350,8 +350,7 @@ const MixConsignmentPrintView = () => {
             }
             #mix-cons-print-area .mix-pur-empty-row td {
               height: 18px !important;
-              max-height: 18px !important;
-              line-height: 18px !important;
+              line-height: 1.2 !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
               font-size: 12px !important;
@@ -359,19 +358,13 @@ const MixConsignmentPrintView = () => {
             #mix-cons-print-area .mix-pur-footer {
               margin-top: 12px !important;
             }
-            #mix-cons-print-area .mix-pur-title {
-              font-size: 22px !important;
-            }
-            #mix-cons-print-area .mix-pur-company-name {
-              font-size: 13px !important;
-            }
             #mix-cons-print-area .mix-pur-title,
             #mix-cons-print-area .mix-memo-title {
-              font-size: 22px !important;
+              font-size: 24px !important;
             }
             #mix-cons-print-area .mix-pur-company-name,
             #mix-cons-print-area .mix-memo-company-name {
-              font-size: 13px !important;
+              font-size: 14px !important;
             }
             #mix-cons-print-area .mix-memo-usa-page {
               page-break-inside: avoid !important;
@@ -387,8 +380,12 @@ const MixConsignmentPrintView = () => {
               padding: 8mm 0 0 0 !important;
             }
             #mix-cons-print-area .mix-memo-usa-logo {
-              width: 70px !important;
-              max-height: 60px !important;
+              width: 90px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: none !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #mix-cons-print-area .mix-memo-address-box {
               height: 88px !important;

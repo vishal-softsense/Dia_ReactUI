@@ -14,6 +14,8 @@ import {
  * Pagination: 40 records per page.
  */
 const PAGE_SIZE = 40;
+const line = "2px solid #585858";
+const COL_WIDTHS = ["4%", "11%", "5%", "6%", "5%", "5%", "4%", "4%", "4%", "4%", "5%", "9%", "14%", "6%", "14%"];
 
 const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
   const list = items || [];
@@ -54,13 +56,18 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
         }
         @media screen {
           .india-single-print-container {
-            width: 8.5in;
+            width: 210mm;
             max-width: 100%;
-            min-height: 11in;
+            min-height: 297mm;
             margin: 0 auto 24px;
-            padding: 10mm;
+            padding: 8mm;
             border: 1px solid #c8c8c8;
             box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+          }
+          .india-single-print-container .india-single-page + .india-single-page {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 2px dashed #bbb;
           }
         }
         @media print {
@@ -72,16 +79,19 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
             padding: 0 !important;
             border: none !important;
             box-shadow: none !important;
+            zoom: 0.96 !important;
           }
         }
         .india-single-print-container .memo-table {
           width: 100%;
           border-collapse: collapse;
+          table-layout: fixed;
         }
         .india-single-print-container .memo-table thead th {
           border-bottom: 2px solid #585858;
-          padding: 4px 5px;
+          padding: 3px 2px;
           font-weight: bold;
+          white-space: nowrap;
         }
         .india-single-print-container .memo-table th {
           border-left: 2px solid #585858;
@@ -93,21 +103,30 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
           border-right: 2px solid #585858;
           border-top: none;
           border-bottom: none;
-          padding: 2px 4px;
+          padding: 1.5px 3px;
+          font-size: 11.5px;
+          line-height: 1.2;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .india-single-print-container .india-single-page {
           width: 100%;
-          padding-top: 5px;
+          padding-top: 4px;
           box-sizing: border-box;
           overflow: visible;
         }
         .india-single-print-container .india-single-page-first {
-          padding-top: 16px;
+          padding-top: 14px;
+        }
+        .india-single-print-container .india-single-page-last {
+          page-break-after: avoid !important;
+          break-after: avoid !important;
         }
         .india-single-print-container .header-box {
           border: 2px solid #585858;
           position: relative;
-          padding-top: 22px;
+          padding-top: 18px;
           overflow: visible;
         }
         .india-single-print-container .top-shree {
@@ -146,7 +165,9 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
         return (
           <div
             key={pageIdx}
-            className={`india-single-page${isFirstPage ? " india-single-page-first" : ""}${isLastPage ? "" : " page-break"}`}
+            className={`india-single-page${isFirstPage ? " india-single-page-first" : ""}${
+              isLastPage ? " india-single-page-last" : " page-break"
+            }`}
           >
             {isFirstPage && (
               <>
@@ -157,40 +178,40 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <tbody>
                       <tr>
-                        <td style={{ width: "20%", padding: "0px 10px 10px 10px", verticalAlign: "middle" }}>
+                        <td style={{ width: "20%", padding: "0 10px 6px", verticalAlign: "middle" }}>
                           {logoUrl ? (
                             <img
                               src={logoUrl}
                               alt="Logo"
-                              style={{ height: 100, width: 120, objectFit: "contain" }}
+                              style={{ height: 86, width: 108, objectFit: "contain" }}
                             />
                           ) : null}
                         </td>
-                        <td style={{ width: "57%", textAlign: "center", padding: "0px 0px 10px 0px" }}>
-                          <div style={{ fontSize: 22, letterSpacing: "0.9px" }}>{companyName}</div>
-                          <div style={{ fontSize: 12, fontWeight: "bold", paddingTop: 3 }}>
+                        <td style={{ width: "57%", textAlign: "center", paddingBottom: 6 }}>
+                          <div style={{ fontSize: 20, letterSpacing: "0.8px" }}>{companyName}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: "bold", paddingTop: 2 }}>
                             TRUST AND QUALITY IS OUR IDENTITY
                           </div>
-                          <div style={{ fontSize: 12, fontWeight: "bold", paddingTop: 3 }}>
+                          <div style={{ fontSize: 11.5, fontWeight: "bold", paddingTop: 2 }}>
                             {company?.companyAddress}
                           </div>
-                          <div style={{ fontSize: 12, fontWeight: "bold", paddingTop: 15 }}>
+                          <div style={{ fontSize: 11.5, fontWeight: "bold", paddingTop: 8 }}>
                             Ph : {company?.companyPhone}
-                            <span style={{ marginLeft: 50 }}>Email : {company?.companyEmail}</span>
+                            <span style={{ marginLeft: 32 }}>Email : {company?.companyEmail}</span>
                           </div>
                         </td>
-                        <td style={{ width: "23%", fontSize: 12, verticalAlign: "top", paddingTop: 0 }}>
+                        <td style={{ width: "23%", fontSize: 11.5, verticalAlign: "top", paddingRight: 6 }}>
                           <table style={{ borderCollapse: "collapse" }}>
                             <tbody>
                               <tr>
                                 <td>GST No :</td>
-                                <td style={{ paddingLeft: 10 }}>
+                                <td style={{ paddingLeft: 6 }}>
                                   <b>{company?.companyGSTNo}</b>
                                 </td>
                               </tr>
                               <tr>
                                 <td>HSN CODE :</td>
-                                <td style={{ paddingLeft: 10 }}>
+                                <td style={{ paddingLeft: 6 }}>
                                   <b>{company?.companyHSNCode}</b>
                                 </td>
                               </tr>
@@ -205,8 +226,9 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                             borderTop: "2px solid #585858",
                             textAlign: "center",
                             fontWeight: "bold",
-                            fontSize: 26,
-                            paddingTop: 0,
+                            fontSize: 22,
+                            paddingTop: 2,
+                            paddingBottom: 2,
                             lineHeight: 1.2
                           }}
                         >
@@ -216,7 +238,7 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                     </tbody>
                   </table>
                 </div>
-                <br />
+                <div style={{ height: 8 }} />
               </>
             )}
 
@@ -224,7 +246,7 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
               style={{
                 border: "2px solid #585858",
                 padding: 0,
-                marginTop: isFirstPage ? -10 : 5,
+                marginTop: isFirstPage ? -2 : 4,
                 width: "100%",
                 boxSizing: "border-box"
               }}
@@ -232,44 +254,43 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <tbody>
                   <tr>
-                    <td style={{ padding: "10px 15px 15px 15px", borderBottom: "2px solid #585858" }}>
-                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <td style={{ padding: "6px 14px 8px", borderBottom: "2px solid #585858" }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                         <tbody>
                           <tr>
-                            <td style={{ width: "8%", fontWeight: "bold", padding: "9px 0", fontSize: 14 }}>
+                            <td style={{ width: "9%", fontWeight: "bold", padding: "3px 0" }}>
                               M/S
                             </td>
                             <td style={{ width: "2%" }}>:</td>
-                            <td style={{ width: "45%", fontSize: 14 }}>
+                            <td style={{ width: "44%" }}>
                               {getVal(data, "PartyName", "partyName")}
                             </td>
                             <td
                               style={{
-                                width: "11%",
+                                width: "13%",
                                 fontWeight: "bold",
-                                fontSize: 14,
-                                paddingLeft: 20
+                                paddingLeft: 12
                               }}
                             >
                               Issue Date
                             </td>
                             <td style={{ width: "2%" }}>:</td>
-                            <td style={{ width: "16%", fontSize: 14 }}>
+                            <td style={{ width: "18%" }}>
                               {fmtDate(getVal(data, "TrnDate", "trnDate"))}
                             </td>
                           </tr>
                           <tr>
-                            <td style={{ fontWeight: "bold", fontSize: 14 }}>GST No</td>
+                            <td style={{ fontWeight: "bold", padding: "2px 0" }}>GST No</td>
                             <td>:</td>
-                            <td style={{ fontSize: 14 }}>{company?.companyGSTNo}</td>
-                            <td style={{ fontWeight: "bold", fontSize: 14, paddingLeft: 20 }}>No</td>
+                            <td>{company?.companyGSTNo}</td>
+                            <td style={{ fontWeight: "bold", paddingLeft: 12 }}>No</td>
                             <td>:</td>
-                            <td style={{ fontSize: 14 }}>{getVal(data, "InvNo", "invNo")}</td>
+                            <td>{getVal(data, "InvNo", "invNo")}</td>
                           </tr>
                           <tr>
-                            <td style={{ fontWeight: "bold", padding: "9px 0", fontSize: 14 }}>Broker</td>
+                            <td style={{ fontWeight: "bold", padding: "3px 0" }}>Broker</td>
                             <td>:</td>
-                            <td style={{ fontSize: 14 }}>{getVal(data, "BrokerName", "brokerName")}</td>
+                            <td>{getVal(data, "BrokerName", "brokerName")}</td>
                             <td />
                             <td />
                             <td />
@@ -281,8 +302,13 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
                   <tr>
                     <td style={{ padding: 0 }}>
                       <table className="memo-table">
+                        <colgroup>
+                          {COL_WIDTHS.map((w, idx) => (
+                            <col key={idx} style={{ width: w }} />
+                          ))}
+                        </colgroup>
                         <thead>
-                          <tr style={{ fontSize: 14 }}>
+                          <tr style={{ fontSize: 12.5 }}>
                             <th style={{ borderLeft: "none" }}>No</th>
                             <th>Stone Id</th>
                             <th>Shp</th>
@@ -362,36 +388,35 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
               </table>
             </div>
 
-            <div style={{ marginTop: 10 }} />
+            <div style={{ marginTop: 8 }} />
 
             {isLastPage && (
               <div style={{ pageBreakInside: "avoid", breakInside: "avoid", width: "100%" }}>
                 <table
                   style={{
                     width: "100%",
-                    border: "2px solid #585858",
+                    border: line,
                     borderCollapse: "collapse"
                   }}
                 >
                   <tbody>
-                    <tr style={{ fontSize: 14 }}>
+                    <tr style={{ fontSize: 13 }}>
                       <td
                         style={{
-                          width: 80,
-                          borderRight: "2px solid #585858",
+                          width: "10%",
+                          borderRight: line,
                           fontWeight: "bold",
-                          padding: "4px 5px",
+                          padding: "3px 5px",
                           textAlign: "center"
                         }}
                       >
                         Total :
                       </td>
-                      <td />
-                      <td />
-                      <td style={{ width: 80, padding: "4px 5px", paddingLeft: 60 }}>
+                      <td style={{ width: "10%" }} />
+                      <td style={{ width: "16%", fontWeight: "bold", padding: "3px 6px", textAlign: "left" }}>
                         {totalCts}
                       </td>
-                      <td style={{ textAlign: "right", padding: "4px 15px 4px 5px" }}>
+                      <td style={{ width: "64%", fontWeight: "bold", textAlign: "right", padding: "3px 12px 3px 5px" }}>
                         {totalAmt}
                       </td>
                     </tr>
@@ -400,8 +425,8 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
 
                 <hr style={{ border: "none", borderTop: "1px solid #585858", margin: "4px 0" }} />
 
-                <div style={{ border: "2px solid #585858" }}>
-                  <div style={{ height: 50, lineHeight: "50px", paddingLeft: 17 }}>
+                <div style={{ border: line }}>
+                  <div style={{ height: 42, lineHeight: "42px", paddingLeft: 14 }}>
                     <strong
                       style={{
                         fontSize: 11,
@@ -417,17 +442,17 @@ const MixMemoIndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => 
 
                 <div
                   style={{
-                    fontSize: 12,
+                    fontSize: 11,
                     textAlign: "justify",
-                    marginTop: 10,
-                    lineHeight: 1.4,
-                    wordSpacing: 5
+                    marginTop: 8,
+                    lineHeight: 1.35,
+                    wordSpacing: 3
                   }}
                 >
                   {conditions}
                 </div>
 
-                <table style={{ width: "100%", marginTop: 30, borderCollapse: "collapse" }}>
+                <table style={{ width: "100%", marginTop: 24, borderCollapse: "collapse" }}>
                   <tbody>
                     <tr>
                       <td style={{ width: "50%", textAlign: "left", verticalAlign: "top" }}>
