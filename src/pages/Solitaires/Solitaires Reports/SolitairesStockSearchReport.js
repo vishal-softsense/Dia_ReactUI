@@ -368,7 +368,7 @@ const SolitairesStockSearchReport = () => {
     pair: [],
     boxNm: [],
     status: "All",
-    hideLabWeightDiff: false,
+    hideLabWeightDiff: true,
     show: "Unsold",
     holdUnHold: "Unhold",
     stoneTypes: "Single",
