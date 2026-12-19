@@ -11,6 +11,10 @@ import {
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
 import MixPurPrintUsaFormat from "../../../../printFormats/mixPurchase/MixPurPrintUsaFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 import { getVal } from "../../../../printFormats/shared/printUtils";
 
 const MixPurchasePrintView = () => {
@@ -73,6 +77,11 @@ const MixPurchasePrintView = () => {
     return { qty, wt, amount };
   }, [items]);
 
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
+
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
   const partyDisplay = String(getVal(data, "PartyName", "partyName") || "")
@@ -84,9 +93,10 @@ const MixPurchasePrintView = () => {
     ? `MixPur_${invDisplay}_${partyDisplay}`
     : `MixPur_${invDisplay || "Print"}`;
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const prevTitle = document.title;
     document.title = pdfFileName;
+    await waitForPrintThumbImages("mix-pur-print-area");
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
@@ -149,15 +159,29 @@ const MixPurchasePrintView = () => {
               boxShadow: "0 2px 8px rgba(0,0,0,0.06)"
             }}
           >
-            <MixPurPrintUsaFormat
-              data={data}
-              items={items}
-              totals={totals}
-              company={company}
-              logoUrl={logoUrl}
-              heading="GENERAL PURCHASE NOTE"
-              variant="note"
-            />
+            {hasAnyJewellery ? (
+              <JewSalePrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                documentTitle="JEWELLERY PURCHASE"
+                numberLabel="Invoice # :"
+                showPaymentInstructions
+                overflowThreshold={5}
+              />
+            ) : (
+              <MixPurPrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                heading="GENERAL PURCHASE NOTE"
+                variant="note"
+              />
+            )}
           </div>
         </Container>
 
@@ -237,8 +261,8 @@ const MixPurchasePrintView = () => {
           }
           @media print {
             @page {
-              size: Letter portrait;
-              margin: 8mm;
+              size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"};
+              margin: ${hasAnyJewellery ? "0" : "8mm"};
             }
             html, body {
               background: #fff !important;
@@ -280,7 +304,7 @@ const MixPurchasePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 0 !important;
+              padding: ${hasAnyJewellery ? "8mm 10mm" : "0"} !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -289,7 +313,7 @@ const MixPurchasePrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              zoom: 0.92 !important;
+              ${hasAnyJewellery ? "" : "zoom: 0.92 !important;"}
               overflow: visible !important;
             }
             .mix-pur-print-page-block {
@@ -300,6 +324,22 @@ const MixPurchasePrintView = () => {
               margin: 0 !important;
               padding: 0 !important;
               overflow: visible !important;
+            }
+            #mix-pur-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
+              max-width: 100% !important;
+              object-fit: contain !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #mix-pur-print-area .jew-sale-usa-page:last-child {
+              page-break-after: avoid !important;
+              break-after: avoid !important;
+            }
+            #mix-pur-print-area .jew-sale-usa-footer-block {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
             }
             .mix-pur-print-page-block.page-break {
               page-break-after: always !important;
