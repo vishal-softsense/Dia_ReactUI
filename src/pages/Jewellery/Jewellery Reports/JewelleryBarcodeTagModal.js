@@ -735,11 +735,13 @@ const JewelleryBarcodeTagModal = ({
                                   fontWeight = 800;
                                 } else if (ln.kind === "stock") {
                                   fontSize =
-                                    stockLen >= 14
-                                      ? (isFold ? 7.5 : 8.2)
-                                      : stockLen >= 10
-                                        ? (isFold ? 8.5 : 9.5)
-                                        : (isFold ? 9.2 : 10.5);
+                                    stockLen >= 16
+                                      ? (isFold ? 6.8 : 7.5)
+                                      : stockLen >= 13
+                                        ? (isFold ? 7.5 : 8.2)
+                                        : stockLen >= 10
+                                          ? (isFold ? 8.4 : 9.3)
+                                          : (isFold ? 9.2 : 10.5);
                                   fontWeight = 800;
                                 } else if (ln.kind === "remarks") {
                                   fontSize = isFold ? 8 : 9;
@@ -751,12 +753,16 @@ const JewelleryBarcodeTagModal = ({
                                   <div
                                     key={idx}
                                     style={{
+                                      fontFamily:
+                                        ln.kind === "stock" && stockLen >= 10
+                                          ? '"Arial Narrow", Arial, Helvetica, sans-serif'
+                                          : undefined,
                                       fontSize,
                                       fontWeight,
                                       lineHeight: 1.12,
                                       whiteSpace: "nowrap",
                                       overflow: "hidden",
-                                      textOverflow: "ellipsis"
+                                      textOverflow: ln.kind === "stock" ? "clip" : "ellipsis"
                                     }}
                                   >
                                     {ln.text}
