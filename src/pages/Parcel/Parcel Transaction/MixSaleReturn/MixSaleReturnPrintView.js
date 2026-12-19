@@ -240,8 +240,8 @@ const MixSaleReturnPrintView = () => {
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-item-row td,
             #mix-sale-rtn-print-area .mix-sale-rtn-empty-row td {
-              height: 22px !important;
-              line-height: 1.25 !important;
+              height: 20px !important;
+              line-height: 1.2 !important;
               padding-top: 1px !important;
               padding-bottom: 1px !important;
             }

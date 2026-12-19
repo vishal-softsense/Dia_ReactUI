@@ -1,14 +1,15 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Container, Row, Col, Card, CardBody, CardHeader, Button, Modal, ModalHeader, ModalBody } from "reactstrap";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import TableContainer from "../../../Components/Common/TableContainer";
 import { getUserRoles, deleteUserRole } from "../../../helpers/fakebackend_helper";
-import { toast } from 'react-toastify';
+import { toast, ToastContainer } from 'react-toastify';
 import { useTranslation } from "react-i18next";
 
 const UserRoleList = () => {
     const { t } = useTranslation();
+    const location = useLocation();
     const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [deleteModal, setDeleteModal] = useState(false);
@@ -17,6 +18,17 @@ const UserRoleList = () => {
     useEffect(() => {
         fetchRoles();
     }, []);
+
+    useEffect(() => {
+        if (location.state?.successMessage) {
+            toast.success(location.state.successMessage);
+            window.history.replaceState({}, document.title);
+        }
+        if (location.state?.errorMessage) {
+            toast.error(location.state.errorMessage);
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state]);
 
     const fetchRoles = async () => {
         setLoading(true);
@@ -218,6 +230,7 @@ const UserRoleList = () => {
                     </div>
                 </ModalBody>
             </Modal>
+            <ToastContainer autoClose={2000} />
         </React.Fragment>
     );
 };
