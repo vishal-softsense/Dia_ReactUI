@@ -380,7 +380,8 @@ export function buildJewelleryTagModel(
   const tagLayout = settings?.tagLayout === "single" ? "single" : "fold";
   const barcodeType = settings?.barcodeType === "code128" ? "code128" : "qr";
   const barcodeValue = getTagBarcodeValue(tag, settings);
-  const sym = String(currencySymbol || "$").trim();
+  const rawSym = String(currencySymbol || "$").trim();
+  const sym = rawSym.toUpperCase() === "USD" ? "$" : (rawSym.length > 1 ? `${rawSym} ` : rawSym);
 
   const metalLine = tag.metalCode || tag.purity || "";
   const stockLine = barcodeValue;
@@ -908,7 +909,8 @@ export function populateCustomDymoXml(
     throw new Error("Invalid .dymo XML template file.");
   }
 
-  const sym = String(currencySymbol || "$").trim();
+  const rawSym = String(currencySymbol || "$").trim();
+  const sym = rawSym.toUpperCase() === "USD" ? "$" : (rawSym.length > 1 ? `${rawSym} ` : rawSym);
   const m = buildJewelleryTagModel(tag, settings, companyName, sym);
   const detailsText =
     m.barcodeType === "qr"
@@ -1224,7 +1226,14 @@ export function buildJewelleryTagHtml(tag, settings = DEFAULT_TAG_SETTINGS, comp
   if (m.barcodeType === "qr") {
     const qrSvg = m.barcodeValue ? generateQrCodeSvg(m.barcodeValue, { quietZone: 2 }) : "";
     const stockLen = (m.stockLine || "").length;
-    const stockSizeClass = stockLen >= 13 ? "jt-stock-xs" : stockLen >= 10 ? "jt-stock-sm" : "";
+    const stockSizeClass =
+      stockLen >= 16
+        ? "jt-stock-xxs"
+        : stockLen >= 13
+          ? "jt-stock-xs"
+          : stockLen >= 10
+            ? "jt-stock-sm"
+            : "";
     const denseLeft = m.frontLeftLines.length >= 5;
 
     const leftHtml = m.frontLeftLines
@@ -1332,8 +1341,8 @@ export function printTagsViaBrowser({
   const offsetX = Number(settings?.offsetXmm || 0);
   const offsetY = Number(settings?.offsetYmm || 0);
   const scale = Math.min(safeW / 21.4, safeH / 20.8);
-  const qrSingleMm = Math.max(6.8, +(7.6 * scale).toFixed(2));
-  const qrFoldMm = Math.max(6.8, +(7.8 * scale).toFixed(2));
+  const qrSingleMm = Math.max(6.6, +(7.4 * scale).toFixed(2));
+  const qrFoldMm = Math.max(6.6, +(7.3 * scale).toFixed(2));
   const bar1dMm = +(safeH * 0.28).toFixed(2);
   const bar1dCompactMm = +(safeH * 0.22).toFixed(2);
 
@@ -1410,7 +1419,7 @@ export function printTagsViaBrowser({
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.8mm;
+      gap: 0.55mm;
       padding-bottom: 0.35mm;
       overflow: hidden;
     }
@@ -1500,16 +1509,24 @@ export function printTagsViaBrowser({
     .jt-mode-fold.jt-dense .jt-metal {
       font-size: ${(4.65 * scale).toFixed(2)}pt;
     }
-    .jt-stock {
-      font-size: ${(5.0 * scale).toFixed(2)}pt;
+    .jt-tag .jt-line.jt-stock {
+      font-size: ${(4.9 * scale).toFixed(2)}pt;
       font-weight: 800;
+      text-overflow: clip;
     }
-    .jt-stock.jt-stock-sm {
-      font-size: ${(4.4 * scale).toFixed(2)}pt;
+    .jt-tag .jt-line.jt-stock.jt-stock-sm {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(4.35 * scale).toFixed(2)}pt;
+      letter-spacing: -0.15px;
+    }
+    .jt-tag .jt-line.jt-stock.jt-stock-xs {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(3.75 * scale).toFixed(2)}pt;
       letter-spacing: -0.2px;
     }
-    .jt-stock.jt-stock-xs {
-      font-size: ${(3.8 * scale).toFixed(2)}pt;
+    .jt-tag .jt-line.jt-stock.jt-stock-xxs {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(3.35 * scale).toFixed(2)}pt;
       letter-spacing: -0.25px;
     }
     .jt-remarks {
