@@ -91,7 +91,7 @@ const MIX_MEMO_FORMATS = {
 const JewSaleUsaPreview = (props) => (
   <JewSalePrintUsaFormat
     {...props}
-    documentTitle="SALE INVOICE"
+    documentTitle="JEWELLERY SALE INVOICE"
     numberLabel="Invoice # :"
     showPaymentInstructions
     overflowThreshold={5}

@@ -255,7 +255,7 @@ const JewSalePrintUsaFormat = ({
   totals,
   company,
   logoUrl,
-  documentTitle = "SALE INVOICE",
+  documentTitle = "JEWELLERY SALE INVOICE",
   numberLabel = "Invoice # :",
   showPaymentInstructions = true,
   showStatusColumns = false,
@@ -786,8 +786,8 @@ const JewSalePrintUsaFormat = ({
                 })}
 
                 {showTotals && !isOverflowPage && (() => {
-                  const targetRows = showPaymentInstructions ? 4 : 5;
-                  const rowHeightPx = showPaymentInstructions ? 42 : 48;
+                  const targetRows = showPaymentInstructions ? 4 : 6;
+                  const rowHeightPx = showPaymentInstructions ? 42 : 60;
                   const missingRows = Math.max(0, targetRows - pageItems.length);
                   if (missingRows <= 0) return null;
                   const colCount = showStatusColumns ? 10 : 7;
