@@ -19,7 +19,7 @@ const td = {
   border: "2px solid #A2A1A1",
   padding: "0 6px",
   textAlign: "center",
-  height: 24,
+  height: 20,
   verticalAlign: "middle"
 };
 const itemTh = { ...th };
@@ -132,7 +132,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
         </tbody>
       </table>
 
-      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 12, marginTop: 8 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 8, marginTop: 6 }}>
         <tbody>
           <tr style={{ height: 8 }}>
             {["Bill To", "Ship To"].map((label, i) => (
@@ -151,7 +151,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                   >
                     {label}
                   </div>
-                  <table style={{ width: "100%", height: 120, borderCollapse: "collapse" }}>
+                  <table style={{ width: "100%", height: 100, borderCollapse: "collapse" }}>
                     <tbody>
                       <tr>
                         <td style={{ padding: 5, verticalAlign: "top", fontSize: 14 }}>
@@ -174,7 +174,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
 
       <table
         className="mix-sale-rtn-meta"
-        style={{ width: "100%", borderCollapse: "collapse", marginBottom: 8, fontSize: 10, border: "2px solid #A2A1A1" }}
+        style={{ width: "100%", borderCollapse: "collapse", marginBottom: 6, fontSize: 10, border: "2px solid #A2A1A1" }}
       >
         <thead>
           <tr>
@@ -186,7 +186,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
           </tr>
         </thead>
         <tbody>
-          <tr style={{ height: 35 }}>
+          <tr style={{ height: 28 }}>
             <td style={td}>{getVal(data, "SalesPersons", "salesPersons", "SalesPerson")}</td>
             <td style={td}>{getVal(data, "DueDays", "dueDays")}</td>
             <td style={td}>{fmtDateMMM(getVal(data, "DueDate", "dueDate"))}</td>
@@ -280,7 +280,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                             borderRight: "2px solid #A2A1A1",
                             borderTop: "none",
                             borderBottom: !isLastPage && isLastEmpty ? "2px solid #A2A1A1" : "none",
-                            height: 22
+                            height: 20
                           }}
                         >
                           &nbsp;
@@ -336,7 +336,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
 
             {isLastPage && (
               <div className="mix-sale-rtn-footer-block">
-                <table style={{ width: "100%", marginTop: 10 }}>
+                <table style={{ width: "100%", marginTop: 6 }}>
                   <tbody>
                     <tr>
                       <td style={{ width: "60%", verticalAlign: "top" }}>
@@ -369,8 +369,8 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                           </tbody>
                         </table>
                       </td>
-                      <td style={{ width: "40%", textAlign: "right", paddingBottom: 10 }}>
-                        <div style={{ marginTop: 60, fontWeight: "bold" }}>
+                      <td style={{ width: "40%", textAlign: "right", paddingBottom: 6 }}>
+                        <div style={{ marginTop: 32, fontWeight: "bold" }}>
                           <span style={{ fontSize: 15 }}>Signature</span>
                           &nbsp;
                           <span
@@ -392,7 +392,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                     style={{
                       fontSize: 12,
                       textAlign: "justify",
-                      margin: "13px 0",
+                      margin: "6px 0",
                       fontFamily: "Segoe UI, Verdana, Arial, sans-serif",
                       wordSpacing: 5
                     }}
@@ -407,7 +407,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
               style={{
                 position: "relative",
                 fontSize: 12,
-                marginTop: 20,
+                marginTop: 8,
                 fontWeight: "bold",
                 textAlign: "center"
               }}

@@ -165,7 +165,7 @@ const MixSaleReturnPrintView = () => {
             font-family: Verdana, Arial, sans-serif !important;
           }
           @media print {
-            @page { size: Letter portrait; margin: 6mm 8mm; }
+            @page { size: Letter portrait; margin: 5mm 8mm; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
@@ -203,7 +203,7 @@ const MixSaleReturnPrintView = () => {
               background: #fff !important;
               color: #000 !important;
               box-sizing: border-box !important;
-              zoom: 0.88;
+              zoom: 0.85;
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-usa-page {
               min-height: 0 !important;
@@ -214,8 +214,8 @@ const MixSaleReturnPrintView = () => {
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-item-row td,
             #mix-sale-rtn-print-area .mix-sale-rtn-empty-row td {
-              height: 22px !important;
-              line-height: 1.25 !important;
+              height: 20px !important;
+              line-height: 1.2 !important;
               padding-top: 1px !important;
               padding-bottom: 1px !important;
             }

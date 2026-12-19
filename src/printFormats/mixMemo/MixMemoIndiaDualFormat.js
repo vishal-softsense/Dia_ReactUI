@@ -128,16 +128,8 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                   "Certi No",
                   "Disc",
                   amtHeader
-                ].map((h, idx) => (
-                  <th
-                    key={h}
-                    style={{
-                      borderLeft: idx === 0 ? "none" : undefined,
-                      borderRight: idx === 14 ? "none" : undefined
-                    }}
-                  >
-                    {h}
-                  </th>
+                ].map((h) => (
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -151,7 +143,7 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                     : fmtNum(backRaw, 2);
                 return (
                   <tr key={idx}>
-                    <td style={{ ...cell, borderLeft: "none" }}>{n}</td>
+                    <td style={cell}>{n}</td>
                     <td style={{ ...cell, fontWeight: "bold" }}>
                       {getVal(item, "StockNo", "stockNo", "Lotno", "lotNo", "lotno")}
                     </td>
@@ -171,7 +163,7 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                     </td>
                     <td style={cell}>{getVal(item, "CertificateNo", "certificateNo")}</td>
                     <td style={{ ...cell, textAlign: "right" }}>{disc}</td>
-                    <td style={{ ...cell, borderRight: "none", textAlign: "right", fontWeight: "bold" }}>
+                    <td style={{ ...cell, textAlign: "right", fontWeight: "bold" }}>
                       {fmtNum(getItemAmount(item), 2)}
                     </td>
                   </tr>
@@ -184,7 +176,6 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                     colSpan={2}
                     style={{
                       ...cell,
-                      borderLeft: "none",
                       borderTop: "2px solid #4c4c4c",
                       borderBottom: "2px solid #4c4c4c",
                       textAlign: "left",
@@ -211,7 +202,6 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                     colSpan={3}
                     style={{
                       ...cell,
-                      borderRight: "none",
                       borderBottom: "2px solid #4c4c4c",
                       textAlign: "right",
                       fontWeight: "bold",

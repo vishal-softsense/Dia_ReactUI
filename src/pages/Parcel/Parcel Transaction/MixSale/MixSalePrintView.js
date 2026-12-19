@@ -172,9 +172,19 @@ const MixSalePrintView = () => {
           .page-break { page-break-after: always; break-after: page; }
           .mix-sale-print-page-next { margin-top: 24px; }
           @media print {
-            @page { size: A4 portrait; margin: 7mm 9mm; }
-            html, body {
+            @page { size: A4 portrait; margin: 0; }
+            :root,
+            html,
+            body,
+            #layout-wrapper,
+            .main-content,
+            .page-content,
+            .mix-sale-print-page {
               background: #fff !important;
+              background-color: #fff !important;
+              color-scheme: light !important;
+            }
+            html, body {
               margin: 0 !important;
               padding: 0 !important;
               height: auto !important;
@@ -203,7 +213,7 @@ const MixSalePrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 0 !important;
+              padding: 7mm 9mm !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -257,8 +267,10 @@ const MixSalePrintView = () => {
               padding-top: 1px !important;
               padding-bottom: 1px !important;
             }
-            #mix-sale-print-area .mix-sale-print-page-next {
-              margin-top: 10px !important;
+            #mix-sale-print-area .mix-sale-print-page-next,
+            #mix-sale-print-area .page-break + * {
+              margin-top: 0 !important;
+              padding-top: 7mm !important;
             }
             #mix-sale-print-area .mix-sale-usa-page:last-child,
             #mix-sale-print-area .parcel-sale-usa2-page:last-child {
@@ -269,27 +281,37 @@ const MixSalePrintView = () => {
             #mix-sale-print-area .parcel-sale-usa2-footer-block {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+              margin-top: auto !important;
+              padding-top: 8px !important;
             }
             #mix-sale-print-area .parcel-sale-usa2-root {
-              zoom: 0.90;
+              zoom: 0.92 !important;
+            }
+            #mix-sale-print-area .parcel-sale-usa2-page {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 298mm !important;
+              box-sizing: border-box !important;
             }
             #mix-sale-print-area .parcel-sale-usa2-address-box {
-              height: 98px !important;
-              max-height: 98px !important;
-              padding: 4px 10px 6px 8px !important;
+              height: 116px !important;
+              max-height: 116px !important;
+              padding: 6px 12px 6px 10px !important;
             }
             #mix-sale-print-area .parcel-sale-usa2-info {
-              max-height: 54px !important;
-              margin: 4px 0 !important;
-              font-size: 9.5px !important;
-              line-height: 1.25 !important;
+              height: auto !important;
+              max-height: none !important;
+              overflow: visible !important;
+              margin: 7px 0 !important;
+              font-size: 10.5px !important;
+              line-height: 1.3 !important;
             }
             #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-item-row td,
             #mix-sale-print-area .parcel-sale-usa2-items .parcel-sale-usa2-empty-row td {
-              height: 18px !important;
+              height: 22px !important;
               line-height: 1.25 !important;
-              padding-top: 1px !important;
-              padding-bottom: 1px !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
             }
             .page-break {
               page-break-after: always !important;

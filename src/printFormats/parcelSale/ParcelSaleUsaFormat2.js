@@ -13,8 +13,8 @@ import {
 } from "../shared/printUtils";
 
 const th = { background: "#BFBFBF", border: "1px solid #000", padding: "4px 2px", textAlign: "center", whiteSpace: "nowrap" };
-const td = { border: "1px solid #000", padding: "1px 4px", textAlign: "center", height: 19, lineHeight: 1.2 };
-const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "6px 12px 8px 10px", height: 105, boxSizing: "border-box" };
+const td = { border: "1px solid #000", padding: "1px 4px", textAlign: "center", height: 22, lineHeight: 1.25 };
+const addressBox = { border: "1px solid #000", borderRadius: 12, padding: "6px 12px 8px 10px", height: 116, boxSizing: "border-box" };
 const COL_W_WITH_JEW = ["5%", "8%", "13.5%", "4.5%", "6%", "8.5%", "7%", "21.5%", "12%", "14%"];
 const COL_W_NO_JEW = ["5%", "8%", "15%", "5%", "8%", "31%", "13%", "15%"];
 
@@ -36,7 +36,7 @@ const fmtJewOnlyWt = (item, ...keys) => {
 const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewelleryWeights = false, heading = "INVOICE" }) => {
   const showJewCols = Boolean(showJewelleryWeights) && (items || []).some(isJewelleryRow);
   const colW = showJewCols ? COL_W_WITH_JEW : COL_W_NO_JEW;
-  const pages = paginateVariable(items, { single: 15, first: 24, middle: 24, last: 14 });
+  const pages = paginateVariable(items, { single: 17, first: 21, middle: 21, last: 15 });
   const {
     effectiveCurrency,
     amountHeader,
@@ -69,10 +69,14 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
     <div className="parcel-sale-usa2-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;
-        const itemsPerPage = pages.length === 1 ? 15 : pageIdx === 0 ? 24 : isLastPage ? 14 : 24;
-        let srNo = (items || []).indexOf(pageItems[0]) + 1 || 1;
+        const itemsPerPage = pages.length === 1 ? 17 : pageIdx === 0 ? 21 : isLastPage ? 15 : 21;
+        let srNo = pages.slice(0, pageIdx).reduce((sum, p) => sum + p.length, 0) + 1;
         return (
-          <div key={pageIdx} className={`parcel-sale-usa2-page${isLastPage ? "" : " page-break"}`}>
+          <div
+            key={pageIdx}
+            className={`parcel-sale-usa2-page${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-sale-print-page-next" : ""}`}
+            style={{ display: "flex", flexDirection: "column" }}
+          >
             <table style={{ width: "100%", marginBottom: 6 }}>
               <tbody>
                 <tr>
@@ -123,7 +127,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 </tr>
               </tbody>
             </table>
-            <div className="parcel-sale-usa2-info" style={{ fontSize: 10.5, textAlign: "justify", maxHeight: 62, margin: "6px 0", lineHeight: 1.28, overflow: "hidden", fontFamily: "Segoe UI" }}>{information}</div>
+            <div className="parcel-sale-usa2-info" style={{ fontSize: 10.5, textAlign: "justify", margin: "7px 0", lineHeight: 1.3, fontFamily: "Segoe UI" }}>{information}</div>
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 6, fontSize: 11 }}>
               <thead>
                 <tr>{["CONTACT", "SALES PERSON", "CUST ORDER #", "SHIP VIA", "TRACKING #"].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
@@ -169,7 +173,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                   </tr>
                 ))}
                 {Array.from({ length: Math.max(0, itemsPerPage - pageItems.length) }).map((_, i) => (
-                  <tr key={`e-${i}`} className="parcel-sale-usa2-empty-row" style={{ height: 19 }}>
+                  <tr key={`e-${i}`} className="parcel-sale-usa2-empty-row" style={{ height: 22 }}>
                     {Array.from({ length: showJewCols ? 10 : 8 }).map((__, c) => (
                       <td key={c} style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000", width: colW[c] }}>&nbsp;</td>
                     ))}
@@ -233,7 +237,7 @@ const ParcelSaleUsaFormat2 = ({ data, items, totals, company, logoUrl, showJewel
                 )}
               </tbody>
             </table>
-            <div className="parcel-sale-usa2-footer-block">
+            <div className="parcel-sale-usa2-footer-block" style={{ marginTop: "auto", paddingTop: 6 }}>
               {isLastPage && (
                 <table className="parcel-sale-usa2-payment" style={{ fontFamily: "Verdana", fontSize: 11.5, lineHeight: 1.25, marginTop: 6 }}>
                   <tbody>
