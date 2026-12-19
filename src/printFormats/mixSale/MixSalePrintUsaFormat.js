@@ -22,12 +22,12 @@ import { isJewelleryMixRow } from "./JewSalePrintUsaFormat";
 
 // MVC Views/Mix/MixSalePrint_USA.cshtml
 const COL_COUNT = 10;
-const SINGLE_PAGE = 20;
+const SINGLE_PAGE = 16;
 const FIRST_PAGE = 20;
 const MIDDLE_PAGE = 20;
 const LAST_PAGE = 14;
-const ITEM_ROW_H = 20;
-const ITEM_FULL_PAGE_ROW_H = 29;
+const ITEM_ROW_H = 22;
+const ITEM_FULL_PAGE_ROW_H = 28;
 /** SoftSense Jewellery_SaleUSA_Print thumb — compact for ITEM col when image exists */
 const ITEM_IMG_W = 54;
 const ITEM_IMG_H = 38;
@@ -237,10 +237,10 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     Boolean(getVal(it, "ImagePath", "imagePath", "AssetImagePath", "assetImagePath", "Image", "image"))
   );
   const pages = paginateVariable(items, {
-    single: hasLikelyImages ? 12 : SINGLE_PAGE,
+    single: hasLikelyImages ? 10 : SINGLE_PAGE,
     first: hasLikelyImages ? 14 : FIRST_PAGE,
     middle: hasLikelyImages ? 14 : MIDDLE_PAGE,
-    last: hasLikelyImages ? 10 : LAST_PAGE
+    last: hasLikelyImages ? 9 : LAST_PAGE
   });
 
   const stockSymbol =
@@ -388,7 +388,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     border: "1px solid #000",
                     borderRadius: 12,
                     padding: "6px 12px 8px 10px",
-                    height: isFullGridPage ? 116 : 98,
+                    height: isFullGridPage ? 114 : 110,
                     margin: 0,
                     boxSizing: "border-box"
                   }}
@@ -471,11 +471,14 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   return (
     <div className="mix-sale-usa-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
       {pages.map((pageItems, pageIdx) => {
+        const isSinglePage = pages.length === 1;
         const isLastPage = pageIdx === pages.length - 1;
         const isFirstPage = pageIdx === 0;
         const isFullGridPage = !isLastPage;
-        const nonLastCapacity = hasLikelyImages ? 14 : (isFirstPage ? FIRST_PAGE : MIDDLE_PAGE);
-        const emptyFillCount = isFullGridPage ? Math.max(0, nonLastCapacity - pageItems.length) : 0;
+        const pageCapacity = hasLikelyImages
+          ? (isSinglePage ? 10 : isLastPage ? 9 : 14)
+          : (isSinglePage ? SINGLE_PAGE : isLastPage ? LAST_PAGE : isFirstPage ? FIRST_PAGE : MIDDLE_PAGE);
+        const emptyFillCount = Math.max(0, pageCapacity - pageItems.length);
         const rowCellStyle = {
           ...itemCell,
           height: isFullGridPage ? (hasLikelyImages ? 42 : ITEM_FULL_PAGE_ROW_H) : ITEM_ROW_H
@@ -487,6 +490,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
           <div
             key={pageIdx}
             className={`mix-sale-usa-page${isFullGridPage ? " mix-sale-usa-page-full" : ""}${isLastPage && pageItems.length >= 15 ? " mix-sale-usa-page-dense-last" : ""}${isLastPage ? "" : " page-break"}${pageIdx > 0 ? " mix-sale-print-page-next" : ""}`}
+            style={{ display: "flex", flexDirection: "column" }}
           >
             {renderHeader(isFullGridPage)}
 
@@ -691,102 +695,104 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
               </tbody>
             </table>
 
-            {isLastPage && (
-              <div className="mix-sale-usa-footer-block">
-                <table
-                  style={{
-                    width: "100%",
-                    fontFamily: "Verdana",
-                    fontSize: 11,
-                    lineHeight: 1.2,
-                    borderCollapse: "collapse",
-                    marginTop: 4
-                  }}
-                >
-                  <tbody>
-                    {getVal(data, "InvFeesDescription", "invFeesDescription") ? (
+            <div className="mix-sale-usa-bottom-wrap" style={{ marginTop: "auto", paddingTop: 6 }}>
+              {isLastPage && (
+                <div className="mix-sale-usa-footer-block">
+                  <table
+                    style={{
+                      width: "100%",
+                      fontFamily: "Verdana",
+                      fontSize: 11,
+                      lineHeight: 1.2,
+                      borderCollapse: "collapse",
+                      marginTop: 4
+                    }}
+                  >
+                    <tbody>
+                      {getVal(data, "InvFeesDescription", "invFeesDescription") ? (
+                        <tr>
+                          <td colSpan={2} style={{ fontWeight: "bold", color: "red", paddingBottom: 2 }}>
+                            {getVal(data, "InvFeesDescription", "invFeesDescription")}
+                          </td>
+                        </tr>
+                      ) : null}
                       <tr>
-                        <td colSpan={2} style={{ fontWeight: "bold", color: "red", paddingBottom: 2 }}>
-                          {getVal(data, "InvFeesDescription", "invFeesDescription")}
+                        <td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 2 }}>
+                          Payment Instruction:
                         </td>
                       </tr>
-                    ) : null}
-                    <tr>
-                      <td colSpan={2} style={{ fontWeight: "bold", paddingBottom: 2 }}>
-                        Payment Instruction:
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colSpan={2}>{company.companyName}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={2}>{company.companyAddress}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ width: 130, paddingTop: 2 }}>Bank Name :</td>
-                      <td style={{ paddingLeft: 30 }}>{getVal(data, "bnm", "Bnm")}</td>
-                    </tr>
-                    <tr>
-                      <td>Account No :</td>
-                      <td style={{ paddingLeft: 30 }}>
-                        <b>{getVal(data, "BankAccNo", "bankAccNo")}</b>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>Routing Number :</td>
-                      <td style={{ paddingLeft: 30 }}>
-                        <b>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</b>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>Swift Code :</b>
-                      </td>
-                      <td style={{ paddingLeft: 30 }}>
-                        <b>{getVal(data, "SwiftCode", "swiftCode")}</b>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <b>ZELLE Id :</b>
-                      </td>
-                      <td style={{ paddingLeft: 30 }}>
-                        <b>{getVal(data, "ZelleID", "zelleID")}</b>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                      <tr>
+                        <td colSpan={2}>{company.companyName}</td>
+                      </tr>
+                      <tr>
+                        <td colSpan={2}>{company.companyAddress}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ width: 130, paddingTop: 2 }}>Bank Name :</td>
+                        <td style={{ paddingLeft: 30 }}>{getVal(data, "bnm", "Bnm")}</td>
+                      </tr>
+                      <tr>
+                        <td>Account No :</td>
+                        <td style={{ paddingLeft: 30 }}>
+                          <b>{getVal(data, "BankAccNo", "bankAccNo")}</b>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Routing Number :</td>
+                        <td style={{ paddingLeft: 30 }}>
+                          <b>{getVal(data, "ABARoutingNumber", "abaRoutingNumber")}</b>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <b>Swift Code :</b>
+                        </td>
+                        <td style={{ paddingLeft: 30 }}>
+                          <b>{getVal(data, "SwiftCode", "swiftCode")}</b>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <b>ZELLE Id :</b>
+                        </td>
+                        <td style={{ paddingLeft: 30 }}>
+                          <b>{getVal(data, "ZelleID", "zelleID")}</b>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
 
-                <div style={{ marginTop: 6 }}>
-                  <span style={{ fontSize: 11.5 }}>Signature:</span>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      borderBottom: "1px solid #000",
-                      width: 280,
-                      marginLeft: 10
-                    }}
-                  />
-                </div>
-
-                {company.saleConditions ? (
-                  <div style={{ fontSize: 9.5, textAlign: "justify", margin: "4px 0", lineHeight: 1.2, fontFamily: "Segoe UI" }}>
-                    {company.saleConditions}
+                  <div style={{ marginTop: 6 }}>
+                    <span style={{ fontSize: 11.5 }}>Signature:</span>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        borderBottom: "1px solid #000",
+                        width: 280,
+                        marginLeft: 10
+                      }}
+                    />
                   </div>
-                ) : null}
-              </div>
-            )}
 
-            <table style={{ width: "100%", marginTop: 4, fontSize: 11.5 }}>
-              <tbody>
-                <tr>
-                  <td style={{ width: "50%", textAlign: "left" }}>{renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}</td>
-                  <td style={{ width: "50%", textAlign: "right" }}>
-                    {pageIdx + 1} / {pages.length}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  {company.saleConditions ? (
+                    <div style={{ fontSize: 9.5, textAlign: "justify", margin: "4px 0", lineHeight: 1.2, fontFamily: "Segoe UI" }}>
+                      {company.saleConditions}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              <table style={{ width: "100%", marginTop: 4, fontSize: 11.5 }}>
+                <tbody>
+                  <tr>
+                    <td style={{ width: "50%", textAlign: "left" }}>{renderCompanyFooter(company.companyFooter || "Powered by SoftOnCloud")}</td>
+                    <td style={{ width: "50%", textAlign: "right" }}>
+                      {pageIdx + 1} / {pages.length}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         );
       })}

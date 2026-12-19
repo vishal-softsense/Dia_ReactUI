@@ -234,7 +234,24 @@ const MixSalePrintView = () => {
               height: 65px !important;
             }
             #mix-sale-print-area .mix-sale-usa-root {
-              zoom: 0.90 !important;
+              zoom: 0.92 !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 298mm !important;
+              box-sizing: border-box !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-bottom-wrap {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+              margin-top: auto !important;
+              padding-top: 6px !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-address-box {
+              height: 110px !important;
+              max-height: 110px !important;
+              padding: 6px 12px 6px 10px !important;
             }
             #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-address-box {
               height: 112px !important;
@@ -254,11 +271,17 @@ const MixSalePrintView = () => {
               line-height: 1.28 !important;
               overflow: visible !important;
             }
-            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-item-row:not(.mix-sale-item-row-img) td {
-              height: 29px !important;
-              line-height: 1.3 !important;
+            #mix-sale-print-area .mix-sale-usa-page .mix-sale-usa-items .mix-sale-item-row:not(.mix-sale-item-row-img) td,
+            #mix-sale-print-area .mix-sale-usa-page .mix-sale-usa-items .mix-sale-empty-row:not(.mix-sale-item-row-img) td {
+              height: 22px !important;
+              line-height: 1.25 !important;
               padding-top: 2px !important;
               padding-bottom: 2px !important;
+            }
+            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-item-row:not(.mix-sale-item-row-img) td,
+            #mix-sale-print-area .mix-sale-usa-page-full .mix-sale-usa-items .mix-sale-empty-row:not(.mix-sale-item-row-img) td {
+              height: 28px !important;
+              line-height: 1.3 !important;
             }
             #mix-sale-print-area .mix-sale-usa-page-dense-last .mix-sale-usa-items .mix-sale-item-row td {
               height: 19px !important;
