@@ -799,7 +799,7 @@ export function buildDymoConnectLabelXml(
   const { widthMm, heightMm, isPortrait } = resolveTagDimensionsMm(settings);
   const wIn = widthMm / 25.4;
   const hIn = heightMm / 25.4;
-  const padIn = 0.035;
+  const padIn = 0.045;
   const innerW = Math.max(0.3, wIn - padIn * 2);
   const innerH = Math.max(0.3, hIn - padIn * 2);
 
@@ -1227,13 +1227,15 @@ export function buildJewelleryTagHtml(tag, settings = DEFAULT_TAG_SETTINGS, comp
     const qrSvg = m.barcodeValue ? generateQrCodeSvg(m.barcodeValue, { quietZone: 2 }) : "";
     const stockLen = (m.stockLine || "").length;
     const stockSizeClass =
-      stockLen >= 16
-        ? "jt-stock-xxs"
-        : stockLen >= 13
-          ? "jt-stock-xs"
-          : stockLen >= 10
-            ? "jt-stock-sm"
-            : "";
+      stockLen >= 19
+        ? "jt-stock-micro"
+        : stockLen >= 16
+          ? "jt-stock-xxs"
+          : stockLen >= 13
+            ? "jt-stock-xs"
+            : stockLen >= 10
+              ? "jt-stock-sm"
+              : "";
     const denseLeft = m.frontLeftLines.length >= 5;
 
     const leftHtml = m.frontLeftLines
@@ -1258,9 +1260,10 @@ export function buildJewelleryTagHtml(tag, settings = DEFAULT_TAG_SETTINGS, comp
       const backCompanyHtml = m.backCompanyLine
         ? `<div class="jt-back-company">${escapeHtml(m.backCompanyLine)}</div>`
         : "";
+      const backPrimaryTextLen = m.backPrimaryItems.join(" ").length;
       const backPrimaryHtml =
         m.backPrimaryItems.length > 0
-          ? `<div class="jt-back-primary">${m.backPrimaryItems
+          ? `<div class="jt-back-primary ${backPrimaryTextLen > 14 ? "jt-back-primary-compact" : ""}">${m.backPrimaryItems
               .map((v) => `<span>${escapeHtml(v)}</span>`)
               .join("")}</div>`
           : "";
@@ -1442,11 +1445,16 @@ export function printTagsViaBrowser({
       display: flex;
       align-items: center;
       justify-content: space-around;
-      gap: 0.8mm;
-      font-size: ${(5.6 * scale).toFixed(2)}pt;
+      gap: 0.6mm;
+      font-size: ${(5.0 * scale).toFixed(2)}pt;
       font-weight: 800;
       line-height: 1.1;
       white-space: nowrap;
+      overflow: hidden;
+    }
+    .jt-back-primary.jt-back-primary-compact {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(4.4 * scale).toFixed(2)}pt;
     }
     .jt-back-secondary {
       width: 100%;
@@ -1529,12 +1537,19 @@ export function printTagsViaBrowser({
       font-size: ${(3.35 * scale).toFixed(2)}pt;
       letter-spacing: -0.25px;
     }
-    .jt-remarks {
-      font-size: ${(4.2 * scale).toFixed(2)}pt;
+    .jt-tag .jt-line.jt-stock.jt-stock-micro {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(2.95 * scale).toFixed(2)}pt;
+      letter-spacing: -0.3px;
+    }
+    .jt-tag .jt-line.jt-remarks {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(4.0 * scale).toFixed(2)}pt;
       font-weight: 600;
     }
-    .jt-company {
-      font-size: ${(4.1 * scale).toFixed(2)}pt;
+    .jt-tag .jt-line.jt-company {
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: ${(3.95 * scale).toFixed(2)}pt;
       font-weight: 700;
     }
     .jt-qr {
