@@ -291,7 +291,7 @@ const MixConsignmentPrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 0 !important;
+              padding: ${hasAnyJewellery ? "8mm 10mm" : "0"} !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
