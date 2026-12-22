@@ -1393,9 +1393,11 @@ export const uploadConvertExcelFile = file => {
 // Stock Telly (MVC: /data/stocktellydata)
 export const getStockTellyPermission = () => api.get(url.STOCK_TELLY_PERMISSION);
 export const getStockTellyReport = payload => api.create(url.STOCK_TELLY_FILTER, payload);
-export const importStockTellyFile = file => {
+export const importStockTellyFile = (file, extra = {}) => {
   const formData = new FormData();
   if (file) formData.append("ImportFile", file);
+  if (extra?.Filters) formData.append("Filters", extra.Filters);
+  if (extra?.LotNo) formData.append("LotNo", extra.LotNo);
   return api.create(url.STOCK_TELLY_IMPORT, formData, { headers: { "Content-Type": undefined } });
 };
 export const saveStockTelly = payload => api.create(url.STOCK_TELLY_SAVE, payload);
