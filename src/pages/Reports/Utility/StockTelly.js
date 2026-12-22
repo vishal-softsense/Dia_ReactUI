@@ -100,6 +100,43 @@ const mapDropdownOptions = (items = []) =>
         label: item.ID ?? item.id ?? item.Name ?? item.name
     }));
 
+const parseLotTerms = (lotNoText) =>
+    String(lotNoText || "")
+        .split(/[\r\n,]+/)
+        .map(item => item.trim())
+        .filter(item => item.length > 0);
+
+const matchesLikeTerm = (lotNo, term) => {
+    if (!term) return false;
+    if (!term.includes("%")) {
+        return lotNo.toLowerCase().includes(term.toLowerCase());
+    }
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*");
+    return new RegExp(`^${escaped}$`, "i").test(lotNo);
+};
+
+const filterRowsByLot = (rows, filterType, lotNoText) => {
+    if (!filterType) return rows;
+    const terms = parseLotTerms(lotNoText);
+    return rows.filter(row => {
+        const lot = String(getRowValue(row, "LotNo") || "").trim();
+        if (!lot) return false;
+        if (filterType === "LotNo") {
+            return terms.length > 0 && terms.some(t => t.toUpperCase() === lot.toUpperCase());
+        }
+        if (filterType === "LotNo Not") {
+            return terms.length === 0 || !terms.some(t => t.toUpperCase() === lot.toUpperCase());
+        }
+        if (filterType === "LotNo Like") {
+            return terms.length > 0 && terms.some(t => matchesLikeTerm(lot, t));
+        }
+        if (filterType === "LotNo Not Like") {
+            return terms.length === 0 || !terms.some(t => matchesLikeTerm(lot, t));
+        }
+        return true;
+    });
+};
+
 const filterRows = (rows, filters) =>
     rows.filter(row =>
         TABLE_COLUMNS.every(col => {
@@ -215,6 +252,9 @@ const StockTelly = () => {
     const [color, setColor] = useState([]);
     const [size, setSize] = useState([]);
     const [clarity, setClarity] = useState([]);
+    const [lotFilterType, setLotFilterType] = useState("");
+    const [lotNoInput, setLotNoInput] = useState("");
+    const [appliedLotFilter, setAppliedLotFilter] = useState({ filters: "", lotNo: "" });
     const [stockRows, setStockRows] = useState([]);
     const [importRows, setImportRows] = useState([]);
     const [stockFilters, setStockFilters] = useState({});
@@ -312,7 +352,32 @@ const StockTelly = () => {
     const extractErrorMessage = (err, fallbackMsg) =>
         err?.Data || err?.data || err?.message || err?.response?.data?.Data || err?.response?.data?.message || fallbackMsg;
 
+    const validateLotFilter = () => {
+        const trimmedLot = (lotNoInput || "").trim();
+        if (trimmedLot && !lotFilterType) {
+            toast.warning(t("Please select Option in Enter Lot No."));
+            return false;
+        }
+        if (lotFilterType && !trimmedLot) {
+            toast.warning(t("Please enter lot number(s)."));
+            return false;
+        }
+        return true;
+    };
+
+    const visibleStockRows = useMemo(
+        () => filterRowsByLot(stockRows, appliedLotFilter.filters, appliedLotFilter.lotNo),
+        [stockRows, appliedLotFilter]
+    );
+
+    const visibleImportRows = useMemo(
+        () => filterRowsByLot(importRows, appliedLotFilter.filters, appliedLotFilter.lotNo),
+        [importRows, appliedLotFilter]
+    );
+
     const handleReport = async () => {
+        if (!validateLotFilter()) return;
+
         setBusy(true);
         try {
             const payload = {
@@ -320,11 +385,14 @@ const StockTelly = () => {
                 Shape: shape.map(item => item.value),
                 Color: color.map(item => item.value),
                 Size: size.map(item => item.value),
-                Clarity: clarity.map(item => item.value)
+                Clarity: clarity.map(item => item.value),
+                Filters: lotFilterType || "",
+                LotNo: (lotNoInput || "").trim()
             };
             const response = await getStockTellyReport(payload);
             if (response?.success === true || response?.Success === true) {
                 setStockRows(response?.Data || response?.data || []);
+                setAppliedLotFilter({ filters: lotFilterType || "", lotNo: (lotNoInput || "").trim() });
                 setStockFilters({});
             } else {
                 toast.error(extractErrorMessage(response, t("Operation failed.")));
@@ -341,11 +409,19 @@ const StockTelly = () => {
             toast.error(t("Please select an Excel file to import."));
             return;
         }
+        if (!validateLotFilter()) return;
+
         setBusy(true);
         try {
-            const response = await importStockTellyFile(file);
+            const activeFilters = lotFilterType || "";
+            const activeLotNo = (lotNoInput || "").trim();
+            const response = await importStockTellyFile(file, {
+                Filters: activeFilters,
+                LotNo: activeLotNo
+            });
             if (response?.success === true || response?.Success === true) {
                 setImportRows(response?.Data || response?.data || []);
+                setAppliedLotFilter({ filters: activeFilters, lotNo: activeLotNo });
                 setImportFilters({});
                 setImportModalOpen(false);
                 setFile(null);
@@ -390,18 +466,27 @@ const StockTelly = () => {
     });
 
     const handleSubmit = async () => {
-        if (!importRows.length) {
+        if (!validateLotFilter()) return;
+
+        const currentFilter = lotFilterType || "";
+        const currentLot = (lotNoInput || "").trim();
+        if (currentFilter !== appliedLotFilter.filters || currentLot !== appliedLotFilter.lotNo) {
+            toast.warning(t("Lot filter changed. Please click Report to refresh Stock List before submitting."));
+            return;
+        }
+
+        if (!visibleImportRows.length) {
             toast.error(t("Please import Stock Tally data first."));
             return;
         }
 
         const reverseLotMap = {};
-        importRows.forEach(row => {
+        visibleImportRows.forEach(row => {
             const lotNo = String(getRowValue(row, "LotNo") || "").trim();
             if (lotNo) reverseLotMap[lotNo.toUpperCase()] = row;
         });
 
-        const matchedForward = stockRows.filter(row => {
+        const matchedForward = visibleStockRows.filter(row => {
             const lotNo = String(getRowValue(row, "LotNo") || "").trim();
             return lotNo && Object.prototype.hasOwnProperty.call(reverseLotMap, lotNo.toUpperCase());
         });
@@ -411,24 +496,42 @@ const StockTelly = () => {
             return;
         }
 
+        const matchedLotSet = new Set(
+            matchedForward
+                .map(fwd => String(getRowValue(fwd, "LotNo") || "").trim().toUpperCase())
+                .filter(Boolean)
+        );
+
         const spList = matchedForward.map(fwd => {
             const onHandQty = Number(getRowValue(fwd, "OnHand")) || 0;
             const rate = Number(getRowValue(fwd, "Rate")) || 0;
             return buildOnHandSaveRow(fwd, getRowValue(fwd, "ItemCode"), onHandQty, rate);
         });
 
-        const spList1 = importRows.map(rev => {
-            const lotNo = String(getRowValue(rev, "LotNo") || "").trim().toUpperCase();
-            const matchedFwd = stockRows.find(fwd => String(getRowValue(fwd, "LotNo") || "").trim().toUpperCase() === lotNo);
-            const itemCode = Number(getRowValue(rev, "ItemCode")) || (matchedFwd ? Number(getRowValue(matchedFwd, "ItemCode")) : 0);
-            const onHandQty = Number(getRowValue(rev, "OnHand")) || 0;
-            const rate = Number(getRowValue(rev, "Rate")) || (matchedFwd ? Number(getRowValue(matchedFwd, "Rate")) : 0) || 0;
-            return buildOnHandSaveRow(rev, itemCode, onHandQty, rate);
-        });
+        const spList1 = visibleImportRows
+            .filter(rev => {
+                const lotNo = String(getRowValue(rev, "LotNo") || "").trim().toUpperCase();
+                return lotNo && matchedLotSet.has(lotNo);
+            })
+            .map(rev => {
+                const lotNo = String(getRowValue(rev, "LotNo") || "").trim().toUpperCase();
+                const matchedFwd = visibleStockRows.find(
+                    fwd => String(getRowValue(fwd, "LotNo") || "").trim().toUpperCase() === lotNo
+                );
+                const itemCode = Number(getRowValue(rev, "ItemCode")) || (matchedFwd ? Number(getRowValue(matchedFwd, "ItemCode")) : 0);
+                const onHandQty = Number(getRowValue(rev, "OnHand")) || 0;
+                const rate = Number(getRowValue(rev, "Rate")) || (matchedFwd ? Number(getRowValue(matchedFwd, "Rate")) : 0) || 0;
+                return buildOnHandSaveRow(rev, itemCode, onHandQty, rate);
+            });
 
         setBusy(true);
         try {
-            const response = await saveStockTelly({ spList, spList1 });
+            const response = await saveStockTelly({
+                spList,
+                spList1,
+                Filters: appliedLotFilter.filters,
+                LotNo: appliedLotFilter.lotNo
+            });
             if (response?.success === true || response?.Success === true) {
                 setResultModal({
                     open: true,
@@ -458,12 +561,12 @@ const StockTelly = () => {
     };
 
     const handleExport = async () => {
-        if (!stockRows.length) {
+        if (!visibleStockRows.length) {
             toast.error(t("Please run report first."));
             return;
         }
 
-        const filteredRows = filterRows(stockRows, stockFilters);
+        const filteredRows = filterRows(visibleStockRows, stockFilters);
         const headers = EXPORT_COLUMNS.map(col => col.label);
         const rows = filteredRows.map(row =>
             EXPORT_COLUMNS.map(col => {
@@ -536,11 +639,11 @@ const StockTelly = () => {
                         <Card className="shadow-sm border-0">
                             <CardBody>
                                 <Row className="g-3 align-items-end mb-3">
-                                    <Col lg={1} md={3} sm={6}>
+                                    <Col lg={2} md={4} sm={6}>
                                         <Label className="form-label">{t("Date")}</Label>
                                         <Input type="date" value={trnDate} onChange={e => setTrnDate(e.target.value)} />
                                     </Col>
-                                    <Col lg={2} md={3} sm={6}>
+                                    <Col lg={2} md={4} sm={6}>
                                         <Label className="form-label fw-semibold">{t("Shape")}</Label>
                                         <Select
                                             isMulti
@@ -552,7 +655,7 @@ const StockTelly = () => {
                                             styles={selectStyles}
                                         />
                                     </Col>
-                                    <Col lg={2} md={3} sm={6}>
+                                    <Col lg={2} md={4} sm={6}>
                                         <Label className="form-label fw-semibold">{t("Color")}</Label>
                                         <Select
                                             isMulti
@@ -564,7 +667,7 @@ const StockTelly = () => {
                                             styles={selectStyles}
                                         />
                                     </Col>
-                                    <Col lg={2} md={3} sm={6}>
+                                    <Col lg={3} md={6} sm={6}>
                                         <Label className="form-label fw-semibold">{t("Size")}</Label>
                                         <Select
                                             isMulti
@@ -576,7 +679,7 @@ const StockTelly = () => {
                                             styles={selectStyles}
                                         />
                                     </Col>
-                                    <Col lg={2} md={3} sm={6}>
+                                    <Col lg={3} md={6} sm={6}>
                                         <Label className="form-label fw-semibold">{t("Clarity")}</Label>
                                         <Select
                                             isMulti
@@ -588,13 +691,50 @@ const StockTelly = () => {
                                             styles={selectStyles}
                                         />
                                     </Col>
-                                    <Col lg={1} md={3} sm={6}>
+                                    <Col lg={2} md={4} sm={6}>
+                                        <Label className="form-label fw-semibold">{t("Enter Lot No")}</Label>
+                                        <Input
+                                            type="select"
+                                            value={lotFilterType}
+                                            onChange={e => setLotFilterType(e.target.value)}
+                                        >
+                                            <option value="">{t("Select Option")}</option>
+                                            <option value="LotNo">{t("Lot Number")}</option>
+                                            <option value="LotNo Not">{t("Exclude Lot No")}</option>
+                                            <option value="LotNo Like">{t("Include Lot No Like")}</option>
+                                            <option value="LotNo Not Like">{t("Exclude Lot No Like")}</option>
+                                        </Input>
+                                    </Col>
+                                    <Col lg={4} md={8} sm={6}>
+                                        <Label className="form-label fw-semibold">{t("Lot Number")}</Label>
+                                        <Input
+                                            type="textarea"
+                                            rows={2}
+                                            placeholder={
+                                                lotFilterType === "LotNo Like" || lotFilterType === "LotNo Not Like"
+                                                    ? t("Search by lot no sequence (e.g. LM or LM%, %LM)")
+                                                    : t("Search by lot no")
+                                            }
+                                            value={lotNoInput}
+                                            onChange={e => setLotNoInput(e.target.value)}
+                                        />
+                                    </Col>
+                                    <Col lg={2} md={4} sm={6}>
                                         <Button color="primary" className="w-100" disabled={busy} onClick={handleReport}>
                                             {busy ? <Spinner size="sm" /> : t("Report")}
                                         </Button>
                                     </Col>
-                                    <Col lg={2} md={3} sm={6}>
-                                        <Button color="primary" outline className="w-100" disabled={busy} onClick={() => setImportModalOpen(true)}>
+                                    <Col lg={2} md={4} sm={6}>
+                                        <Button
+                                            color="primary"
+                                            outline
+                                            className="w-100"
+                                            disabled={busy}
+                                            onClick={() => {
+                                                if (!validateLotFilter()) return;
+                                                setImportModalOpen(true);
+                                            }}
+                                        >
                                             {t("Import Stock Tally Data")}
                                         </Button>
                                     </Col>
@@ -604,7 +744,7 @@ const StockTelly = () => {
                                     <Col lg={6}>
                                         <StockTellyTable
                                             title={t("Stock List")}
-                                            rows={stockRows}
+                                            rows={visibleStockRows}
                                             filters={stockFilters}
                                             onFilterChange={(key, value) => setStockFilters(prev => ({ ...prev, [key]: value }))}
                                             emptyText={t("Run report to load stock data.")}
@@ -613,7 +753,7 @@ const StockTelly = () => {
                                     <Col lg={6}>
                                         <StockTellyTable
                                             title={t("Imported Stock Tally")}
-                                            rows={importRows}
+                                            rows={visibleImportRows}
                                             filters={importFilters}
                                             onFilterChange={(key, value) => setImportFilters(prev => ({ ...prev, [key]: value }))}
                                             emptyText={t("Import Excel data to compare stock.")}
