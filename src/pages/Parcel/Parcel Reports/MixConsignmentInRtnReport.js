@@ -633,7 +633,7 @@ const MixConsignmentInRtnReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("General Memo In Return Report")} | DiaJewSoft`;
+    document.title = `${t("Memo In Return Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -641,12 +641,12 @@ const MixConsignmentInRtnReport = () => {
 
             <div className="page-content">
                 <Container fluid>
-                    <BreadCrumb title={t("General Memo In Return Report")} pageTitle={t("Parcel Reports")} />
+                    <BreadCrumb title={t("Memo In Return Report")} pageTitle={t("Parcel Reports")} />
 
                     <div className="card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between mb-3 p-3 rounded-3 shadow-sm border gap-2">
                         <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
                             <i className={hasSearched ? "ri-database-2-line fs-20 text-primary" : "ri-search-eye-line fs-20 text-primary"} />
-                            {hasSearched ? t("General Memo In Return Report Results") : t("General Memo In Return Report Filters")}
+                            {hasSearched ? t("Memo In Return Report Results") : t("Memo In Return Report Filters")}
                         </h5>
 
                         <div className="d-flex gap-2">

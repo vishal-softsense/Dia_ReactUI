@@ -725,7 +725,7 @@ const MixPurchaseReport = () => {
                     </div>
                 </div>
                 <div>
-                    <div class="report-title">${escapeHtml(t("Mix Purchase Report"))}</div>
+                    <div class="report-title">${escapeHtml(t("Purchase Report"))}</div>
                     <div id="report-date-range">
                         <div><strong>${escapeHtml(t("From"))}:</strong> ${escapeHtml(filters.fromDate)}</div>
                         <div><strong>${escapeHtml(t("To"))}:</strong> ${escapeHtml(filters.toDate)}</div>
@@ -808,7 +808,7 @@ const MixPurchaseReport = () => {
         const printWindow = window.open("", "", "height=1000,width=1200");
         if (!printWindow) return;
 
-        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Mix Purchase Report"))}</title>`);
+        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Purchase Report"))}</title>`);
         printWindow.document.write(`<style>${GROUPED_PRINT_STYLES}</style>`);
         printWindow.document.write("</head><body>");
         printWindow.document.write(headerHtml);
@@ -1177,7 +1177,7 @@ const MixPurchaseReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("Mix Purchase Report")} | DiaJewSoft`;
+    document.title = `${t("Purchase Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -1185,12 +1185,12 @@ const MixPurchaseReport = () => {
 
             <div className="page-content">
                 <Container fluid>
-                    <BreadCrumb title={t("Mix Purchase Report")} pageTitle={t("Parcel Reports")} />
+                    <BreadCrumb title={t("Purchase Report")} pageTitle={t("Parcel Reports")} />
 
                     <div className="card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between mb-3 p-3 rounded-3 shadow-sm border gap-2">
                         <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
                             <i className={hasSearched ? "ri-database-2-line fs-20 text-primary" : "ri-search-eye-line fs-20 text-primary"}></i>
-                            {hasSearched ? t("Mix Purchase Report Results") : t("Mix Purchase Report Filters")}
+                            {hasSearched ? t("Purchase Report Results") : t("Purchase Report Filters")}
                         </h5>
 
                         <div className="d-flex gap-2">
@@ -1560,7 +1560,7 @@ const MixPurchaseReport = () => {
                                             </div>
                                         </div>
                                         <div className="col-sm-2 text-end pt-2">
-                                            <div className="fs-5 fw-bold">{t("Mix Purchase Report")}</div>
+                                            <div className="fs-5 fw-bold">{t("Purchase Report")}</div>
                                             <div className="small text-muted">
                                                 <div>
                                                     <strong>{t("From")}:</strong> {filters.fromDate}

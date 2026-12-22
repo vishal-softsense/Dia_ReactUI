@@ -382,19 +382,19 @@ const MixMemoOutList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Mix Memo List")} | DiaJewSoft`;
+  document.title = `${t("Memo List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={t("Mix Memo List")} pageTitle={t("Mix Memo")} />
+          <BreadCrumb title={t("Memo List")} pageTitle={t("Memo")} />
 
           <Card className="shadow-sm border-0 rounded-3 mb-3">
             <CardBody className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
               <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
                 <i className="ri-file-list-3-line fs-20" />
-                {t("Mix Memo List")}
+                {t("Memo List")}
               </h5>
               <div className="d-flex gap-2 flex-wrap">
                 <Button color="soft-success" className="btn-sm" onClick={handleExport}>
@@ -403,7 +403,7 @@ const MixMemoOutList = () => {
                 </Button>
                 <Link to="/mixmemoform/add-mixmemo" className="btn btn-primary btn-sm">
                   <i className="ri-add-line me-1" />
-                  {t("Create Mix Memo")}
+                  {t("Create Memo")}
                 </Link>
               </div>
             </CardBody>
