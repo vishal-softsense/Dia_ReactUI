@@ -408,7 +408,7 @@ const MixMemoOutReturn = () => {
         }
     };
 
-    const title = t("Mix Memo Return");
+    const title = t("Memo Return");
     document.title = `${title} | DiaJewSoft`;
 
     if (loading) {

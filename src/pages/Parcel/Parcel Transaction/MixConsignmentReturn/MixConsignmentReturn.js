@@ -418,7 +418,7 @@ const MixConsignmentReturn = () => {
     }
   };
 
-  const title = t("Mix Consignment Return");
+  const title = t("Consignment Return");
   document.title = `${title} | DiaJewSoft`;
 
   const stickyTh = {
@@ -449,7 +449,7 @@ const MixConsignmentReturn = () => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={title} pageTitle={t("Mix Consignment")} />
+          <BreadCrumb title={title} pageTitle={t("Consignment")} />
 
           <Card className="shadow-sm border-0 rounded-3 mb-3">
             <CardBody className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 py-3">

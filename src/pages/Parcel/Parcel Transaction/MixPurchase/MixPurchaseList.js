@@ -416,19 +416,19 @@ const MixPurchaseList = () => {
     [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
   );
 
-  document.title = `${t("Mix Purchase List")} | DiaJewSoft`;
+  document.title = `${t("Purchase List")} | DiaJewSoft`;
 
   return (
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={t("Mix Purchase List")} pageTitle={t("Mix Purchases")} />
+          <BreadCrumb title={t("Purchase List")} pageTitle={t("Purchases")} />
 
           <Card className="shadow-sm border-0 rounded-3 mb-3">
             <CardBody className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 p-3">
               <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2 text-nowrap" style={{ fontSize: "clamp(16px, 3vw, 18px)" }}>
                 <i className="ri-shopping-bag-3-line fs-20 flex-shrink-0" />
-                <span>{t("Mix Purchase List")}</span>
+                <span>{t("Purchase List")}</span>
               </h5>
               <div className="d-flex gap-2 flex-wrap align-items-center w-100 w-sm-auto justify-content-start justify-content-sm-end">
                 <Button color="soft-success" size="sm" className="btn-sm flex-fill flex-sm-grow-0 text-nowrap" onClick={handleExport}>
