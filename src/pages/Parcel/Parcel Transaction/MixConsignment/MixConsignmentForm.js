@@ -384,7 +384,7 @@ const buildEntryFromAddItemForm = (form, lotNo, header, opts = {}) => {
     sieveOpts = []
   } = opts;
 
-  const sRateBase = toNum(header.sBaseRate, 1) || toNum(header.baseRate, 1) || 1;
+  const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
   const purchaseRate = toNum(form.purchaseRate);
   const masterRate = toNum(form.masterCurrencyRate);
   const pDollorRate = toNum(form.pDollorRate);
@@ -1056,10 +1056,14 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         setSOp(opS);
         if (mSym) setMasterSymbol(mSym);
         if (sSym) setStockSymbol(sSym);
-        // On Edit, keep saved BaseRate/SBaseRate so GST amount recalculation matches MVC
-        if (!preserveRates) {
-          setHeader((prev) => ({ ...prev, baseRate: base, sBaseRate: sBase }));
-        }
+        // On Edit, keep saved BaseRate/SBaseRate if valid (> 0); fill missing/0 rates from currency master
+        const baseVal = base > 0 ? base : 1;
+        const sBaseVal = sBase > 0 ? sBase : 1;
+        setHeader((prev) => ({
+          ...prev,
+          baseRate: preserveRates && toNum(prev.baseRate) > 0 ? prev.baseRate : baseVal,
+          sBaseRate: preserveRates && toNum(prev.sBaseRate) > 0 ? prev.sBaseRate : sBaseVal
+        }));
       }
     } catch (err) {
       console.error(err);
@@ -1287,8 +1291,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         dueDays: toNum(getVal(h, "DueDays"), 0),
         dueDate: due ? toLocalDateStr(due) || todayIso() : todayIso(),
         curCode: String(getVal(h, "CurCode") || ""),
-        baseRate: toNum(getVal(h, "BaseRate"), 1),
-        sBaseRate: toNum(getVal(h, "SBaseRate"), 1),
+        baseRate: toNum(getVal(h, "MasterCurrencyRate", "BaseRate"), 0),
+        sBaseRate: toNum(getVal(h, "StockCurrencyRate", "SBaseRate"), 0),
         adatPer: toNum(getVal(h, "AdatPer")),
         adatAmount: toNum(getVal(h, "AdatAmount")),
         brokerPer: toNum(getVal(h, "BrokerPer")),
@@ -1381,8 +1385,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       : value;
     setEntry((prev) => {
       let next = { ...prev, [key]: cleanValue };
-      // Stock currency rate for $Rate (MVC Calculate uses SBaseRate)
-      const sRateBase = toNum(header.sBaseRate, 1) || toNum(header.baseRate, 1) || 1;
+      // Stock currency rate for $Rate (MVC Calculate uses SBaseRate — never fall back to Master BaseRate)
+      const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
 
       // MVC: IssueCarats / RejeP / Rejection / SelectionCarat linked calculations
       if (["issueCarats", "back", "rtnCarats", "weight"].includes(key)) {
@@ -1534,9 +1538,16 @@ const MixConsignmentForm = ({ mode = "add" }) => {
   const handleEditRow = (idx) => {
     const r = items[idx];
     if (!r) return;
+    const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
+    const rateNum = toNum(r.rate);
+    const computedSRate = rateNum ? fmt(rateNum / sRateBase, 2) : "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
-    setEntry({ ...emptyItem(), ...r });
+    setEntry({
+      ...emptyItem(),
+      ...r,
+      sRate: r.sRate !== undefined && r.sRate !== null && r.sRate !== "" ? r.sRate : computedSRate
+    });
   };
 
   const handleDeleteRow = (idx) => {
@@ -1876,7 +1887,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
     const salePur = {
       Code: toNum(header.code),
       TrnDate: header.trnDate,
-      Mode: "MemoIn",
+      Mode: isEdit ? "Edit" : "MemoIn",
       chkGrading: !!header.chkGrading,
       chkoldpur: !!header.chkoldpur,
       DueDays: toNum(header.dueDays),
@@ -1887,8 +1898,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       SubType: header.subType,
       Category: header.category,
       CurCode: toNum(header.curCode),
-      BaseRate: toNum(header.baseRate),
-      SBaseRate: toNum(header.sBaseRate),
+      BaseRate: toNum(header.baseRate) > 0 ? toNum(header.baseRate) : 1,
+      SBaseRate: toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1,
       PartyCode: toNum(party?.value),
       PartyName: party?.label || "",
       AdatCode: commission?.value ? toNum(commission.value) : null,
