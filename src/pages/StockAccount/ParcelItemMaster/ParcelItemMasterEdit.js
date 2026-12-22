@@ -54,7 +54,8 @@ const ParcelItemMasterEdit = () => {
         askingAmount: 0, // askingusdamt
         askingINR: 0, // askinginrcarats
         askingINRAmt: 0, // askinginramt
-        publicCommnets: "" // Description
+        publicCommnets: "", // Description
+        certificateNo: ""
     });
 
     const [loading, setLoading] = useState(true);
@@ -135,7 +136,8 @@ const ParcelItemMasterEdit = () => {
                     askingAmount: parseFloat(data.askingAmount ?? data.AskingAmount) || (weight * askingRate),
                     askingINR,
                     askingINRAmt,
-                    publicCommnets: data.publicCommnets || data.PublicCommnets || ""
+                    publicCommnets: data.publicCommnets || data.PublicCommnets || "",
+                    certificateNo: data.certificateNo || data.CertificateNo || ""
                 });
             } else {
                 toast.error("Failed to load parcel item details");
