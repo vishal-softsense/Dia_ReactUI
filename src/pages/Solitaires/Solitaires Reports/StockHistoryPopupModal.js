@@ -59,6 +59,57 @@ const getNumVal = (row, ...keys) => {
   return 0;
 };
 
+const resolveTransactionUrl = (trnType, invcode) => {
+  if (!trnType || invcode === null || invcode === undefined || invcode === "") return "";
+  const lower = String(trnType).trim().toLowerCase();
+  const id = encodeURIComponent(invcode);
+
+  switch (lower) {
+    case "pur":
+      return `/purchase/edit-purchase?Id=${id}&Mode=view`;
+    case "sale":
+      return `/sale/edit-sale?Id=${id}&Mode=view`;
+    case "memoin":
+      return `/consignment/edit-consignment?Id=${id}&Mode=view`;
+    case "memoout":
+      return `/memo/edit-memo?Id=${id}&Mode=view`;
+    case "purrtn":
+      return `/purchasereturn/edit-purchasereturn?Id=${id}&Mode=view`;
+    case "salertn":
+      return `/salereturn/edit-salereturn?Id=${id}&Mode=view`;
+    case "ppur":
+      return `/purchaseparcel/edit-purchaseparcel?Id=${id}&Mode=view`;
+    case "psale":
+      return `/saleParcel/edit-saleParcel?Id=${id}&Mode=view`;
+    case "pmemoin":
+      return `/ConsignmentParcel/edit-ConsignmentParcel?Id=${id}&Mode=view`;
+    case "pmemoout":
+      return `/memoparcel/edit-memoparcel?Id=${id}&Mode=view`;
+    case "psalertn":
+      return `/SaleReturnPartial/edit-salereturnParcel?Id=${id}&Mode=view`;
+    case "ppurrtn":
+      return `/PurchaseParcelReturn/edit-ppurchasertnview?Id=${id}&Mode=view`;
+    case "cpur":
+      return `/mix-purchase/edit-mixpur?Id=${id}&Mode=view`;
+    case "csale":
+      return `/mix/edit-mixdata?Id=${id}&Mode=view`;
+    case "cpurrtn":
+      return `/MixPurchaseReturn/edit-mixpurchasertndata?Id=${id}&Mode=view`;
+    case "csalertn":
+      return `/MixSaleReturn/edit-mixsalereturnParcel?Id=${id}&Mode=view`;
+    case "cmemoout":
+      return `/mix-memo/edit-mixmemo?Id=${id}&Mode=view`;
+    case "cmemoin":
+      return `/MixConsignment/edit-MixConsignment?Id=${id}&Mode=view`;
+    case "pjew":
+      return `/jewpurchase/edit-jew-purchase?Id=${id}&Mode=view`;
+    case "jewtrn":
+      return `/master/edit-Mounting-stock?ID=${id}&Mode=view`;
+    default:
+      return "";
+  }
+};
+
 const getParticulars = (row) => {
   const value = getRowVal(
     row,
@@ -75,7 +126,7 @@ const getParticulars = (row) => {
   );
   if (value) return value;
   const trnType = getRowVal(row, "trntype", "Trntype", "trnType", "TrnType");
-  return trnType === "OpStk" ? "OpStk" : "";
+  return trnType === "OpStk" ? "Opening Stock" : "";
 };
 
 const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, stockType = "" }) => {
@@ -83,12 +134,14 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
   const { caratFormat } = useCaratFormat(isParcel ? "parcel" : "solitaire");
   const { getDates } = useSettingReportDates();
   const [rows, setRows] = useState([]);
+  const [historySource, setHistorySource] = useState("");
   const [loading, setLoading] = useState(false);
   const [historyFromDate, setHistoryFromDate] = useState("");
 
   useEffect(() => {
     if (!isOpen || !stockId) {
       setRows([]);
+      setHistorySource("");
       setHistoryFromDate("");
       return;
     }
@@ -98,6 +151,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
     const loadHistory = async () => {
       setLoading(true);
       setRows([]);
+      setHistorySource("");
 
       try {
         const { fromDate, toDate } = await getDates();
@@ -120,8 +174,9 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           SelectedTypes: ["ALL"],
           selectedTypes: ["ALL"],
           selectedTypesTrn: ["ALL"],
-          SalpurAvg: true,
-          RadioValue: "sale-pur-avg-price",
+          SalpurAvg: false,
+          COGS: true,
+          RadioValue: "COGS",
           StkEff: true
         };
 
@@ -143,39 +198,42 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           LotNo: String(stockId).trim(),
           selectedTypes: ["ALL"],
           selectedTypesTrn: ["ALL"],
-          RadioValue: "sale-pur-avg-price",
+          SalpurAvg: false,
+          RadioValue: "COGS",
           StkEff: true
         };
 
         const isJewelleryType = String(stockType || "").trim().toLowerCase() === "jewellery";
         const attempts = isJewelleryType
           ? [
-              () => getJewelleryStockHistoryReport(jewPayload),
-              () => getParcelStockHistoryReport(parcelPayload),
-              () => getSolitaireStockHistoryReport(solPayload),
-              () => getSolitaireStockSearchHistory(searchPayload)
+              { source: "jewellery", run: () => getJewelleryStockHistoryReport(jewPayload) },
+              { source: "parcel", run: () => getParcelStockHistoryReport(parcelPayload) },
+              { source: "solitaire", run: () => getSolitaireStockHistoryReport(solPayload) },
+              { source: "solitaire", run: () => getSolitaireStockSearchHistory(searchPayload) }
             ]
           : isParcel
             ? [
-                () => getParcelStockHistoryReport(parcelPayload),
-                () => getSolitaireStockHistoryReport(solPayload),
-                () => getSolitaireStockSearchHistory(searchPayload),
-                () => getJewelleryStockHistoryReport(jewPayload)
+                { source: "parcel", run: () => getParcelStockHistoryReport(parcelPayload) },
+                { source: "solitaire", run: () => getSolitaireStockHistoryReport(solPayload) },
+                { source: "solitaire", run: () => getSolitaireStockSearchHistory(searchPayload) },
+                { source: "jewellery", run: () => getJewelleryStockHistoryReport(jewPayload) }
               ]
             : [
-                () => getSolitaireStockHistoryReport(solPayload),
-                () => getParcelStockHistoryReport(parcelPayload),
-                () => getSolitaireStockSearchHistory(searchPayload),
-                () => getJewelleryStockHistoryReport(jewPayload)
+                { source: "solitaire", run: () => getSolitaireStockHistoryReport(solPayload) },
+                { source: "parcel", run: () => getParcelStockHistoryReport(parcelPayload) },
+                { source: "solitaire", run: () => getSolitaireStockSearchHistory(searchPayload) },
+                { source: "jewellery", run: () => getJewelleryStockHistoryReport(jewPayload) }
               ];
 
         let data = [];
-        for (const runAttempt of attempts) {
+        let matchedSource = "";
+        for (const attempt of attempts) {
           try {
-            const res = await runAttempt();
+            const res = await attempt.run();
             const raw = res?.Data || res?.data || res?.reportData;
             if (Array.isArray(raw) && raw.length > 0) {
               data = raw;
+              matchedSource = attempt.source;
               break;
             }
           } catch (e) {
@@ -187,8 +245,10 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
 
         if (Array.isArray(data) && data.length > 0) {
           setRows(data);
+          setHistorySource(matchedSource);
         } else {
           setRows([]);
+          setHistorySource("");
         }
       } catch (err) {
         if (!cancelled) {
@@ -207,6 +267,16 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
     };
   }, [isOpen, stockId, isParcel, stockType, t, getDates]);
 
+  const showInvNo = useMemo(() => {
+    if (historySource === "parcel") return true;
+    return rows.some((r) => r?.invno !== undefined || r?.Invno !== undefined || r?.InvNo !== undefined);
+  }, [historySource, rows]);
+
+  const showCOGS = useMemo(() => {
+    if (historySource === "parcel" || historySource === "jewellery") return true;
+    return rows.some((r) => r?.cogs !== undefined || r?.COGS !== undefined);
+  }, [historySource, rows]);
+
   const totals = useMemo(() => {
     return rows.reduce(
       (acc, item) => {
@@ -216,9 +286,10 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
         acc.stockOut += getNumVal(item, "outCts", "OutCts", "stockOut", "StockOut");
         acc.stockOutPrice += getNumVal(item, "outRate", "OutRate", "stockOutPrice", "StockOutPrice");
         acc.stockOutAmount += getNumVal(item, "outAmount", "OutAmount", "stockOutAmount", "StockOutAmount");
+        acc.cogs += getNumVal(item, "cogs", "COGS");
         return acc;
       },
-      { stockIn: 0, stockInPrice: 0, stockInAmount: 0, stockOut: 0, stockOutPrice: 0, stockOutAmount: 0 }
+      { stockIn: 0, stockInPrice: 0, stockInAmount: 0, stockOut: 0, stockOutPrice: 0, stockOutAmount: 0, cogs: 0 }
     );
   }, [rows]);
 
@@ -229,21 +300,24 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
     }
 
     const columns = [
-      "TrnDate",
-      "TrnType",
+      "Trn Date",
+      "Trn Type",
+      ...(showInvNo ? ["Inv No"] : []),
       "Particulars",
-      "StockIn",
-      "StockInPrice",
-      "StockInAmount",
-      "StockOut",
-      "StockOutPrice",
-      "StockOutAmount",
-      "BalanceStock",
-      "BalancePrice",
-      "BalanceAmount"
+      "Stock In",
+      "Stock In Price",
+      "Stock In Amount",
+      "Stock Out",
+      "Stock Out Price",
+      "Stock Out Amount",
+      ...(showCOGS ? ["COGS"] : []),
+      "Balance Stock",
+      "Balance Price",
+      "Balance Amount"
     ];
 
-    const excelRows = [[`StockID:${stockId}`, "", "", "", "", "", "", "", "", "", "", ""]];
+    const emptyTrailing = (count) => Array(Math.max(0, count)).fill("");
+    const excelRows = [[`Stock ID: ${stockId}`, ...emptyTrailing(columns.length - 1)]];
 
     rows.forEach((item) => {
       const trnType = getRowVal(item, "trntype", "Trntype", "trnType", "TrnType");
@@ -253,6 +327,9 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           ? historyFromDate
           : formatDateToDMY(trnDate);
 
+      const invNoRaw = item?.invno ?? item?.Invno ?? item?.InvNo ?? item?.invNo;
+      const invNo = invNoRaw !== undefined && invNoRaw !== null && invNoRaw !== "" ? invNoRaw : "";
+
       const stockIn = getNumVal(item, "inCts", "InCts", "stockIn", "StockIn");
       const stockInPrice = getNumVal(item, "inRate", "InRate", "stockInPrice", "StockInPrice");
       const stockInAmount = getNumVal(item, "inAmount", "InAmount", "stockInAmount", "StockInAmount");
@@ -260,6 +337,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
       const stockOut = getNumVal(item, "outCts", "OutCts", "stockOut", "StockOut");
       const stockOutPrice = getNumVal(item, "outRate", "OutRate", "stockOutPrice", "StockOutPrice");
       const stockOutAmount = getNumVal(item, "outAmount", "OutAmount", "stockOutAmount", "StockOutAmount");
+      const cogs = getNumVal(item, "cogs", "COGS");
 
       const balanceStock = getNumVal(item, "balCts", "BalCts", "balanceStock", "BalanceStock");
       const balancePrice = getNumVal(item, "balRate", "BalRate", "balancePrice", "BalancePrice");
@@ -268,6 +346,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
       excelRows.push([
         trnDate,
         trnType,
+        ...(showInvNo ? [invNo] : []),
         getParticulars(item),
         formatCarat(stockIn, caratFormat),
         fmtFixed(stockInPrice, 2),
@@ -275,15 +354,17 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
         formatCarat(stockOut, caratFormat),
         fmtFixed(stockOutPrice, 2),
         fmtFixed(stockOutAmount, 2),
+        ...(showCOGS ? [fmtFixed(cogs, 2)] : []),
         formatCarat(balanceStock, caratFormat),
         fmtFixed(balancePrice, 2),
         fmtFixed(balanceAmount, 2)
       ]);
     });
 
-    excelRows.push([
-      "Total:",
+    const buildSummaryRow = (label) => [
+      label,
       "",
+      ...(showInvNo ? [""] : []),
       "",
       formatCarat(totals.stockIn, caratFormat),
       totals.stockInPrice.toFixed(2),
@@ -291,35 +372,28 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
       formatCarat(totals.stockOut, caratFormat),
       totals.stockOutPrice.toFixed(2),
       totals.stockOutAmount.toFixed(2),
+      ...(showCOGS ? [totals.cogs.toFixed(2)] : []),
       "",
       "",
       ""
-    ]);
+    ];
 
-    excelRows.push([
-      "Grand Total:",
-      "",
-      "",
-      formatCarat(totals.stockIn, caratFormat),
-      totals.stockInPrice.toFixed(2),
-      totals.stockInAmount.toFixed(2),
-      formatCarat(totals.stockOut, caratFormat),
-      totals.stockOutPrice.toFixed(2),
-      totals.stockOutAmount.toFixed(2),
-      "",
-      "",
-      ""
-    ]);
+    excelRows.push(buildSummaryRow("Total:"));
+    excelRows.push(buildSummaryRow("Grand Total:"));
 
     await exportToExcel(columns, excelRows, `StockHistory_${stockId}`, "Stock-History");
   };
 
+  const labelColSpan = showInvNo ? 3 : 2;
+
   return (
-    <Modal isOpen={isOpen} toggle={toggle} centered size="xl" backdrop="static">
+    <Modal isOpen={isOpen} toggle={toggle} centered size="xl" backdrop="static" style={{ maxWidth: "1320px", width: "95%" }}>
       <ModalHeader toggle={toggle} className="border-bottom">
         <div className="d-flex align-items-center justify-content-between w-100 pe-4">
           <span className="fw-semibold">{t("Stock History")}</span>
-          <span className="fw-bold text-primary mx-3">{stockId}</span>
+          <span className="fw-bold text-primary mx-3">
+            {t("Stock ID")}: {stockId}
+          </span>
           <Button
             color="success"
             size="sm"
@@ -342,29 +416,26 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           <div className="text-center py-5 text-muted">{t("No history found.")}</div>
         ) : (
           <div className="table-responsive">
-            <Table bordered hover size="sm" className="align-middle mb-0 text-nowrap" style={{ fontSize: "12px" }}>
+            <Table bordered hover size="sm" className="align-middle mb-0" style={{ fontSize: "12px" }}>
               <thead className="table-light">
                 <tr>
-                  <th className="text-start">{t("TrnDate")}</th>
-                  <th className="text-start">{t("TrnType")}</th>
-                  <th className="text-start">{t("Particulars")}</th>
-                  <th className="text-end">{t("StockIn")}</th>
-                  <th className="text-end">{t("StockInPrice")}</th>
-                  <th className="text-end">{t("StockInAmount")}</th>
-                  <th className="text-end">{t("StockOut")}</th>
-                  <th className="text-end">{t("StockOutPrice")}</th>
-                  <th className="text-end">{t("StockOutAmount")}</th>
-                  <th className="text-end">{t("BalanceStock")}</th>
-                  <th className="text-end">{t("BalancePrice")}</th>
-                  <th className="text-end">{t("BalanceAmount")}</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Trn Date</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Trn Type</th>
+                  {showInvNo && <th className="text-start" style={{ padding: "6px 8px" }}>Inv No</th>}
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Particulars</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock In</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock In Price</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock In Amount</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock Out</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock Out Price</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Stock Out Amount</th>
+                  {showCOGS && <th className="text-start" style={{ padding: "6px 8px" }}>COGS</th>}
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Balance Stock</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Balance Price</th>
+                  <th className="text-start" style={{ padding: "6px 8px" }}>Balance Amount</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="bg-light-subtle">
-                  <td colSpan={12} className="fw-bold py-2 ps-3" style={{ fontSize: "13px" }}>
-                    <strong>StockID: {stockId}</strong>
-                  </td>
-                </tr>
                 {rows.map((item, idx) => {
                   const trnType = getRowVal(item, "trntype", "Trntype", "trnType", "TrnType");
                   let trnDate = getRowVal(item, "trnDate", "TrnDate", "trndate", "Trndate");
@@ -373,6 +444,12 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
                       ? historyFromDate
                       : formatDateToDMY(trnDate);
 
+                  const invNoRaw = item?.invno ?? item?.Invno ?? item?.InvNo ?? item?.invNo;
+                  const invNo = invNoRaw !== undefined && invNoRaw !== null && invNoRaw !== "" ? invNoRaw : "";
+                  const invcode = getRowVal(item, "invcode", "Invcode", "invCode", "InvCode");
+                  const trnUrl = trnType !== "OpStk" ? resolveTransactionUrl(trnType, invcode) : "";
+                  const isClickable = Boolean(trnUrl);
+
                   const stockIn = getNumVal(item, "inCts", "InCts", "stockIn", "StockIn");
                   const stockInPrice = getNumVal(item, "inRate", "InRate", "stockInPrice", "StockInPrice");
                   const stockInAmount = getNumVal(item, "inAmount", "InAmount", "stockInAmount", "StockInAmount");
@@ -380,6 +457,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
                   const stockOut = getNumVal(item, "outCts", "OutCts", "stockOut", "StockOut");
                   const stockOutPrice = getNumVal(item, "outRate", "OutRate", "stockOutPrice", "StockOutPrice");
                   const stockOutAmount = getNumVal(item, "outAmount", "OutAmount", "stockOutAmount", "StockOutAmount");
+                  const cogs = getNumVal(item, "cogs", "COGS");
 
                   const balanceStock = getNumVal(item, "balCts", "BalCts", "balanceStock", "BalanceStock");
                   const balancePrice = getNumVal(item, "balRate", "BalRate", "balancePrice", "BalancePrice");
@@ -387,39 +465,58 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
 
                   return (
                     <tr key={idx}>
-                      <td className="text-start">{trnDate}</td>
-                      <td className="text-start">{trnType}</td>
-                      <td className="text-start">{getParticulars(item)}</td>
-                      <td className="text-end">{formatCarat(stockIn, caratFormat)}</td>
-                      <td className="text-end">{fmtFixed(stockInPrice, 2)}</td>
-                      <td className="text-end">{fmtFixed(stockInAmount, 2)}</td>
-                      <td className="text-end">{formatCarat(stockOut, caratFormat)}</td>
-                      <td className="text-end">{fmtFixed(stockOutPrice, 2)}</td>
-                      <td className="text-end">{fmtFixed(stockOutAmount, 2)}</td>
-                      <td className="text-end">{formatCarat(balanceStock, caratFormat)}</td>
-                      <td className="text-end">{fmtFixed(balancePrice, 2)}</td>
-                      <td className="text-end">{fmtFixed(balanceAmount, 2)}</td>
+                      <td className="text-nowrap" style={{ textAlign: "right" }}>{trnDate}</td>
+                      <td
+                        className="text-nowrap"
+                        style={{
+                          textAlign: "right",
+                          cursor: isClickable ? "pointer" : "default",
+                          textDecoration: isClickable ? "underline" : "none",
+                          color: isClickable ? "#007bff" : "inherit"
+                        }}
+                        onClick={() => {
+                          if (isClickable) window.open(trnUrl, "_blank");
+                        }}
+                      >
+                        {trnType}
+                      </td>
+                      {showInvNo && <td className="text-center text-nowrap">{invNo}</td>}
+                      <td className="text-center">{getParticulars(item)}</td>
+                      <td className="text-end text-nowrap">{formatCarat(stockIn, caratFormat)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(stockInPrice, 2)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(stockInAmount, 2)}</td>
+                      <td className="text-end text-nowrap">{formatCarat(stockOut, caratFormat)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(stockOutPrice, 2)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(stockOutAmount, 2)}</td>
+                      {showCOGS && <td className="text-end text-nowrap">{fmtFixed(cogs, 2)}</td>}
+                      <td className="text-end text-nowrap">{formatCarat(balanceStock, caratFormat)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(balancePrice, 2)}</td>
+                      <td className="text-end text-nowrap">{fmtFixed(balanceAmount, 2)}</td>
                     </tr>
                   );
                 })}
                 <tr className="fw-bold table-light border-top">
-                  <td colSpan={3} className="text-start ps-3">{t("Total:")}</td>
-                  <td className="text-end">{formatCarat(totals.stockIn, caratFormat)}</td>
-                  <td className="text-end">{totals.stockInPrice.toFixed(2)}</td>
-                  <td className="text-end">{totals.stockInAmount.toFixed(2)}</td>
-                  <td className="text-end">{formatCarat(totals.stockOut, caratFormat)}</td>
-                  <td className="text-end">{totals.stockOutPrice.toFixed(2)}</td>
-                  <td className="text-end">{totals.stockOutAmount.toFixed(2)}</td>
+                  <td colSpan={labelColSpan} className="text-start ps-3">{`${t("Total")}:`}</td>
+                  <td />
+                  <td className="text-end text-nowrap">{formatCarat(totals.stockIn, caratFormat)}</td>
+                  <td className="text-end text-nowrap">{totals.stockInPrice.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{totals.stockInAmount.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{formatCarat(totals.stockOut, caratFormat)}</td>
+                  <td className="text-end text-nowrap">{totals.stockOutPrice.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{totals.stockOutAmount.toFixed(2)}</td>
+                  {showCOGS && <td className="text-end text-nowrap">{totals.cogs.toFixed(2)}</td>}
                   <td colSpan={3} />
                 </tr>
                 <tr className="fw-bold table-light border-top">
-                  <td colSpan={3} className="text-start ps-3">{t("Grand Total:")}</td>
-                  <td className="text-end">{formatCarat(totals.stockIn, caratFormat)}</td>
-                  <td className="text-end">{totals.stockInPrice.toFixed(2)}</td>
-                  <td className="text-end">{totals.stockInAmount.toFixed(2)}</td>
-                  <td className="text-end">{formatCarat(totals.stockOut, caratFormat)}</td>
-                  <td className="text-end">{totals.stockOutPrice.toFixed(2)}</td>
-                  <td className="text-end">{totals.stockOutAmount.toFixed(2)}</td>
+                  <td colSpan={labelColSpan} className="text-start ps-3">{`${t("Grand Total")}:`}</td>
+                  <td />
+                  <td className="text-end text-nowrap">{formatCarat(totals.stockIn, caratFormat)}</td>
+                  <td className="text-end text-nowrap">{totals.stockInPrice.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{totals.stockInAmount.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{formatCarat(totals.stockOut, caratFormat)}</td>
+                  <td className="text-end text-nowrap">{totals.stockOutPrice.toFixed(2)}</td>
+                  <td className="text-end text-nowrap">{totals.stockOutAmount.toFixed(2)}</td>
+                  {showCOGS && <td className="text-end text-nowrap">{totals.cogs.toFixed(2)}</td>}
                   <td colSpan={3} />
                 </tr>
               </tbody>
