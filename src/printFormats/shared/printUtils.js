@@ -165,8 +165,12 @@ export const paginateVariable = (items, sizes) => {
       pages.push(list.slice(idx));
       break;
     }
-    pages.push(list.slice(idx, idx + middle));
-    idx += middle;
+    const take =
+      remaining <= middle
+        ? Math.max(1, remaining - Math.min(last, Math.ceil(remaining / 2)))
+        : middle;
+    pages.push(list.slice(idx, idx + take));
+    idx += take;
   }
   return pages;
 };
