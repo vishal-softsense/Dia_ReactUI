@@ -10,6 +10,12 @@ import { toast, ToastContainer } from 'react-toastify';
 import { formatCarat, truncateCaratNumber } from "../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
 
+const formatStockAndProcessType = (row) => {
+    const stockType = String(row?.category || row?.Category || "").trim();
+    const processType = String(row?.productType || row?.ProductType || "").trim();
+    return [stockType, processType].filter(Boolean).join(" - ");
+};
+
 const ParcelItemMasterList = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat();
@@ -80,10 +86,11 @@ const ParcelItemMasterList = () => {
             return;
         }
 
-        const headers = ["Lot No", "Item Name", "Shape", "Color", "Size", "Clarity", "Sieve", "Weight", "MRP"];
+        const headers = ["Lot No", "Item Name", "Stock Type - Grown / Process Type", "Shape", "Color", "Size", "Clarity", "Sieve", "Weight", "MRP"];
         const rows = parcelItems.map((item) => [
             item.lotNo || item.LotNo || "",
             item.itemName || item.ItemName || "",
+            formatStockAndProcessType(item),
             item.shapeId || item.ShapeId || "",
             item.colorId || item.ColorId || "",
             item.sizeId || item.SizeId || "",
@@ -151,6 +158,12 @@ const ParcelItemMasterList = () => {
                 enableColumnFilter: true,
             },
             {
+                header: `${t("Stock")} - ${t("Process Type")}`,
+                accessorKey: "stockAndProcessType",
+                accessorFn: (row) => formatStockAndProcessType(row),
+                enableColumnFilter: true,
+            },
+            {
                 header: t("Shape"),
                 accessorKey: "shapeId",
                 accessorFn: (row) => row.shapeId || row.ShapeId,
@@ -196,7 +209,8 @@ const ParcelItemMasterList = () => {
                     const val = cellProps.getValue();
                     return typeof val === 'number' ? val.toFixed(2) : val;
                 }
-            }
+            },
+
 
         ],
         [navigate, t, caratFormat]);
