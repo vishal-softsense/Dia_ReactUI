@@ -56,6 +56,70 @@ export function floorPurityRatio(ratio) {
   return (Math.floor(n * 1000) / 1000).toFixed(3);
 }
 
+/** Map GetJewPurity / JewMetalPurity API rows into select options while retaining numeric ratio. */
+export function mapPurityOptions(arr) {
+  return (Array.isArray(arr) ? arr : [])
+    .map((item) => {
+      if (typeof item === "string") {
+        const val = item.trim();
+        return val ? { value: val, label: val, ratio: null } : null;
+      }
+      const id =
+        item?.MetalPurityID ?? item?.metalPurityID ?? item?.metalPurityId ??
+        item?.ID ?? item?.Id ?? item?.id ?? "";
+      const val = String(id).trim();
+      if (!val) return null;
+      const rawRatio =
+        item?.MetalPurityToPureRatio ?? item?.metalPurityToPureRatio ??
+        item?.Ratio ?? item?.ratio ??
+        item?.PurityRatio ?? item?.purityRatio ??
+        item?.PureRatio ?? item?.pureRatio ?? null;
+      const numRatio = rawRatio !== null && rawRatio !== "" && !Number.isNaN(Number(rawRatio))
+        ? Number(rawRatio)
+        : null;
+      return { value: val, label: val, ratio: numRatio };
+    })
+    .filter(Boolean);
+}
+
+/** Find matching MetalPurityID from loaded purity options given a user-entered Purity Ratio. */
+export function matchPurityByRatio(ratioValue, purityOptions) {
+  const raw = String(ratioValue ?? "").trim();
+  if (!raw || raw === ".") return "";
+  const target = parseFloat(raw);
+  if (Number.isNaN(target) || target <= 0) return "";
+
+  const candidates = (Array.isArray(purityOptions) ? purityOptions : [])
+    .filter((o) => o && o.ratio != null && Number(o.ratio) > 0)
+    .map((o) => ({ value: String(o.value), ratio: Number(o.ratio), diff: Math.abs(Number(o.ratio) - target) }));
+
+  if (candidates.length === 0) return "";
+
+  // 1. Exact / near-exact float match (e.g. 0.752 == 0.752)
+  const exact = candidates.filter((c) => c.diff <= 0.0001).sort((a, b) => a.diff - b.diff);
+  if (exact.length > 0) return exact[0].value;
+
+  // 2. 3-decimal rounded match (e.g. 0.583 matches SQL float 0.58299999999999996)
+  const targetRounded3 = Math.round(target * 1000);
+  const rounded = candidates
+    .filter((c) => Math.round(c.ratio * 1000) === targetRounded3)
+    .sort((a, b) => a.diff - b.diff);
+  if (rounded.length > 0) return rounded[0].value;
+
+  // 3. 3-decimal floored match (matches floorPurityRatio display, e.g. 0.582 -> 14KT, 0.916 -> 22KT)
+  const targetFixed3 = target.toFixed(3);
+  const targetFloored3 = floorPurityRatio(target);
+  const floored = candidates
+    .filter((c) => {
+      const masterFloored = floorPurityRatio(c.ratio);
+      return masterFloored !== "" && (masterFloored === targetFixed3 || masterFloored === targetFloored3);
+    })
+    .sort((a, b) => a.diff - b.diff);
+  if (floored.length > 0) return floored[0].value;
+
+  return "";
+}
+
 /** Stored values vary (Lumsum, Lumpsum, Lump Sum). The dropdown value is Lumsum. */
 export function normalizeMakingType(makingType) {
   const raw = String(makingType || "").trim();
