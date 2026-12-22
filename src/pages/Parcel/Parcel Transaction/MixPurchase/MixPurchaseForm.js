@@ -929,6 +929,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
   const [lotSel, setLotSel] = useState(null);
   const fillFromLotRequestRef = useRef(0);
   const lotSelectRef = useRef(null);
+  const addItemBtnRef = useRef(null);
+  const stockTypeInputRef = useRef(null);
   /** Keep menu open while we force focus after Add Item (blocks premature onMenuClose). */
   const keepLotMenuOpenRef = useRef(false);
   /** Controlled menu — forced open after Add Item like MVC select2('open'). */
@@ -3339,12 +3341,20 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                         <Col xs={12} sm={4} md={2} className="ie-r1-btn d-none d-lg-block">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Button
+                              innerRef={addItemBtnRef}
                               type="button"
+                              tabIndex={-1}
                               color="primary"
                               size="sm"
                               className="w-100 text-nowrap px-1"
                               style={fieldH}
                               onMouseDown={(e) => e.preventDefault()}
+                              onKeyDown={(e) => {
+                                if (e.key === "Tab" && e.shiftKey) {
+                                  e.preventDefault();
+                                  stockTypeInputRef.current?.focus();
+                                }
+                              }}
                               onClick={handleAddItem}
                             >
                               {editIndex >= 0 ? t("Update Item") : t("Add Item")}
@@ -3503,7 +3513,20 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                         <Col xs={12} sm={6} md={3} className="ie-r3-stock">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("STOCKTYPE")}</Label>
-                            <Input className="form-control-sm bg-light" style={fieldH} placeholder={t("StockType")} value={entry.stockType || ""} readOnly />
+                            <Input
+                              innerRef={stockTypeInputRef}
+                              className="form-control-sm bg-light"
+                              style={fieldH}
+                              placeholder={t("StockType")}
+                              value={entry.stockType || ""}
+                              readOnly
+                              onKeyDown={(e) => {
+                                if (e.key === "Tab" && !e.shiftKey && addItemBtnRef.current && addItemBtnRef.current.offsetParent !== null) {
+                                  e.preventDefault();
+                                  addItemBtnRef.current.focus();
+                                }
+                              }}
+                            />
                           </FormGroup>
                         </Col>
                         <Col xs={12} className="d-block d-lg-none mt-2">

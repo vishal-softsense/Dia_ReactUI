@@ -784,7 +784,7 @@ const MixConsignmentReport = () => {
                     </div>
                 </div>
                 <div>
-                    <div class="report-title">${escapeHtml(t("Mix Consignment Report"))}</div>
+                    <div class="report-title">${escapeHtml(t("Consignment Report"))}</div>
                     <div id="report-date-range">
                         <div><strong>${escapeHtml(t("From"))}:</strong> ${escapeHtml(filters.fromDate)}</div>
                         <div><strong>${escapeHtml(t("To"))}:</strong> ${escapeHtml(filters.toDate)}</div>
@@ -880,7 +880,7 @@ const MixConsignmentReport = () => {
         const printWindow = window.open("", "", "height=1000,width=1200");
         if (!printWindow) return;
 
-        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Mix Consignment Report"))}</title>`);
+        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Consignment Report"))}</title>`);
         printWindow.document.write(`<style>${GROUPED_PRINT_STYLES}</style>`);
         printWindow.document.write("</head><body>");
         printWindow.document.write(headerHtml);
@@ -1403,7 +1403,7 @@ const MixConsignmentReport = () => {
 
     const hasResultData = isSummaryMode ? summaryRows.length > 0 : reportRows.length > 0;
 
-    document.title = `${t("Mix Consignment Report")} | DiaJewSoft`;
+    document.title = `${t("Consignment Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -1411,12 +1411,12 @@ const MixConsignmentReport = () => {
 
             <div className="page-content">
                 <Container fluid>
-                    <BreadCrumb title={t("Mix Consignment Report")} pageTitle={t("Parcel Reports")} />
+                    <BreadCrumb title={t("Consignment Report")} pageTitle={t("Parcel Reports")} />
 
                     <div className="card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between mb-3 p-3 rounded-3 shadow-sm border gap-2">
                         <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
                             <i className={hasSearched ? "ri-database-2-line fs-20 text-primary" : "ri-search-eye-line fs-20 text-primary"} />
-                            {hasSearched ? t("Mix Consignment Report Results") : t("Mix Consignment Report Filters")}
+                            {hasSearched ? t("Consignment Report Results") : t("Consignment Report Filters")}
                         </h5>
 
                         <div className="d-flex gap-2">
@@ -1810,7 +1810,7 @@ const MixConsignmentReport = () => {
                                             </div>
                                         </div>
                                         <div className="col-sm-2 text-end pt-2">
-                                            <div className="fs-5 fw-bold">{t("Mix Consignment Report")}</div>
+                                            <div className="fs-5 fw-bold">{t("Consignment Report")}</div>
                                             <div className="small text-muted">
                                                 <div>
                                                     <strong>{t("From")}:</strong> {filters.fromDate}

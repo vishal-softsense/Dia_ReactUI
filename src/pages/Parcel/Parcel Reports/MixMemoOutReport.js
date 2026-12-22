@@ -762,7 +762,7 @@ const MixMemoOutReport = () => {
                     </div>
                 </div>
                 <div>
-                    <div class="report-title">${escapeHtml(t("Mix Memo Out Report"))}</div>
+                    <div class="report-title">${escapeHtml(t("Memo Out Report"))}</div>
                     <div id="report-date-range">
                         <div><strong>${escapeHtml(t("From"))}:</strong> ${escapeHtml(filters.fromDate)}</div>
                         <div><strong>${escapeHtml(t("To"))}:</strong> ${escapeHtml(filters.toDate)}</div>
@@ -858,7 +858,7 @@ const MixMemoOutReport = () => {
         const printWindow = window.open("", "", "height=1000,width=1200");
         if (!printWindow) return;
 
-        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Mix Memo Out Report"))}</title>`);
+        printWindow.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(t("Memo Out Report"))}</title>`);
         printWindow.document.write(`<style>${GROUPED_PRINT_STYLES}</style>`);
         printWindow.document.write("</head><body>");
         printWindow.document.write(headerHtml);
@@ -1249,7 +1249,7 @@ const MixMemoOutReport = () => {
         if (!res?.success) toast.error(t("Excel export failed."));
     };
 
-    document.title = `${t("Mix Memo Report")} | DiaJewSoft`;
+    document.title = `${t("Memo Report")} | DiaJewSoft`;
 
     return (
         <React.Fragment>
@@ -1257,12 +1257,12 @@ const MixMemoOutReport = () => {
 
             <div className="page-content">
                 <Container fluid>
-                    <BreadCrumb title={t("Mix Memo Report")} pageTitle={t("Parcel Reports")} />
+                    <BreadCrumb title={t("Memo Report")} pageTitle={t("Parcel Reports")} />
 
                     <div className="card stock-search-header-bar d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between mb-3 p-3 rounded-3 shadow-sm border gap-2">
                         <h5 className="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
                             <i className={hasSearched ? "ri-database-2-line fs-20 text-primary" : "ri-search-eye-line fs-20 text-primary"} />
-                            {hasSearched ? t("Mix Memo Report Results") : t("Mix Memo Report Filters")}
+                            {hasSearched ? t("Memo Report Results") : t("Memo Report Filters")}
                         </h5>
 
                         <div className="d-flex flex-wrap gap-2">
@@ -1679,7 +1679,7 @@ const MixMemoOutReport = () => {
                                             </div>
                                         </div>
                                         <div className="col-12 col-sm-3 text-sm-end">
-                                            <div className="fs-5 fw-bold">{t("Mix Memo Out Report")}</div>
+                                            <div className="fs-5 fw-bold">{t("Memo Out Report")}</div>
                                             <div className="small text-muted">
                                                 <div>
                                                     <strong>{t("From")}:</strong> {filters.fromDate}
