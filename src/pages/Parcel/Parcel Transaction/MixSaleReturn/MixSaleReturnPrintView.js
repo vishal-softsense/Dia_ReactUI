@@ -12,6 +12,10 @@ import {
 } from "../../../../helpers/reportCompanyDefaults";
 import { getVal } from "../../../../printFormats/shared/printUtils";
 import MixSaleRtnPrintUsaFormat from "../../../../printFormats/mixSaleReturn/MixSaleRtnPrintUsaFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 
 // MVC MixSaleReturnPartial/MixSaleRtnPrintInv → MixSaleRtnPrint_USA
 const MixSaleReturnPrintView = () => {
@@ -62,15 +66,22 @@ const MixSaleReturnPrintView = () => {
 
   const items = useMemo(() => data?.items || data?.Items || [], [data]);
   const totals = useMemo(() => {
+    let qty = 0;
     let wt = 0;
     let amount = 0;
     items.forEach((it) => {
+      qty += Number(getVal(it, "Pcs", "pcs", "Qty", "qty")) || 0;
       wt += Number(getVal(it, "Carats", "carats", "Weight", "weight")) || 0;
       amount +=
         Number(getVal(it, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount")) || 0;
     });
-    return { wt, amount };
+    return { qty, wt, amount };
   }, [items]);
+
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
 
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
@@ -83,9 +94,10 @@ const MixSaleReturnPrintView = () => {
     ? `MixSaleRtn_${invDisplay}_${partyDisplay}`
     : `MixSaleRtn_${invDisplay || "Print"}`;
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const prevTitle = document.title;
     document.title = pdfFileName;
+    await waitForPrintThumbImages("mix-sale-rtn-print-area");
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
@@ -147,13 +159,27 @@ const MixSaleReturnPrintView = () => {
               margin: "0 auto"
             }}
           >
-            <MixSaleRtnPrintUsaFormat
-              data={data}
-              items={items}
-              totals={totals}
-              company={company}
-              logoUrl={logoUrl}
-            />
+            {hasAnyJewellery ? (
+              <JewSalePrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+                documentTitle="JEWELLERY SALE RETURN"
+                numberLabel="Invoice # :"
+                showPaymentInstructions
+                overflowThreshold={5}
+              />
+            ) : (
+              <MixSaleRtnPrintUsaFormat
+                data={data}
+                items={items}
+                totals={totals}
+                company={company}
+                logoUrl={logoUrl}
+              />
+            )}
           </div>
         </Container>
 
@@ -165,13 +191,13 @@ const MixSaleReturnPrintView = () => {
             font-family: Verdana, Arial, sans-serif !important;
           }
           @media print {
-            @page { size: Letter portrait; margin: 0; }
+            @page { size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"}; margin: ${hasAnyJewellery ? "0" : "6mm 8mm"}; }
             html, body {
               background: #fff !important;
               margin: 0 !important;
               padding: 0 !important;
               height: auto !important;
-              overflow: hidden !important;
+              overflow: visible !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
@@ -196,14 +222,14 @@ const MixSaleReturnPrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: 6mm 8mm !important;
+              padding: ${hasAnyJewellery ? "8mm 10mm" : "0"} !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
               background: #fff !important;
               color: #000 !important;
               box-sizing: border-box !important;
-              zoom: 0.88;
+              ${hasAnyJewellery ? "" : "zoom: 0.88;"}
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-usa-page {
               min-height: 0 !important;
@@ -215,10 +241,9 @@ const MixSaleReturnPrintView = () => {
             #mix-sale-rtn-print-area .mix-sale-rtn-item-row td,
             #mix-sale-rtn-print-area .mix-sale-rtn-empty-row td {
               height: 20px !important;
-              max-height: 20px !important;
-              line-height: 20px !important;
-              padding-top: 0 !important;
-              padding-bottom: 0 !important;
+              line-height: 1.2 !important;
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
             }
             #mix-sale-rtn-print-area th {
               background-color: #BFBFBF !important;
@@ -228,13 +253,23 @@ const MixSaleReturnPrintView = () => {
             #mix-sale-rtn-print-area .mix-sale-rtn-print-page-next {
               margin-top: 10px !important;
             }
-            #mix-sale-rtn-print-area .mix-sale-rtn-usa-page:last-child {
+            #mix-sale-rtn-print-area .mix-sale-rtn-usa-page:last-child,
+            #mix-sale-rtn-print-area .jew-sale-usa-page:last-child {
               page-break-after: avoid !important;
               break-after: avoid !important;
             }
-            #mix-sale-rtn-print-area .mix-sale-rtn-footer-block {
+            #mix-sale-rtn-print-area .mix-sale-rtn-footer-block,
+            #mix-sale-rtn-print-area .jew-sale-usa-footer-block {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+            }
+            #mix-sale-rtn-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
+              max-width: 100% !important;
+              object-fit: contain !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
             }
             #mix-sale-rtn-print-area .mix-sale-rtn-usa-root {
               margin-bottom: 0 !important;

@@ -10,7 +10,7 @@ import {
   resolveCompanyLogoUrl
 } from "../../../../helpers/reportCompanyDefaults";
 import { getVal } from "../../../../printFormats/shared/printUtils";
-import PrintDocumentStyles from "../../../../printFormats/shared/PrintDocumentStyles";
+import SalePrintStyles from "../../../../printFormats/solitaireSale/SalePrintStyles";
 import { isLandscapePrintFormat, resolvePrintComponent } from "../../../../printFormats/registry";
 
 const SolitaireSaleReturnPrintView = () => {
@@ -142,19 +142,12 @@ const SolitaireSaleReturnPrintView = () => {
           </div>
         </Container>
 
-        <PrintDocumentStyles printAreaId="salereturn-print-area" landscape={isLandscape} />
-        <style>{`
-          @media screen {
-            #salereturn-print-area.salereturn-print-sheet {
-              background: #fff !important;
-              color: #000 !important;
-              --vz-body-color: #000;
-              --bs-body-color: #000;
-              --vz-heading-color: #000;
-              --bs-heading-color: #000;
-            }
-          }
-        `}</style>
+        <SalePrintStyles
+          printAreaId="salereturn-print-area"
+          sheetClass="salereturn-print-sheet"
+          isLandscape={isLandscape}
+          saleFormat={saleFormat}
+        />
         <ToastContainer autoClose={2000} />
       </div>
     </React.Fragment>

@@ -3,8 +3,8 @@ import { fmt, fmtCarat, fmtCaratNum, fmtDateMMM, fmtNum, getVal, paginateVariabl
 
 // MVC Views/MixSaleReturnPartial/MixSaleRtnPrint_USA.cshtml — same-to-same
 const SINGLE_PAGE = 18;
-const FIRST_PAGE = 26;
-const MIDDLE_PAGE = 24;
+const FIRST_PAGE = 30;
+const MIDDLE_PAGE = 32;
 const LAST_PAGE = 16;
 const COL_COUNT = 8;
 
@@ -19,7 +19,7 @@ const td = {
   border: "2px solid #A2A1A1",
   padding: "0 6px",
   textAlign: "center",
-  height: 24,
+  height: 20,
   verticalAlign: "middle"
 };
 const itemTh = { ...th };
@@ -55,7 +55,13 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
         <tbody>
           <tr>
             <td style={{ width: "55%", verticalAlign: "top" }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" style={{ height: 90, width: 110 }} /> : null}
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  style={{ width: 110, maxWidth: "100%", height: "auto", maxHeight: 100, objectFit: "contain", display: "block" }}
+                />
+              ) : null}
               <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 11, fontWeight: "bold" }}>
                 <div style={{ fontSize: 14 }}>{company.companyName}</div>
                 <div>{company.companyAddress}</div>
@@ -126,7 +132,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
         </tbody>
       </table>
 
-      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 12, marginTop: 8 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 8, marginTop: 6 }}>
         <tbody>
           <tr style={{ height: 8 }}>
             {["Bill To", "Ship To"].map((label, i) => (
@@ -145,7 +151,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                   >
                     {label}
                   </div>
-                  <table style={{ width: "100%", height: 120, borderCollapse: "collapse" }}>
+                  <table style={{ width: "100%", height: 100, borderCollapse: "collapse" }}>
                     <tbody>
                       <tr>
                         <td style={{ padding: 5, verticalAlign: "top", fontSize: 14 }}>
@@ -168,7 +174,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
 
       <table
         className="mix-sale-rtn-meta"
-        style={{ width: "100%", borderCollapse: "collapse", marginBottom: 8, fontSize: 10, border: "2px solid #A2A1A1" }}
+        style={{ width: "100%", borderCollapse: "collapse", marginBottom: 6, fontSize: 10, border: "2px solid #A2A1A1" }}
       >
         <thead>
           <tr>
@@ -180,7 +186,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
           </tr>
         </thead>
         <tbody>
-          <tr style={{ height: 35 }}>
+          <tr style={{ height: 28 }}>
             <td style={td}>{getVal(data, "SalesPersons", "salesPersons", "SalesPerson")}</td>
             <td style={td}>{getVal(data, "DueDays", "dueDays")}</td>
             <td style={td}>{fmtDateMMM(getVal(data, "DueDate", "dueDate"))}</td>
@@ -222,7 +228,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                     ["Sr No", "6%"],
                     ["InvNo", "9%"],
                     ["Stock Id", "11%"],
-                    ["ItemName", "25%"],
+                    ["ItemName", "26%"],
                     ["Pcs", "6%"],
                     ["Carats/Qty", "14%"],
                     ["Price/Carat", "14%"],
@@ -262,37 +268,27 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                 ))}
 
                 {/* Empty rows — always fill to page capacity (MVC: complete set for any record count) */}
-                {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i) => (
-                  <tr key={`e-${i}`} className="mix-sale-rtn-empty-row">
-                    <td
-                      style={{
-                        borderLeft: "1px solid #000",
-                        borderRight: "none",
-                        borderTop: "none",
-                        borderBottom: "none",
-                        height: 24
-                      }}
-                    >
-                      &nbsp;
-                    </td>
-                    {Array.from({ length: COL_COUNT - 2 }).map((__, c) => (
-                      <td key={c} style={{ border: "none", height: 24 }}>
-                        &nbsp;
-                      </td>
-                    ))}
-                    <td
-                      style={{
-                        borderRight: "1px solid #000",
-                        borderLeft: "none",
-                        borderTop: "none",
-                        borderBottom: "none",
-                        height: 24
-                      }}
-                    >
-                      &nbsp;
-                    </td>
-                  </tr>
-                ))}
+                {Array.from({ length: Math.max(0, fillTo - pageItems.length) }).map((_, i, arr) => {
+                  const isLastEmpty = i === arr.length - 1;
+                  return (
+                    <tr key={`e-${i}`} className="mix-sale-rtn-empty-row">
+                      {Array.from({ length: COL_COUNT }).map((__, c) => (
+                        <td
+                          key={c}
+                          style={{
+                            borderLeft: "2px solid #A2A1A1",
+                            borderRight: "2px solid #A2A1A1",
+                            borderTop: "none",
+                            borderBottom: !isLastPage && isLastEmpty ? "2px solid #A2A1A1" : "none",
+                            height: 20
+                          }}
+                        >
+                          &nbsp;
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
 
                 {isLastPage && (
                   <>
@@ -340,7 +336,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
 
             {isLastPage && (
               <div className="mix-sale-rtn-footer-block">
-                <table style={{ width: "100%", marginTop: 10 }}>
+                <table style={{ width: "100%", marginTop: 6 }}>
                   <tbody>
                     <tr>
                       <td style={{ width: "60%", verticalAlign: "top" }}>
@@ -373,8 +369,8 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                           </tbody>
                         </table>
                       </td>
-                      <td style={{ width: "40%", textAlign: "right", paddingBottom: 10 }}>
-                        <div style={{ marginTop: 60, fontWeight: "bold" }}>
+                      <td style={{ width: "40%", textAlign: "right", paddingBottom: 6 }}>
+                        <div style={{ marginTop: 32, fontWeight: "bold" }}>
                           <span style={{ fontSize: 15 }}>Signature</span>
                           &nbsp;
                           <span
@@ -396,7 +392,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
                     style={{
                       fontSize: 12,
                       textAlign: "justify",
-                      margin: "13px 0",
+                      margin: "6px 0",
                       fontFamily: "Segoe UI, Verdana, Arial, sans-serif",
                       wordSpacing: 5
                     }}
@@ -411,7 +407,7 @@ const MixSaleRtnPrintUsaFormat = ({ data, items, totals, company, logoUrl }) => 
               style={{
                 position: "relative",
                 fontSize: 12,
-                marginTop: 20,
+                marginTop: 8,
                 fontWeight: "bold",
                 textAlign: "center"
               }}

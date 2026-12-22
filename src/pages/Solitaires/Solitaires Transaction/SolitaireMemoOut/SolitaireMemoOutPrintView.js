@@ -225,7 +225,7 @@ const SolitaireMemoOutPrintView = () => {
               padding: 0 !important;
               border: none !important;
               box-shadow: none !important;
-              zoom: 0.90 !important;
+              zoom: 0.94 !important;
             }
             #memo-out-print-area .invoice-top-table th,
             #memo-out-print-area .invoice-item-table th {
@@ -234,11 +234,13 @@ const SolitaireMemoOutPrintView = () => {
               print-color-adjust: exact !important;
             }
             #memo-out-print-area .usa-single-sheet {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 266mm !important;
               page-break-after: always !important;
               break-after: page !important;
               page-break-inside: auto !important;
               break-inside: auto !important;
-              min-height: 0 !important;
               height: auto !important;
               padding-top: 0 !important;
             }
@@ -268,7 +270,7 @@ const SolitaireMemoOutPrintView = () => {
               padding: 0 !important;
               border: none !important;
               box-shadow: none !important;
-              zoom: 0.72 !important;
+              zoom: 0.84 !important;
             }
             #memo-out-print-area .classic-copy {
               width: 100% !important;
@@ -304,8 +306,12 @@ const SolitaireMemoOutPrintView = () => {
               height: 14px !important;
             }
             #memo-out-print-area .classic-logo {
-              max-height: 72px !important;
-              width: 90px !important;
+              width: 105px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: 92px !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #memo-out-print-area .classic-qr {
               height: 40px !important;
@@ -384,8 +390,12 @@ const SolitaireMemoOutPrintView = () => {
               break-inside: avoid !important;
             }
             #memo-out-print-area .sp-company-logo {
-              max-height: 72px !important;
-              width: 88px !important;
+              width: 105px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: 92px !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #memo-out-print-area .sp-memo-box td {
               height: 40px !important;
@@ -398,8 +408,8 @@ const SolitaireMemoOutPrintView = () => {
               font-size: 10px !important;
             }
             #memo-out-print-area .sp-footer-wrap {
-              margin-top: 100px !important;
-              margin-bottom: 48px !important;
+              margin-top: 24px !important;
+              margin-bottom: 0 !important;
               page-break-before: avoid !important;
               break-before: avoid !important;
             }
@@ -410,7 +420,6 @@ const SolitaireMemoOutPrintView = () => {
         <style>{`
           @media screen {
             #memo-out-print-area {
-              background: #e9eef2;
               padding: 16px 12px 28px;
               border-radius: 4px;
             }

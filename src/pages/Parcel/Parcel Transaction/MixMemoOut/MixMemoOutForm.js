@@ -190,7 +190,12 @@ const emptyItem = () => ({
   spCarats: "",
   returnCarats: "",
   stockType: "Diamond",
-  invDescription: ""
+  invDescription: "",
+  shape: "",
+  color: "",
+  clarity: "",
+  size: "",
+  sieve: ""
 });
 
 const mapBasic = (list = []) =>
@@ -218,11 +223,30 @@ const resolveSelectValue = (options = [], rawValue, ...fallbacks) => {
   return matched ? matched.value : String(raw);
 };
 
+const getSpecOption = (options = [], rawValue) => {
+  if (rawValue == null || rawValue === "") return null;
+  const val = String(rawValue).trim();
+  if (!val) return null;
+  const needle = val.toLowerCase();
+  return (
+    (options || []).find((o) => {
+      const v = String(o?.value ?? "").trim().toLowerCase();
+      const l = String(o?.label ?? "").trim().toLowerCase();
+      return v === needle || l === needle;
+    }) || { value: val, label: val }
+  );
+};
+
 const mapItemFromApi = (r, idx) => ({
   rowId: getStrVal(r, "rowId", "RowId") || nextRowId(),
   srNo: idx + 1,
   lotNo: getStrVal(r, "LotNo"),
   itemName: getStrVal(r, "ItemName"),
+  shape: getStrVal(r, "PShape", "Shape", "ShapeId"),
+  color: getStrVal(r, "PColor", "Color", "ColorId"),
+  clarity: getStrVal(r, "PClarity", "Clarity", "ClarityId"),
+  size: getStrVal(r, "PSize", "Size", "SizeId"),
+  sieve: getStrVal(r, "PSieve", "Sieve", "SieveId"),
   weight: getNumVal(r, "Weight", "Carats"),
   availableCarats: getLotAvailableCarats(r) || getNumVal(r, "Weight", "Carats"),
   pcs: getNumVal(r, "Pcs") || 0,
@@ -245,6 +269,20 @@ const mapItemsForApi = (rows) =>
     SrNo: i + 1,
     LotNo: r.lotNo,
     ItemName: r.itemName,
+    Shape: r.shape || "",
+    ShapeId: r.shape || "",
+    PShape: r.shape || "",
+    Color: r.color || "",
+    ColorId: r.color || "",
+    PColor: r.color || "",
+    Clarity: r.clarity || "",
+    ClarityId: r.clarity || "",
+    PClarity: r.clarity || "",
+    Size: r.size || "",
+    PSize: r.size || "",
+    Sieve: r.sieve || "",
+    SieveId: r.sieve || "",
+    PSieve: r.sieve || "",
     Weight: toNum(r.weight),
     Pcs: toNum(r.pcs),
     MRP: toNum(r.mrp),
@@ -272,6 +310,11 @@ const getRowStatusStyle = (status) => {
 const ITEM_COLUMNS = [
   { key: "lotNo", label: "LotNo" },
   { key: "itemName", label: "ItemName" },
+  { key: "shape", label: "Shape" },
+  { key: "color", label: "Color" },
+  { key: "clarity", label: "Clarity" },
+  { key: "size", label: "Size" },
+  { key: "sieve", label: "Sieve" },
   { key: "weight", label: "Weight", align: "end", isCarat: true, footer: "weight" },
   { key: "pcs", label: "Pcs", align: "end", footer: "pcs" },
   { key: "rate", label: "Rate", align: "end", decimals: 2, footer: "avgRate" },
@@ -462,6 +505,11 @@ const MixMemoOutForm = ({ mode = "add" }) => {
   const [subTypeOpts, setSubTypeOpts] = useState([]);
   const [categoryOpts, setCategoryOpts] = useState([]);
   const [currencyOpts, setCurrencyOpts] = useState([]);
+  const [shapeOpts, setShapeOpts] = useState([]);
+  const [colorOpts, setColorOpts] = useState([]);
+  const [clarityOpts, setClarityOpts] = useState([]);
+  const [sizeOpts, setSizeOpts] = useState([]);
+  const [sieveOpts, setSieveOpts] = useState([]);
 
   const [partyInput, setPartyInput] = useState("");
   const [partyOpts, setPartyOpts] = useState([]);
@@ -843,10 +891,31 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     const subs = mapBasicWithNameAsValue(d.SubType || d.subType);
     const cats = mapBasicWithNameAsValue(d.Category || d.category);
     const curs = mapBasic(d.CurrencyList || d.currencyList);
+    const shapes = mapBasicWithNameAsValue(d.Shape || d.shape);
+    const colors = mapBasicWithNameAsValue(d.Color || d.color);
+    const clarities = mapBasicWithNameAsValue(d.Clarity || d.clarity);
+    const sizes = mapBasicWithNameAsValue(d.Size || d.size);
+    const sieves = mapBasicWithNameAsValue(d.Sieve || d.sieve);
     setSubTypeOpts(subs);
     setCategoryOpts(cats);
     setCurrencyOpts(curs);
-    return { types: INV_TYPE_OPTS, subs, cats, curs, defaultCurrencyCode: d.DefaultCurrencyCode || d.defaultCurrencyCode };
+    setShapeOpts(shapes);
+    setColorOpts(colors);
+    setClarityOpts(clarities);
+    setSizeOpts(sizes);
+    setSieveOpts(sieves);
+    return {
+      types: INV_TYPE_OPTS,
+      subs,
+      cats,
+      curs,
+      shapes,
+      colors,
+      clarities,
+      sizes,
+      sieves,
+      defaultCurrencyCode: d.DefaultCurrencyCode || d.defaultCurrencyCode
+    };
   };
 
   const loadDetail = async (pageData = null) => {
@@ -1063,6 +1132,9 @@ const MixMemoOutForm = ({ mode = "add" }) => {
         showWarning(t("Not enough stock in hand to make sale or memo."));
       }
 
+      const resolvedStockType = getStrVal(lot, "StockType") || "Diamond";
+      const isJewellery = resolvedStockType.toLowerCase() === "jewellery";
+
       setEntry((prev) =>
         recalcEntryAmount({
           ...prev,
@@ -1077,7 +1149,12 @@ const MixMemoOutForm = ({ mode = "add" }) => {
           less1: prev.less1 === "" || prev.less1 == null ? "0" : prev.less1,
           less2: prev.less2 === "" || prev.less2 == null ? "0" : prev.less2,
           less3: prev.less3 === "" || prev.less3 == null ? "0" : prev.less3,
-          stockType: getStrVal(lot, "StockType") || "Diamond",
+          shape: isJewellery ? "" : resolveSelectValue(shapeOpts, getStrVal(lot, "Shape", "ShapeId")),
+          color: isJewellery ? "" : resolveSelectValue(colorOpts, getStrVal(lot, "Color", "ColorId")),
+          clarity: isJewellery ? "" : resolveSelectValue(clarityOpts, getStrVal(lot, "Clarity", "ClarityId")),
+          size: isJewellery ? "" : resolveSelectValue(sizeOpts, getStrVal(lot, "Size", "SizeId")),
+          sieve: isJewellery ? "" : resolveSelectValue(sieveOpts, getStrVal(lot, "Sieve", "SieveId")),
+          stockType: resolvedStockType,
           invDescription: getStrVal(lot, "InvDescription")
         })
       );
@@ -1703,7 +1780,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={6} lg={2}>
+                        <Col xs={12} sm={6} lg={3}>
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("ITEM NAME")}</Label>
                             <Input
@@ -1715,7 +1792,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={6} lg={2}>
+                        <Col xs={12} sm={6} lg={3}>
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("ITEMDESCRIPTION")}</Label>
                             <Input
@@ -1741,6 +1818,85 @@ const MixMemoOutForm = ({ mode = "add" }) => {
                             >
                               {editIndex >= 0 ? t("Update Item") : t("Add Item")}
                             </Button>
+                          </FormGroup>
+                        </Col>
+                      </Row>
+
+                      {/* Row 2: Sieve & 4C/Size descriptions */}
+                      <Row className="g-2 mb-2 align-items-end">
+                        <Col xs={6} sm={4} md={2}>
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SHAPE")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={shapeOpts}
+                              value={getSpecOption(shapeOpts, entry.shape)}
+                              onChange={(o) => onEntryChange("shape", o?.value || "")}
+                              placeholder={t("Shape")}
+                              isClearable
+                              menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                              menuPosition="fixed"
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={2}>
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("COLOR")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={colorOpts}
+                              value={getSpecOption(colorOpts, entry.color)}
+                              onChange={(o) => onEntryChange("color", o?.value || "")}
+                              placeholder={t("Color")}
+                              isClearable
+                              menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                              menuPosition="fixed"
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={2}>
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("CLARITY")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={clarityOpts}
+                              value={getSpecOption(clarityOpts, entry.clarity)}
+                              onChange={(o) => onEntryChange("clarity", o?.value || "")}
+                              placeholder={t("Clarity")}
+                              isClearable
+                              menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                              menuPosition="fixed"
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={3}>
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIZE")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={sizeOpts}
+                              value={getSpecOption(sizeOpts, entry.size)}
+                              onChange={(o) => onEntryChange("size", o?.value || "")}
+                              placeholder={t("Size")}
+                              isClearable
+                              menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                              menuPosition="fixed"
+                            />
+                          </FormGroup>
+                        </Col>
+                        <Col xs={6} sm={4} md={3}>
+                          <FormGroup className="mb-2 mb-sm-0">
+                            <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIEVE")}</Label>
+                            <Select
+                              styles={customStyles}
+                              options={sieveOpts}
+                              value={getSpecOption(sieveOpts, entry.sieve)}
+                              onChange={(o) => onEntryChange("sieve", o?.value || "")}
+                              placeholder={t("Sieve")}
+                              isClearable
+                              menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                              menuPosition="fixed"
+                            />
                           </FormGroup>
                         </Col>
                       </Row>

@@ -74,7 +74,7 @@ const IndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
               </tr>
               <tr>
                 <td style={{ fontWeight: "bold" }}>Broker :</td>
-                <td>{getVal(data, "BrokerName", "brokerName") || "DIRECT"}</td>
+                <td>{getVal(data, "BrokerName", "brokerName")}</td>
                 <td style={{ fontWeight: "bold" }}>No :</td>
                 <td>{getVal(data, "InvNo", "invNo")}</td>
               </tr>
@@ -143,14 +143,42 @@ const IndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
 
               {isLastPage ? (
                 <tr className="india-dual-total-row">
-                  <td colSpan={2} style={{ ...cell, textAlign: "left", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td
+                    colSpan={2}
+                    style={{
+                      ...cell,
+                      borderTop: "2px solid #4c4c4c",
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "left",
+                      fontWeight: "bold",
+                      fontSize: 10.5
+                    }}
+                  >
                     Total:
                   </td>
-                  <td colSpan={2} style={{ ...cell, textAlign: "right", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td
+                    colSpan={2}
+                    style={{
+                      ...cell,
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "right",
+                      fontWeight: "bold",
+                      fontSize: 10.5
+                    }}
+                  >
                     {fmtSolitaireCarat(totals.wt)}
                   </td>
-                  <td colSpan={8} style={cell} />
-                  <td colSpan={3} style={{ ...cell, textAlign: "right", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td colSpan={8} style={{ ...cell, borderBottom: "2px solid #4c4c4c" }} />
+                  <td
+                    colSpan={3}
+                    style={{
+                      ...cell,
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "right",
+                      fontWeight: "bold",
+                      fontSize: 10.5
+                    }}
+                  >
                     {fmtNum(totals.amount, 2)}
                   </td>
                 </tr>
@@ -169,7 +197,7 @@ const IndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
                 </td>
                 <td style={{ width: "20%" }} />
                 <td style={{ width: "40%", textAlign: "center", verticalAlign: "bottom" }}>
-                  <div className="india-dual-sign-line">For, {company.companyName}</div>
+                  <div className="india-dual-sign-line">{company.companyName}</div>
                 </td>
               </tr>
             </tbody>

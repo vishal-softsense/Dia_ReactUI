@@ -11,14 +11,17 @@ import {
 // MVC ParcelMemoIndia_SideBySideDualFormat.cshtml
 // One landscape sheet = left copy + right copy of the SAME page; next sheet = next 30 rows
 const PAGE_SIZE = 30;
+const COL_WIDTHS = ["4%", "8%", "6%", "5%", "6%", "6%", "6%", "6%", "6%", "6%", "5%", "8%", "12%", "6%", "10%"];
 
 const cell = {
   border: "1px solid #000",
-  padding: "3px 2px",
+  padding: "2px 2px",
   fontSize: 8,
+  lineHeight: 1.15,
   textAlign: "center",
   whiteSpace: "nowrap",
   overflow: "hidden",
+  textOverflow: "ellipsis",
   verticalAlign: "middle"
 };
 
@@ -102,6 +105,11 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
 
         <div className="india-dual-table-section">
           <table className="india-dual-data-table">
+            <colgroup>
+              {COL_WIDTHS.map((w, idx) => (
+                <col key={idx} style={{ width: w }} />
+              ))}
+            </colgroup>
             <thead>
               <tr>
                 {[
@@ -164,14 +172,42 @@ const MixMemoIndiaDualFormat = ({ data, items, totals, company, logoUrl }) => {
 
               {isLastPage ? (
                 <tr className="india-dual-total-row">
-                  <td colSpan={2} style={{ ...cell, textAlign: "left", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td
+                    colSpan={2}
+                    style={{
+                      ...cell,
+                      borderTop: "2px solid #4c4c4c",
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "left",
+                      fontWeight: "bold",
+                      fontSize: 9.5
+                    }}
+                  >
                     Total :
                   </td>
-                  <td colSpan={2} style={{ ...cell, textAlign: "right", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td
+                    colSpan={2}
+                    style={{
+                      ...cell,
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "right",
+                      fontWeight: "bold",
+                      fontSize: 9.5
+                    }}
+                  >
                     {fmtCarat(totals?.wt)}
                   </td>
-                  <td colSpan={8} style={cell} />
-                  <td colSpan={3} style={{ ...cell, textAlign: "right", fontWeight: "bold", fontSize: 9.5 }}>
+                  <td colSpan={8} style={{ ...cell, borderBottom: "2px solid #4c4c4c" }} />
+                  <td
+                    colSpan={3}
+                    style={{
+                      ...cell,
+                      borderBottom: "2px solid #4c4c4c",
+                      textAlign: "right",
+                      fontWeight: "bold",
+                      fontSize: 9.5
+                    }}
+                  >
                     {fmtNum(grandTotal, 2)}
                   </td>
                 </tr>

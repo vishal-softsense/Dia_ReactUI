@@ -18,6 +18,10 @@ import MixMemoUsaFormat from "../../../../printFormats/mixMemo/MixMemoUsaFormat"
 import MixMemoStellaFormat from "../../../../printFormats/mixMemo/MixMemoStellaFormat";
 import MixMemoIndiaDualFormat from "../../../../printFormats/mixMemo/MixMemoIndiaDualFormat";
 import MixMemoIndiaSingleFormat from "../../../../printFormats/mixMemo/MixMemoIndiaSingleFormat";
+import JewSalePrintUsaFormat, {
+  isJewelleryMixRow,
+  waitForPrintThumbImages
+} from "../../../../printFormats/mixSale/JewSalePrintUsaFormat";
 
 // MVC mix-memo/MixMemoOutPrintInv → MixMemoOutPrint_USA / Single / Dual
 const MixMemoOutPrintView = () => {
@@ -98,26 +102,42 @@ const MixMemoOutPrintView = () => {
     return { qty, wt, grossWt, tdc, balanceWt, amount };
   }, [items, isCurrentStatus]);
 
+  const isPureJewellery = useMemo(
+    () => items.length > 0 && items.every(isJewelleryMixRow),
+    [items]
+  );
+  const hasAnyJewellery = useMemo(
+    () => items.some(isJewelleryMixRow),
+    [items]
+  );
+
   const logoUrl = resolveCompanyLogoUrl(company?.companyLogo);
   const formatParam = searchParams.get("format") || searchParams.get("Format") || "";
   const memoFormat = formatParam || company?.mixMemoPrintFormat || "MixMemoUSA";
   // MVC Current Status always uses MemoRandumPending (USA-style Memorandum layout) — not Dual
-  const FormatComponent = isCurrentStatus
+  const ResolvedFormat = isCurrentStatus
     ? MixMemoUsaFormat
     : resolvePrintComponent("mixMemo", memoFormat, { itemCount: items.length });
-  const isLandscape = !isCurrentStatus && isLandscapePrintFormat(memoFormat);
+  // Any Jewellery item (pure or mixed) prints exact MVC Jewellery_MemoOuttUSA_Print so Item Photo, Gross Wt & Diamond Wt always appear.
+  // Diamond-only invoices keep 100% untouched MixMemoUSA / Dual / Stella / India formats.
+  const useJewMemoFormat = isPureJewellery || hasAnyJewellery;
+  const FormatComponent = useJewMemoFormat ? JewSalePrintUsaFormat : ResolvedFormat;
+  const isLandscape = !useJewMemoFormat && !isCurrentStatus && isLandscapePrintFormat(memoFormat);
   // MixMemoUSA with <11 lines resolves to Dual; keep both copies on one Letter page
   const isDualFormat =
+    !useJewMemoFormat &&
     !isCurrentStatus &&
     (FormatComponent === MixMemoDualFormat ||
       normalizeFormatName(memoFormat) === "MixMemoDual");
-  const isUsaFormat = FormatComponent === MixMemoUsaFormat;
-  const isStellaFormat = FormatComponent === MixMemoStellaFormat;
+  const isUsaFormat = !useJewMemoFormat && FormatComponent === MixMemoUsaFormat;
+  const isStellaFormat = !useJewMemoFormat && FormatComponent === MixMemoStellaFormat;
   const isIndiaDual =
+    !useJewMemoFormat &&
     !isCurrentStatus &&
     (FormatComponent === MixMemoIndiaDualFormat ||
       normalizeFormatName(memoFormat) === "Mix Memo India_SideBySideDual Format");
   const isIndiaSingle =
+    !useJewMemoFormat &&
     !isCurrentStatus &&
     (FormatComponent === MixMemoIndiaSingleFormat ||
       normalizeFormatName(memoFormat) === "Mix Memo India_Single Format");
@@ -138,9 +158,10 @@ const MixMemoOutPrintView = () => {
       ? `MixMemoOut_${invDisplay}_${partyDisplay}`
       : `MixMemoOut_${invDisplay || "Print"}`;
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const prevTitle = document.title;
     document.title = pdfFileName;
+    await waitForPrintThumbImages("mix-memo-out-print-area");
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
@@ -203,14 +224,29 @@ const MixMemoOutPrintView = () => {
             }}
           >
             {FormatComponent ? (
-              <FormatComponent
-                data={data}
-                items={items}
-                totals={totals}
-                company={company}
-                logoUrl={logoUrl}
-                isCurrentStatus={isCurrentStatus}
-              />
+              useJewMemoFormat ? (
+                <JewSalePrintUsaFormat
+                  data={data}
+                  items={items}
+                  totals={totals}
+                  company={company}
+                  logoUrl={logoUrl}
+                  documentTitle="JEWELLERY MEMORANDUM"
+                  numberLabel="Memo # :"
+                  showPaymentInstructions={false}
+                  showStatusColumns
+                  overflowThreshold={7}
+                />
+              ) : (
+                <FormatComponent
+                  data={data}
+                  items={items}
+                  totals={totals}
+                  company={company}
+                  logoUrl={logoUrl}
+                  isCurrentStatus={isCurrentStatus}
+                />
+              )
             ) : (
               <div className="text-center text-muted py-5">{t("Print format is not registered.")}</div>
             )}
@@ -264,9 +300,16 @@ const MixMemoOutPrintView = () => {
             font-size: 13px;
             color: #000;
           }
+          .mix-memo-dual-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 274mm;
+            box-sizing: border-box;
+          }
           @media print {
             @page {
-              size: ${isLandscape ? "A4 landscape" : "Letter portrait"};
+              size: ${isLandscape ? "A4 landscape" : (useJewMemoFormat || isDualFormat) ? "A4 portrait" : "Letter portrait"};
               margin: 0;
             }
             html, body {
@@ -300,17 +343,16 @@ const MixMemoOutPrintView = () => {
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
-              padding: ${
-                isLandscape
-                  ? "5mm"
-                  : isDualFormat
-                    ? "4mm 6mm"
-                    : isStellaFormat
-                      ? "4mm 7mm"
-                      : isFullMemoFormat
-                        ? "5mm 8mm"
-                        : "8mm"
-              } !important;
+              padding: ${isLandscape
+              ? "5mm"
+              : isDualFormat
+                ? "8mm 8mm"
+                : isStellaFormat
+                  ? "4mm 7mm"
+                  : isFullMemoFormat
+                    ? "5mm 8mm"
+                    : "8mm"
+            } !important;
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
@@ -319,7 +361,7 @@ const MixMemoOutPrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              ${isStellaFormat ? "zoom: 0.88;" : isUsaFormat ? "zoom: 0.88;" : ""}
+              ${isStellaFormat ? "zoom: 0.94;" : isUsaFormat ? (isCurrentStatus ? "zoom: 0.88;" : "zoom: 0.92;") : ""}
             }
             #mix-memo-out-print-area,
             #mix-memo-out-print-area * {
@@ -339,6 +381,12 @@ const MixMemoOutPrintView = () => {
               line-height: 1.25 !important;
               margin-bottom: 2px !important;
             }
+            #mix-memo-out-print-area .mix-memo-usa-page:not(.mix-memo-curstatus-page) {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 280mm !important;
+              box-sizing: border-box !important;
+            }
             #mix-memo-out-print-area .mix-memo-usa-page,
             #mix-memo-out-print-area .mix-memo-stella-page {
               page-break-inside: auto !important;
@@ -346,16 +394,36 @@ const MixMemoOutPrintView = () => {
               margin: 0 !important;
               padding: 0 !important;
             }
+            #mix-memo-out-print-area .mix-sale-item-thumb.jew-sale-item-thumb {
+              width: 90px !important;
+              height: 65px !important;
+              max-width: 100% !important;
+              object-fit: contain !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #mix-memo-out-print-area .jew-sale-usa-page:last-child {
+              page-break-after: avoid !important;
+              break-after: avoid !important;
+            }
+            #mix-memo-out-print-area .jew-sale-usa-footer-block {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+            }
             #mix-memo-out-print-area .mix-memo-usa-logo,
             #mix-memo-out-print-area .mix-memo-stella-logo {
-              width: 80px !important;
-              max-height: 70px !important;
+              width: 90px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: none !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #mix-memo-out-print-area .mix-memo-address-box {
               margin: 0 !important;
               padding: ${isFullMemoFormat ? "4px 10px 6px 8px" : isDualFormat ? "2px 8px 3px 6px" : "8px 15px 12px 10px"} !important;
-              height: ${isDualFormat ? "68px" : isStellaFormat ? "102px" : isFullMemoFormat ? "115px" : "150px"} !important;
-              max-height: ${isDualFormat ? "68px" : isStellaFormat ? "102px" : isFullMemoFormat ? "115px" : "none"} !important;
+              height: ${isDualFormat ? "68px" : isStellaFormat ? "115px" : isFullMemoFormat ? "115px" : "150px"} !important;
+              max-height: ${isDualFormat ? "68px" : isStellaFormat ? "115px" : isFullMemoFormat ? "115px" : "none"} !important;
               border-radius: 12px !important;
             }
             #mix-memo-out-print-area .mix-memo-address-box legend {
@@ -385,8 +453,8 @@ const MixMemoOutPrintView = () => {
             }
             #mix-memo-out-print-area .mix-memo-stella-items .mix-memo-item-row td,
             #mix-memo-out-print-area .mix-memo-stella-items .mix-memo-empty-row td {
-              height: 16px !important;
-              max-height: 16px !important;
+              height: 22px !important;
+              max-height: 22px !important;
               line-height: 1.25 !important;
               padding-top: 1px !important;
               padding-bottom: 1px !important;
@@ -414,31 +482,44 @@ const MixMemoOutPrintView = () => {
               font-size: 11px !important;
               line-height: 1.45 !important;
             }
-            /* Stella info/conditions — auto height so signature+conditions stay on same print page */
+            /* Stella info/conditions — sized like MVC MixMemoOutPrint_Single so page fills cleanly */
+            #mix-memo-out-print-area .mix-memo-stella-page {
+              display: flex !important;
+              flex-direction: column !important;
+              min-height: 274mm !important;
+              box-sizing: border-box !important;
+            }
             #mix-memo-out-print-area .mix-memo-stella-info {
               height: auto !important;
-              max-height: 58px !important;
-              margin: 4px 0 !important;
-              font-size: 9.5px !important;
-              line-height: 1.25 !important;
-              overflow: hidden !important;
+              max-height: none !important;
+              margin: 8px 0 !important;
+              font-size: 10.5px !important;
+              line-height: 1.28 !important;
+              overflow: visible !important;
             }
             #mix-memo-out-print-area .mix-memo-stella-conditions {
-              margin: 4px 0 !important;
-              font-size: 9.5px !important;
-              line-height: 1.25 !important;
+              margin: 6px 0 !important;
+              font-size: 10.5px !important;
+              line-height: 1.3 !important;
               height: auto !important;
-              max-height: 48px !important;
-              overflow: hidden !important;
+              max-height: none !important;
+              overflow: visible !important;
             }
             #mix-memo-out-print-area .mix-memo-stella-footer-block {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+              margin-top: auto !important;
             }
             #mix-memo-out-print-area .mix-memo-usa-footer-block {
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+              margin-top: auto !important;
+              margin-bottom: 0 !important;
+            }
+            #mix-memo-out-print-area .mix-memo-curstatus-page .mix-memo-usa-footer-block {
               page-break-inside: auto !important;
               break-inside: auto !important;
-              margin-bottom: 0 !important;
+              margin-top: 8px !important;
             }
             #mix-memo-out-print-area .mix-memo-print-page-next {
               margin-top: 10px !important;
@@ -448,33 +529,50 @@ const MixMemoOutPrintView = () => {
             }
             /* Do NOT force signature/footer to next page — that creates blank sheets */
             #mix-memo-out-print-area .mix-memo-dual-addr {
-              font-size: 9px !important;
-              line-height: 1.15 !important;
+              font-size: 9.5px !important;
+              line-height: 1.25 !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-page {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+              display: flex !important;
+              flex-direction: column !important;
+              justify-content: space-between !important;
+              height: 276mm !important;
+              min-height: 276mm !important;
+              max-height: 276mm !important;
+              box-sizing: border-box !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-logo {
-              width: 90px !important;
-              max-height: 52px !important;
+              width: 106px !important;
+              max-width: 100% !important;
+              height: auto !important;
+              max-height: 86px !important;
+              object-fit: contain !important;
+              display: block !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-qr {
-              height: 36px !important;
+              height: 46px !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-copy-title {
-              font-size: 18px !important;
+              font-size: 20px !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-main th,
             #mix-memo-out-print-area .mix-memo-dual-main td {
+              padding-top: 1px !important;
+              padding-bottom: 1px !important;
+            }
+            #mix-memo-out-print-area .mix-memo-dual-item-row td {
+              height: 17px !important;
+              max-height: 17px !important;
+              line-height: 17px !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
             }
-            #mix-memo-out-print-area .mix-memo-dual-item-row td,
             #mix-memo-out-print-area .mix-memo-dual-empty-row td {
-              height: 14px !important;
-              max-height: 14px !important;
-              line-height: 14px !important;
+              height: 18px !important;
+              max-height: 18px !important;
+              line-height: 18px !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
             }

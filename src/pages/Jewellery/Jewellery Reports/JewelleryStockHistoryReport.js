@@ -78,6 +78,43 @@ const fmtFixed = (value, decimals) => {
   return num.toFixed(decimals);
 };
 
+const resolveJewTransactionUrl = (trnType, invcode) => {
+  if (!trnType || invcode === null || invcode === undefined || invcode === "") return "";
+  const lower = String(trnType).trim().toLowerCase();
+  const id = encodeURIComponent(invcode);
+
+  switch (lower) {
+    case "pjew":
+    case "pur":
+      return `/jewpurchase/edit-jew-purchase?Id=${id}&Mode=view`;
+    case "sjew":
+    case "sale":
+      return `/jewsale/edit-jew-sale?Id=${id}&Mode=view`;
+    case "jmemoin":
+    case "memoin":
+      return `/JewConsignmentIn/edit-Con?Id=${id}&Mode=view`;
+    case "jmemoout":
+    case "memoout":
+      return `/jewMemo/edit-jew-Memo?Id=${id}&Mode=view`;
+    case "cpur":
+      return `/mix-purchase/edit-mixpur?Id=${id}&Mode=view`;
+    case "csale":
+      return `/mix/edit-mixdata?Id=${id}&Mode=view`;
+    case "cpurrtn":
+      return `/MixPurchaseReturn/edit-mixpurchasertndata?Id=${id}&Mode=view`;
+    case "csalertn":
+      return `/MixSaleReturn/edit-mixsalereturnParcel?Id=${id}&Mode=view`;
+    case "cmemoout":
+      return `/mix-memo/edit-mixmemo?Id=${id}&Mode=view`;
+    case "cmemoin":
+      return `/MixConsignment/edit-MixConsignment?Id=${id}&Mode=view`;
+    case "jewtrn":
+      return `/master/edit-jewellery-stock?ID=${id}&Mode=view`;
+    default:
+      return "";
+  }
+};
+
 // Case-insensitive / format-insensitive helper for accessing API response properties
 const getRowVal = (row, key) => {
   if (!row) return "";
@@ -755,26 +792,15 @@ const JewelleryStockHistoryReport = () => {
                           if (col.key === "TrnType") {
                             const trnType = val || "";
                             const invcode = getRowVal(item, "invcode");
-                            const clickable = trnType !== "OpStk" && invcode;
+                            const url = resolveJewTransactionUrl(trnType, invcode);
+                            const clickable = trnType !== "OpStk" && !!url;
 
                             return (
                               <td key={col.key} style={{ textAlign: "center" }}>
                                 <span
                                   className={classnames("badge px-2 py-1.5 fs-11 fw-bold trn-badge", { "trn-badge-clickable": clickable })}
                                   onClick={() => {
-                                    if (!clickable) return;
-                                    const lower = String(trnType).toLowerCase();
-                                    let url = "";
-                                    if (lower === "pjew" || lower === "pur") {
-                                      url = `../jewpurchase/edit-jew-purchase?Id=${invcode}&Mode=view`;
-                                    } else if (lower === "sjew" || lower === "sale") {
-                                      url = `../jewsale/edit-jew-sale?Id=${invcode}&Mode=view`;
-                                    } else if (lower === "jmemoin" || lower === "memoin") {
-                                      url = `../JewConsignmentIn/edit-Con?Id=${invcode}&Mode=view`;
-                                    } else if (lower === "jmemoout" || lower === "memoout") {
-                                      url = `../jewMemo/edit-jew-Memo?Id=${invcode}&Mode=view`;
-                                    }
-                                    if (url) window.open(url, "_blank");
+                                    if (clickable) window.open(url, "_blank");
                                   }}
                                 >
                                   {trnType}

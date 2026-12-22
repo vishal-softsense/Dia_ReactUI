@@ -1,18 +1,22 @@
 import React from "react";
-import ParcelUsaCopy from "./ParcelUsaCopy";
+import ParcelUsaCopy, { ParcelUsaPrintSheet } from "./ParcelUsaCopy";
 
 const UsaUpAndDownDualFormat = ({ data, items, totals, company, logoUrl }) => {
+  const list = items || [];
   const pageSize = 11;
-  const totalPages = Math.ceil(items.length / pageSize) || 1;
+  const totalPages = Math.ceil(list.length / pageSize) || 1;
 
   return (
-    <div style={{ width: "100%" }}>
+    <ParcelUsaPrintSheet isDual>
       {Array.from({ length: totalPages }).map((_, pageIdx) => {
-        const pageItems = items.slice(pageIdx * pageSize, (pageIdx + 1) * pageSize);
+        const pageItems = list.slice(pageIdx * pageSize, (pageIdx + 1) * pageSize);
         const startRow = pageIdx * pageSize + 1;
         const isLastPage = pageIdx === totalPages - 1;
         return (
-          <div key={pageIdx} className={isLastPage ? "" : "page-break"} style={{ marginBottom: 24 }}>
+          <div
+            key={pageIdx}
+            className={`parcel-usa-page${isLastPage ? " parcel-usa-page-last" : " page-break"}`}
+          >
             <ParcelUsaCopy
               data={data}
               items={pageItems}
@@ -22,10 +26,10 @@ const UsaUpAndDownDualFormat = ({ data, items, totals, company, logoUrl }) => {
               copyTitle="OFFICE COPY"
               startRow={startRow}
               padTo={pageSize}
-              showAttendee
+              showAttendee={false}
               isLastPage={isLastPage}
+              compact
             />
-            <div style={{ borderTop: "1px dashed #888", margin: "20px 0" }} />
             <ParcelUsaCopy
               data={data}
               items={pageItems}
@@ -35,13 +39,14 @@ const UsaUpAndDownDualFormat = ({ data, items, totals, company, logoUrl }) => {
               copyTitle="CUSTOMER COPY"
               startRow={startRow}
               padTo={pageSize}
-              showAttendee
+              showAttendee={false}
               isLastPage={isLastPage}
+              compact
             />
           </div>
         );
       })}
-    </div>
+    </ParcelUsaPrintSheet>
   );
 };
 

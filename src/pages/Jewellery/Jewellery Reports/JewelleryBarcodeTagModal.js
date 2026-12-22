@@ -16,11 +16,12 @@ import {
   DEFAULT_TAG_SETTINGS,
   DYMO_CUSTOM_TEMPLATE_KEY,
   TAG_SETTINGS_STORAGE_KEY,
+  buildJewelleryTagModel,
   buildTagTextLines,
   detectDymoServiceAndPrinters,
   extractJewelleryTagRows,
   generateCode128Svg,
-  getTagBarcodeValue,
+  generateQrCodeSvg,
   printTagsViaBrowser,
   printTagsViaDymo,
   renderDymoPreviewPng,
@@ -59,7 +60,7 @@ const JewelleryBarcodeTagModal = ({
   const [searchText, setSearchText] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Silent background DYMO Connect detection
+  // Silent background DYMO Connect detection (DYMO LabelWriter 550 Turbo, etc.)
   const [checkingDymo, setCheckingDymo] = useState(false);
   const [dymoConnected, setDymoConnected] = useState(false);
   const [printers, setPrinters] = useState([]);
@@ -120,7 +121,7 @@ const JewelleryBarcodeTagModal = ({
           toast.success(`Connected to ${result.printers.length} DYMO printer(s).`);
         }
       } else if (showFeedback) {
-        toast.info("Using system print dialog. Install/start DYMO Connect for 1-click direct printing.");
+        toast.info("Using Windows System Print Dialog. Start DYMO Connect for 1-click direct printing.");
       }
     } catch {
       setDymoConnected(false);
@@ -137,7 +138,9 @@ const JewelleryBarcodeTagModal = ({
       (r) =>
         r.lotNo.toLowerCase().includes(q) ||
         r.certificateNo.toLowerCase().includes(q) ||
+        r.metalCode.toLowerCase().includes(q) ||
         r.purity.toLowerCase().includes(q) ||
+        r.remarks.toLowerCase().includes(q) ||
         r.itemName.toLowerCase().includes(q)
     );
   }, [tagRows, searchText]);
@@ -203,7 +206,7 @@ const JewelleryBarcodeTagModal = ({
     } catch {
       // ignore
     }
-    toast.info("Switched back to default DYMO 30373 template.");
+    toast.info("Switched back to default DYMO 30373 RatTail template.");
   };
 
   const handleDymoVerifyPreview = async () => {
@@ -231,7 +234,6 @@ const JewelleryBarcodeTagModal = ({
     }
   };
 
-  // Smart single-click Print: uses DYMO 550 Turbo directly if connected, else opens clean 30373 tag print dialog
   const handleSmartPrint = async ({ testOnly = false, forceBrowser = false } = {}) => {
     if (!selectedTags.length) {
       toast.warning("Please select at least one jewellery item.");
@@ -253,11 +255,11 @@ const JewelleryBarcodeTagModal = ({
         toast.success(`Printed ${count} tag(s) on ${selectedPrinter}.`);
       } catch (err) {
         console.error("DYMO print error:", err);
-        toast.error(err?.message || "Direct print failed. Opening standard print dialog...");
+        toast.error(err?.message || "Direct print failed. Opening system print dialog...");
         try {
           printTagsViaBrowser({ tags: batch, settings, companyName, currencySymbol });
         } catch (bErr) {
-          toast.error(bErr?.message || "Unable to open print window.");
+          toast.error(bErr?.message || "Unable to open print dialog.");
         }
       } finally {
         setPrinting(false);
@@ -273,19 +275,22 @@ const JewelleryBarcodeTagModal = ({
   };
 
   const { widthMm, heightMm } = resolveTagDimensionsMm(settings);
-  const previewTags = selectedTags.slice(0, 6);
+  const previewTags = selectedTags.slice(0, 4);
 
   return (
     <Modal isOpen={isOpen} toggle={toggle} size="xl" centered scrollable>
       <ModalHeader toggle={toggle}>
         <div className="d-flex align-items-center gap-2">
-          <i className="ri-barcode-line fs-5 text-primary" />
+          <i className="ri-qr-code-line fs-5 text-primary" />
           <span>Jewellery Barcode Tag Print</span>
+          <Badge color="soft-info" className="text-info fw-normal ms-1">
+            DYMO 30373 ({widthMm} × {heightMm} mm)
+          </Badge>
         </div>
       </ModalHeader>
 
       <ModalBody className="p-3">
-        {/* Clean, Professional Top Control Bar */}
+        {/* Top Control Bar */}
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
           <div className="d-flex align-items-center gap-3 flex-wrap">
             {dymoConnected && printers.length > 0 ? (
@@ -296,7 +301,7 @@ const JewelleryBarcodeTagModal = ({
                 <Input
                   type="select"
                   bsSize="sm"
-                  style={{ width: 250 }}
+                  style={{ width: 230 }}
                   value={selectedPrinter}
                   onChange={(e) => setSelectedPrinter(e.target.value)}
                 >
@@ -311,17 +316,56 @@ const JewelleryBarcodeTagModal = ({
               <div className="d-flex align-items-center gap-2">
                 <span className="small text-muted d-inline-flex align-items-center gap-1">
                   <i className="ri-printer-line text-primary" />
-                  {checkingDymo ? "Checking printer..." : "Printer: System Print Dialog"}
+                  {checkingDymo ? "Checking DYMO printer..." : "Printer: System Print Dialog"}
                 </span>
               </div>
             )}
+
+            <div className="d-flex align-items-center gap-1">
+              <span className="small fw-semibold text-muted">Layout:</span>
+              <Input
+                type="select"
+                bsSize="sm"
+                style={{ width: 152 }}
+                value={settings.tagLayout || "fold"}
+                onChange={(e) => setSettings((s) => ({ ...s, tagLayout: e.target.value }))}
+              >
+                <option value="fold">Front + Back (Fold)</option>
+                <option value="single">Single Face</option>
+              </Input>
+            </div>
+
+            <div className="d-flex align-items-center gap-1">
+              <span className="small fw-semibold text-muted">Code:</span>
+              <Input
+                type="select"
+                bsSize="sm"
+                style={{ width: 120 }}
+                value={settings.barcodeType || "qr"}
+                onChange={(e) => setSettings((s) => ({ ...s, barcodeType: e.target.value }))}
+              >
+                <option value="qr">QR Code</option>
+                <option value="code128">1D Code 128</option>
+              </Input>
+            </div>
 
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <div className="form-check form-check-inline mb-0">
                 <Input
                   type="checkbox"
+                  id="tagShowRemarks"
+                  checked={!!settings.showRemarks}
+                  onChange={(e) => setSettings((s) => ({ ...s, showRemarks: e.target.checked }))}
+                />
+                <Label className="form-check-label small" htmlFor="tagShowRemarks">
+                  Remarks
+                </Label>
+              </div>
+              <div className="form-check form-check-inline mb-0">
+                <Input
+                  type="checkbox"
                   id="tagShowPrice"
-                  checked={settings.showPrice}
+                  checked={!!settings.showPrice}
                   onChange={(e) => setSettings((s) => ({ ...s, showPrice: e.target.checked }))}
                 />
                 <Label className="form-check-label small" htmlFor="tagShowPrice">
@@ -332,7 +376,7 @@ const JewelleryBarcodeTagModal = ({
                 <Input
                   type="checkbox"
                   id="tagShowStone"
-                  checked={settings.showStone}
+                  checked={!!settings.showStone}
                   onChange={(e) => setSettings((s) => ({ ...s, showStone: e.target.checked }))}
                 />
                 <Label className="form-check-label small" htmlFor="tagShowStone">
@@ -343,7 +387,7 @@ const JewelleryBarcodeTagModal = ({
                 <Input
                   type="checkbox"
                   id="tagShowCompany"
-                  checked={settings.showCompany}
+                  checked={!!settings.showCompany}
                   onChange={(e) => setSettings((s) => ({ ...s, showCompany: e.target.checked }))}
                 />
                 <Label className="form-check-label small" htmlFor="tagShowCompany">
@@ -366,19 +410,19 @@ const JewelleryBarcodeTagModal = ({
           </div>
         </div>
 
-        {/* Collapsible Advanced Printer & Tag Settings (Hidden by Default) */}
+        {/* Collapsible Advanced Printer & Tag Settings */}
         <Collapse isOpen={showAdvanced}>
           <div className="border rounded-2 p-3 mb-3 bg-light">
             <div className="row g-2 align-items-end">
               <div className="col-md-2">
-                <Label className="form-label mb-1 small fw-semibold">Barcode Field</Label>
+                <Label className="form-label mb-1 small fw-semibold">Scan Field</Label>
                 <Input
                   type="select"
                   bsSize="sm"
                   value={settings.barcodeSource}
                   onChange={(e) => setSettings((s) => ({ ...s, barcodeSource: e.target.value }))}
                 >
-                  <option value="lotNo">Lot No / Stock ID</option>
+                  <option value="lotNo">Stock ID / Lot No</option>
                   <option value="certificateNo">Certificate No</option>
                   <option value="itemName">Item Name</option>
                 </Input>
@@ -391,8 +435,8 @@ const JewelleryBarcodeTagModal = ({
                   value={settings.orientation}
                   onChange={(e) => setSettings((s) => ({ ...s, orientation: e.target.value }))}
                 >
-                  <option value="landscape">Landscape</option>
-                  <option value="portrait">Portrait</option>
+                  <option value="portrait">Portrait (22×24 — 30373)</option>
+                  <option value="landscape">Landscape (24×22)</option>
                 </Input>
               </div>
               <div className="col-md-2">
@@ -405,7 +449,7 @@ const JewelleryBarcodeTagModal = ({
                     max="120"
                     value={settings.labelWidthMm}
                     onChange={(e) => setSettings((s) => ({ ...s, labelWidthMm: Number(e.target.value) || 24 }))}
-                    title="Tag width (mm)"
+                    title="Tag width (mm) — default 24mm (15/16 inch)"
                   />
                   <Input
                     type="number"
@@ -414,7 +458,7 @@ const JewelleryBarcodeTagModal = ({
                     max="120"
                     value={settings.labelHeightMm}
                     onChange={(e) => setSettings((s) => ({ ...s, labelHeightMm: Number(e.target.value) || 22 }))}
-                    title="Tag height (mm)"
+                    title="Tag height (mm) — default 22mm (7/8 inch)"
                   />
                 </div>
               </div>
@@ -448,8 +492,19 @@ const JewelleryBarcodeTagModal = ({
                   <div className="form-check mb-0 me-1">
                     <Input
                       type="checkbox"
+                      id="tagRotateBack"
+                      checked={settings.rotateBack180 !== false}
+                      onChange={(e) => setSettings((s) => ({ ...s, rotateBack180: e.target.checked }))}
+                    />
+                    <Label className="form-check-label small" htmlFor="tagRotateBack">
+                      Flip Back 180°
+                    </Label>
+                  </div>
+                  <div className="form-check mb-0 me-1">
+                    <Input
+                      type="checkbox"
                       id="tagShowZeroDia"
-                      checked={settings.showZeroDia}
+                      checked={!!settings.showZeroDia}
                       onChange={(e) => setSettings((s) => ({ ...s, showZeroDia: e.target.checked }))}
                     />
                     <Label className="form-check-label small" htmlFor="tagShowZeroDia">
@@ -504,6 +559,12 @@ const JewelleryBarcodeTagModal = ({
                 </div>
               </div>
             </div>
+            <div className="small text-muted mt-2 pt-2 border-top">
+              <i className="ri-printer-line me-1 text-primary" />
+              <strong>DYMO LabelWriter 550 Turbo (30373 RatTail):</strong> In Windows Print Dialog select{" "}
+              <strong>Paper = 30373 Price Tag</strong>, <strong>Margins = None</strong>, <strong>Scale = 100%</strong>,{" "}
+              <strong>Headers &amp; Footers = Off</strong>.
+            </div>
           </div>
         </Collapse>
 
@@ -513,21 +574,21 @@ const JewelleryBarcodeTagModal = ({
             <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
               <Input
                 bsSize="sm"
-                placeholder="Search by Lot No, Purity, Cert No..."
+                placeholder="Search by Stock ID, Metal (G14W), Remarks..."
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                style={{ maxWidth: 280 }}
+                style={{ maxWidth: 300 }}
               />
               <Button size="sm" color="light" className="border" onClick={toggleAllFiltered}>
                 {allFilteredSelected ? "Unselect All" : "Select All"}
               </Button>
             </div>
 
-            <div className="table-responsive border rounded-2" style={{ maxHeight: 360, overflowY: "auto" }}>
+            <div className="table-responsive border rounded-2" style={{ maxHeight: 370, overflowY: "auto" }}>
               <table className="table table-sm table-hover align-middle mb-0">
                 <thead className="table-light sticky-top">
                   <tr className="small text-center">
-                    <th style={{ width: 34 }}>
+                    <th style={{ width: 32 }}>
                       <input
                         type="checkbox"
                         className="form-check-input"
@@ -535,12 +596,12 @@ const JewelleryBarcodeTagModal = ({
                         onChange={toggleAllFiltered}
                       />
                     </th>
-                    <th className="text-start">Lot No</th>
-                    <th>Purity</th>
+                    <th className="text-start">Stock ID</th>
+                    <th>Metal</th>
                     <th>GW</th>
                     <th>NW</th>
                     <th>Dia (P/Ct)</th>
-                    <th style={{ width: 72 }}>Copies</th>
+                    <th style={{ width: 68 }}>Copies</th>
                   </tr>
                 </thead>
                 <tbody className="small">
@@ -561,8 +622,15 @@ const JewelleryBarcodeTagModal = ({
                             onChange={() => toggleOne(row.key)}
                           />
                         </td>
-                        <td className="fw-semibold">{row.lotNo || row.certificateNo || "-"}</td>
-                        <td className="text-center">{row.purity || "-"}</td>
+                        <td>
+                          <div className="fw-semibold">{row.lotNo || row.certificateNo || "-"}</div>
+                          {row.remarks ? (
+                            <div className="text-muted" style={{ fontSize: 11 }}>
+                              {row.remarks.length > 26 ? `${row.remarks.slice(0, 26)}…` : row.remarks}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="text-center fw-semibold">{row.metalCode || row.purity || "-"}</td>
                         <td className="text-center">{row.grossWeight}</td>
                         <td className="text-center">{row.netWeight}</td>
                         <td className="text-center">
@@ -595,8 +663,8 @@ const JewelleryBarcodeTagModal = ({
                   <span className="small fw-semibold text-uppercase text-muted">
                     Tag Preview ({widthMm} × {heightMm} mm)
                   </span>
-                  {selectedTags.length > 6 && (
-                    <span className="small text-muted">Showing 6 of {selectedTags.length}</span>
+                  {selectedTags.length > 4 && (
+                    <span className="small text-muted">Showing 4 of {selectedTags.length}</span>
                   )}
                 </div>
 
@@ -621,67 +689,317 @@ const JewelleryBarcodeTagModal = ({
                 ) : (
                   <div className="d-flex flex-wrap gap-3 justify-content-center align-items-start py-1">
                     {previewTags.map((tag) => {
-                      const codeVal = getTagBarcodeValue(tag, settings);
-                      const svg = generateCode128Svg(codeVal, { height: 28, quietZone: 5 });
-                      const lines = buildTagTextLines(tag, settings, companyName, currencySymbol);
-                      const scale = 154 / Math.max(widthMm, heightMm);
-                      const wPx = Math.round(widthMm * scale);
-                      const hPx = Math.round(heightMm * scale);
+                      const m = buildJewelleryTagModel(tag, settings, companyName, currencySymbol);
+                      const previewScale = 186 / Math.max(widthMm, heightMm);
+                      const wPx = Math.round(widthMm * previewScale);
+                      const hPx = Math.round(heightMm * previewScale);
 
-                      return (
-                        <div key={tag.key} className="d-flex flex-column align-items-center">
+                      if (m.barcodeType === "qr") {
+                        const qrSvg = m.barcodeValue
+                          ? generateQrCodeSvg(m.barcodeValue, { quietZone: 1 })
+                          : "";
+                        const isFold = m.tagLayout === "fold";
+                        const qrPx = isFold
+                          ? Math.round(Math.min(wPx * 0.36, hPx * 0.42))
+                          : Math.round(Math.min(wPx * 0.38, hPx * 0.44));
+                        const dense = m.frontLeftLines.length >= 5;
+                        const stockLen = (m.stockLine || "").length;
+
+                        const frontHalfContent = (
                           <div
                             style={{
-                              width: wPx,
-                              height: hPx,
-                              background: "#fff",
-                              border: "1.5px solid #adb5bd",
-                              borderRadius: 10,
-                              padding: "8px 7px 6px 7px",
-                              boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
                               display: "flex",
-                              flexDirection: "column",
                               alignItems: "center",
-                              justifyContent: "flex-start",
-                              overflow: "hidden",
-                              fontFamily: "Arial, Helvetica, sans-serif",
-                              color: "#000"
+                              justifyContent: "space-between",
+                              gap: 6,
+                              flex: isFold ? "0 0 50%" : 1,
+                              minHeight: 0,
+                              width: "100%"
                             }}
                           >
                             <div
-                              style={{ width: "100%", height: lines.length >= 5 ? 36 : 44, marginBottom: 4 }}
-                              dangerouslySetInnerHTML={{ __html: svg }}
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "center",
+                                gap: isFold ? 1 : dense ? 1 : 2
+                              }}
+                            >
+                              {m.frontLeftLines.map((ln, idx) => {
+                                let fontSize = isFold ? (dense ? 8.5 : 9.2) : (dense ? 9.5 : 10.5);
+                                let fontWeight = 700;
+                                if (ln.kind === "metal") {
+                                  fontSize = isFold ? (dense ? 9.2 : 10) : (dense ? 10.5 : 11.5);
+                                  fontWeight = 800;
+                                } else if (ln.kind === "stock") {
+                                  fontSize =
+                                    stockLen >= 16
+                                      ? (isFold ? 6.8 : 7.5)
+                                      : stockLen >= 13
+                                        ? (isFold ? 7.5 : 8.2)
+                                        : stockLen >= 10
+                                          ? (isFold ? 8.4 : 9.3)
+                                          : (isFold ? 9.2 : 10.5);
+                                  fontWeight = 800;
+                                } else if (ln.kind === "remarks") {
+                                  fontSize = isFold ? 8 : 9;
+                                  fontWeight = 600;
+                                } else if (ln.kind === "company") {
+                                  fontSize = 8.2;
+                                }
+                                return (
+                                  <div
+                                    key={idx}
+                                    style={{
+                                      fontFamily:
+                                        ln.kind === "stock" && stockLen >= 10
+                                          ? '"Arial Narrow", Arial, Helvetica, sans-serif'
+                                          : undefined,
+                                      fontSize,
+                                      fontWeight,
+                                      lineHeight: 1.12,
+                                      whiteSpace: "nowrap",
+                                      overflow: "hidden",
+                                      textOverflow: ln.kind === "stock" ? "clip" : "ellipsis"
+                                    }}
+                                  >
+                                    {ln.text}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div
+                              style={{ width: qrPx, height: qrPx, flex: `0 0 ${qrPx}px` }}
+                              dangerouslySetInnerHTML={{ __html: qrSvg }}
                             />
-                            <div style={{ width: "100%", textAlign: "center", lineHeight: 1.22 }}>
-                              {lines.map((ln, idx) => (
-                                <div
-                                  key={idx}
-                                  style={{
-                                    fontSize: lines.length >= 5 ? 9.5 : 10.5,
-                                    fontWeight: idx === (settings.showCompany && companyName ? 1 : 0) ? 800 : 700,
-                                    whiteSpace: "nowrap",
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis"
-                                  }}
-                                >
-                                  {ln}
-                                </div>
-                              ))}
+                          </div>
+                        );
+
+                        return (
+                          <div key={tag.key} className="d-flex flex-column align-items-center">
+                            <div className="d-flex align-items-center">
+                              {/* RatTail attachment tab on the left (matching DYMO 30373 physical tag) */}
+                              <div
+                                style={{
+                                  width: 24,
+                                  height: 15,
+                                  background: "#fff",
+                                  borderTop: "1.5px solid #adb5bd",
+                                  borderBottom: "1.5px solid #adb5bd",
+                                  borderLeft: "1.5px solid #adb5bd",
+                                  borderTopLeftRadius: 5,
+                                  borderBottomLeftRadius: 5,
+                                  marginRight: -1
+                                }}
+                              />
+                              <div
+                                style={{
+                                  width: wPx,
+                                  height: hPx,
+                                  background: "#fff",
+                                  border: "1.5px solid #adb5bd",
+                                  borderRadius: 8,
+                                  padding: "6px 7px 6px 8px",
+                                  boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  justifyContent: "space-between",
+                                  overflow: "hidden",
+                                  fontFamily: "Arial, Helvetica, sans-serif",
+                                  color: "#000"
+                                }}
+                              >
+                                {frontHalfContent}
+
+                                {isFold ? (
+                                  <>
+                                    <div
+                                      style={{
+                                        borderTop: "1px dashed #adb5bd",
+                                        margin: "2px 0",
+                                        textAlign: "center",
+                                        fontSize: 7,
+                                        color: "#6c757d",
+                                        lineHeight: 1,
+                                        letterSpacing: 0.6
+                                      }}
+                                    >
+                                      FRONT ▲ / ▼ BACK
+                                    </div>
+                                    <div
+                                      style={{
+                                        flex: 1,
+                                        width: "100%",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: 3,
+                                        overflow: "hidden"
+                                      }}
+                                    >
+                                      {m.backCompanyLine ? (
+                                        <div
+                                          style={{
+                                            fontSize: 8.5,
+                                            fontWeight: 700,
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                            maxWidth: "100%"
+                                          }}
+                                        >
+                                          {m.backCompanyLine}
+                                        </div>
+                                      ) : null}
+                                      {m.backPrimaryItems.length > 0 ? (
+                                        <div
+                                          style={{
+                                            width: "100%",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "space-around",
+                                            gap: 6,
+                                            fontSize: 10.5,
+                                            fontWeight: 800,
+                                            lineHeight: 1.1
+                                          }}
+                                        >
+                                          {m.backPrimaryItems.map((val, i) => (
+                                            <span key={i}>{val}</span>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div style={{ fontSize: 8.5, color: "#adb5bd" }}>No Diamond Data</div>
+                                      )}
+                                      {m.backSecondaryItems.length > 0 ? (
+                                        <div
+                                          style={{
+                                            width: "100%",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "space-around",
+                                            flexWrap: "wrap",
+                                            gap: 4,
+                                            fontSize: 9,
+                                            fontWeight: 700,
+                                            lineHeight: 1.1
+                                          }}
+                                        >
+                                          {m.backSecondaryItems.map((val, i) => (
+                                            <span key={i}>{val}</span>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  </>
+                                ) : (
+                                  m.qrBottomParts.length > 0 && (
+                                    <div
+                                      style={{
+                                        borderTop: "1px solid #333",
+                                        paddingTop: 3,
+                                        marginTop: 3,
+                                        display: "flex",
+                                        flexWrap: "wrap",
+                                        justifyContent: "space-between",
+                                        columnGap: 6,
+                                        rowGap: 1,
+                                        fontSize: 9,
+                                        fontWeight: 800,
+                                        lineHeight: 1.12
+                                      }}
+                                    >
+                                      {m.qrBottomParts.map((part, pIdx) => (
+                                        <span
+                                          key={pIdx}
+                                          style={{
+                                            whiteSpace: "nowrap",
+                                            maxWidth: "100%",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis"
+                                          }}
+                                        >
+                                          {part}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                            {tag.copies > 1 && (
+                              <Badge color="dark" pill className="mt-1">
+                                ×{tag.copies}
+                              </Badge>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      // 1D Code 128 preview
+                      const svg = generateCode128Svg(m.barcodeValue, { height: 28, quietZone: 5 });
+                      const lines = buildTagTextLines(tag, settings, companyName, currencySymbol);
+                      const lotIdx = settings.showCompany && companyName ? 1 : 0;
+
+                      return (
+                        <div key={tag.key} className="d-flex flex-column align-items-center">
+                          <div className="d-flex align-items-center">
+                            <div
+                              style={{
+                                width: 24,
+                                height: 15,
+                                background: "#fff",
+                                borderTop: "1.5px solid #adb5bd",
+                                borderBottom: "1.5px solid #adb5bd",
+                                borderLeft: "1.5px solid #adb5bd",
+                                borderTopLeftRadius: 5,
+                                borderBottomLeftRadius: 5,
+                                marginRight: -1
+                              }}
+                            />
+                            <div
+                              style={{
+                                width: wPx,
+                                height: hPx,
+                                background: "#fff",
+                                border: "1.5px solid #adb5bd",
+                                borderRadius: 8,
+                                padding: "7px 7px 6px 7px",
+                                boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                overflow: "hidden",
+                                fontFamily: "Arial, Helvetica, sans-serif",
+                                color: "#000"
+                              }}
+                            >
+                              <div
+                                style={{ width: "100%", height: lines.length >= 5 ? 36 : 44, marginBottom: 4 }}
+                                dangerouslySetInnerHTML={{ __html: svg }}
+                              />
+                              <div style={{ width: "100%", textAlign: "center", lineHeight: 1.2 }}>
+                                {lines.map((ln, idx) => (
+                                  <div
+                                    key={idx}
+                                    style={{
+                                      fontSize: lines.length >= 5 ? 9.2 : 10.2,
+                                      fontWeight: idx === lotIdx ? 800 : 700,
+                                      whiteSpace: "nowrap",
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis"
+                                    }}
+                                  >
+                                    {ln}
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           </div>
-                          <div
-                            style={{
-                              width: 16,
-                              height: 28,
-                              background: "#fff",
-                              borderLeft: "1.5px solid #adb5bd",
-                              borderRight: "1.5px solid #adb5bd",
-                              borderBottom: "1.5px solid #adb5bd",
-                              borderBottomLeftRadius: 6,
-                              borderBottomRightRadius: 6,
-                              marginTop: -1
-                            }}
-                          />
                           {tag.copies > 1 && (
                             <Badge color="dark" pill className="mt-1">
                               ×{tag.copies}
@@ -695,8 +1013,22 @@ const JewelleryBarcodeTagModal = ({
               </div>
 
               <div className="small text-muted mt-3 border-top pt-2">
+                {(() => {
+                  if (!previewTags.length) return null;
+                  const missing = [];
+                  if (settings.showRemarks && !previewTags.some((t) => t.remarks)) missing.push("Remarks");
+                  if (settings.showPrice && !previewTags.some((t) => t.price)) missing.push("Price");
+                  if (settings.showStone && !previewTags.some((t) => t.stonePcs > 0 || Number(t.stoneCarat) > 0)) missing.push("Stone");
+                  if (settings.showCompany && !companyName) missing.push("Company");
+                  return missing.length > 0 ? (
+                    <div className="text-warning mb-1">
+                      <i className="ri-alert-line me-1" />
+                      Selected item(s) have no <strong>{missing.join(", ")}</strong> data.
+                    </div>
+                  ) : null;
+                })()}
                 <i className="ri-information-line me-1 text-primary" />
-                Use <strong>Test Print (1 Tag)</strong> to verify label alignment before printing a large batch.
+                Use <strong>Test Print (1 Tag)</strong> on your <strong>DYMO 550 Turbo</strong> to confirm alignment before printing a batch.
               </div>
             </div>
           </div>
@@ -738,7 +1070,7 @@ const JewelleryBarcodeTagModal = ({
               className="border"
               onClick={() => handleSmartPrint({ forceBrowser: true })}
               disabled={!selectedTags.length || printing}
-              title="Open system print dialog instead of direct print"
+              title="Open Windows print dialog instead of direct DYMO Connect print"
             >
               System Print
             </Button>

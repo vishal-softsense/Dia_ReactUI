@@ -1,5 +1,5 @@
 import React from "react";
-import { FALLBACK_MEMO_CONDITIONS, fmt, fmtSolitaireCarat, fmtDate, fmtNum, getVal } from "../shared/printUtils";
+import { FALLBACK_MEMO_CONDITIONS, fmtSolitaireCarat, fmtDate, fmtNum, getVal } from "../shared/printUtils";
 
 /**
  * Solitaire Memo India_Single Format — mirrors MVC
@@ -124,6 +124,22 @@ const IndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
           .india-single-print-container .header-box {
             overflow: visible !important;
           }
+          .india-single-print-container {
+            zoom: 0.78 !important;
+          }
+          .india-single-print-container .india-single-page-last {
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
+        }
+        .india-single-print-container .memo-table {
+          table-layout: fixed;
+        }
+        .india-single-print-container .memo-table th,
+        .india-single-print-container .memo-table td {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       `}</style>
 
@@ -271,6 +287,11 @@ const IndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
               }}
             >
               <table className="memo-table">
+                <colgroup>
+                  {["4%", "10%", "5%", "6%", "5%", "5%", "4%", "4%", "4%", "4%", "5%", "9%", "14%", "7%", "14%"].map((w, idx) => (
+                    <col key={idx} style={{ width: w }} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr style={{ fontSize: 14 }}>
                     <th style={{ borderLeft: "none" }}>No</th>
@@ -367,7 +388,7 @@ const IndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
                     <tr style={{ fontSize: 14 }}>
                       <td
                         style={{
-                          width: 80,
+                          width: "14%",
                           borderRight: "2px solid #585858",
                           borderBottom: "2px solid #585858",
                           fontWeight: "bold",
@@ -377,22 +398,24 @@ const IndiaSingleFormat = ({ data, items, totals, company, logoUrl }) => {
                       >
                         Total :
                       </td>
+                      <td style={{ width: "5%", borderBottom: "2px solid #585858" }} />
                       <td
                         style={{
+                          width: "11%",
                           borderBottom: "2px solid #585858",
                           padding: "4px 5px",
-                          paddingLeft: 12,
-                          fontWeight: "bold"
+                          fontWeight: "bold",
+                          textAlign: "left"
                         }}
                       >
                         {totalCts}
                       </td>
                       <td
                         style={{
+                          width: "70%",
                           borderBottom: "2px solid #585858",
                           textAlign: "right",
-                          padding: "4px 5px",
-                          paddingRight: 15,
+                          padding: "4px 15px 4px 5px",
                           fontWeight: "bold"
                         }}
                       >
