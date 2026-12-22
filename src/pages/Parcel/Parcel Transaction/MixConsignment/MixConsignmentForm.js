@@ -1669,6 +1669,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
     const iShape = idx(["shape"]);
     const iColor = idx(["color"]);
     const iClarity = idx(["clarity"]);
+    const iLab = idx(["lab", "cert", "certid"]);
+    const iCertNo = idx(["certificateno", "certificate no", "certno", "cert no", "reportno", "report no"]);
 
     const cell = (cols, i) => (i >= 0 ? (cols[i] || "").replace(/^"|"$/g, "").trim() : "");
 
@@ -1698,8 +1700,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         polish: "",
         symmetry: "",
         fl: "",
-        lab: "",
-        certificateNo: "",
+        lab: cell(cols, iLab),
+        certificateNo: cell(cols, iCertNo),
         memoTransCode: 0,
         rtnCarats: 0,
         rtnCts: 0,
@@ -1966,7 +1968,9 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       GroupId: r.groupId || "",
       StoneType: r.stoneType || "",
       RMK: r.rmk || "",
-      MemberRemarks: r.rmk || ""
+      MemberRemarks: r.rmk || "",
+      LAB: r.lab || "",
+      CertificateNo: r.certificateNo || ""
     }));
 
     return { SalePur: salePur, Items: payloadItems };
