@@ -631,6 +631,8 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
   const labCertInFlightRef = useRef(false);
   const lastLabCertFetchedRef = useRef("");
   const labCertFetchFromTabRef = useRef(false);
+  const addItemBtnRef = useRef(null);
+  const amountInputRef = useRef(null);
 
   const [excelOpen, setExcelOpen] = useState(false);
   const [excelFile, setExcelFile] = useState(null);
@@ -2838,7 +2840,22 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                         </Col>
                         <Col xs={12} sm={4} md={2} className="ms-md-auto">
                           <Label className="form-label mb-1 d-none d-md-block">&nbsp;</Label>
-                          <Button color="primary" size="sm" className="w-100" style={fieldH} onClick={handleAddItem}>
+                          <Button
+                            innerRef={addItemBtnRef}
+                            type="button"
+                            tabIndex={-1}
+                            color="primary"
+                            size="sm"
+                            className="w-100"
+                            style={fieldH}
+                            onKeyDown={(e) => {
+                              if (e.key === "Tab" && e.shiftKey) {
+                                e.preventDefault();
+                                amountInputRef.current?.focus();
+                              }
+                            }}
+                            onClick={handleAddItem}
+                          >
                             {editIndex >= 0 ? t("Update Item") : t("Add Item")}
                           </Button>
                         </Col>
@@ -2927,7 +2944,19 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
                         </Col>
                         <Col xs={6} sm={4} md={2}>
                           <Label className="form-label mb-1">{t("Amount")}</Label>
-                          <Input className="form-control-sm" style={fieldH} value={entry.amount} readOnly />
+                          <Input
+                            innerRef={amountInputRef}
+                            className="form-control-sm"
+                            style={fieldH}
+                            value={entry.amount}
+                            readOnly
+                            onKeyDown={(e) => {
+                              if (e.key === "Tab" && !e.shiftKey && addItemBtnRef.current && addItemBtnRef.current.offsetParent !== null) {
+                                e.preventDefault();
+                                addItemBtnRef.current.focus();
+                              }
+                            }}
+                          />
                         </Col>
                       </Row>
                     </>

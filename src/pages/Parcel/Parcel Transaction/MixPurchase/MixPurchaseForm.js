@@ -929,6 +929,8 @@ const MixPurchaseForm = ({ mode = "add" }) => {
   const [lotSel, setLotSel] = useState(null);
   const fillFromLotRequestRef = useRef(0);
   const lotSelectRef = useRef(null);
+  const addItemBtnRef = useRef(null);
+  const stockTypeInputRef = useRef(null);
   /** Keep menu open while we force focus after Add Item (blocks premature onMenuClose). */
   const keepLotMenuOpenRef = useRef(false);
   /** Controlled menu — forced open after Add Item like MVC select2('open'). */
@@ -1100,11 +1102,22 @@ const MixPurchaseForm = ({ mode = "add" }) => {
         height: "31px",
         opacity: s.isDisabled ? 0.85 : 1
       }),
-      valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
+      valueContainer: (p) => ({
+        ...p,
+        padding: "0 4px",
+        height: "31px",
+        flexWrap: "nowrap",
+        overflow: "hidden",
+        minWidth: 0
+      }),
       indicatorsContainer: (p) => ({ ...p, height: "31px" }),
+      indicatorSeparator: () => ({ display: "none" }),
+      clearIndicator: (p) => ({ ...p, padding: "0 1px" }),
+      dropdownIndicator: (p) => ({ ...p, padding: "0 2px" }),
       input: (p) => ({ ...p, margin: 0, padding: 0 }),
       menu: (p) => ({
         ...p,
+        minWidth: "max-content",
         backgroundColor: "var(--vz-secondary-bg, #fff)",
         color: "var(--vz-body-color, #495057)",
         border: "1px solid var(--vz-border-color, #dee2e6)",
@@ -1118,10 +1131,24 @@ const MixPurchaseForm = ({ mode = "add" }) => {
         cursor: "pointer",
         ":active": { backgroundColor: "#3b5de7" }
       }),
-      placeholder: (p) => ({ ...p, color: "var(--vz-secondary-color, #878a99)", fontSize: "11px" }),
+      placeholder: (p) => ({
+        ...p,
+        marginLeft: 0,
+        marginRight: 0,
+        color: "var(--vz-secondary-color, #878a99)",
+        fontSize: "11px",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis"
+      }),
       singleValue: (p, s) => ({
         ...p,
-        fontSize: "12px",
+        marginLeft: 0,
+        marginRight: 0,
+        fontSize: "11.5px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
         color: s.isDisabled
           ? "var(--vz-secondary-color, #878a99)"
           : "var(--vz-body-color, #495057)"
@@ -2625,13 +2652,14 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                   <fieldset disabled={readOnly} className="border-0 m-0 p-0" style={{ minWidth: 0 }}>
                     {/* Style block for large screen custom flex overrides */}
                     <style>{`
+                      .ie-r1-compact svg { width: 13px !important; height: 13px !important; }
                       @media (min-width: 992px) {
-                        .ie-r1-lot { flex: 0 0 16% !important; max-width: 16% !important; }
-                        .ie-r1-name { flex: 0 0 12% !important; max-width: 12% !important; }
-                        .ie-r1-lab { flex: 0 0 9% !important; max-width: 9% !important; }
-                        .ie-r1-cert { flex: 0 0 11% !important; max-width: 11% !important; }
-                        .ie-r1-spec { flex: 0 0 8.5% !important; max-width: 8.5% !important; }
-                        .ie-r1-btn { flex: 0 0 9.5% !important; max-width: 9.5% !important; }
+                        .ie-r1-lot { flex: 0 0 15% !important; max-width: 15% !important; }
+                        .ie-r1-name { flex: 0 0 11% !important; max-width: 11% !important; }
+                        .ie-r1-lab { flex: 0 0 10% !important; max-width: 10% !important; }
+                        .ie-r1-cert { flex: 0 0 10% !important; max-width: 10% !important; }
+                        .ie-r1-spec { flex: 0 0 9.2% !important; max-width: 9.2% !important; }
+                        .ie-r1-btn { flex: 0 0 8% !important; max-width: 8% !important; }
 
                         .ie-r2-carat { flex: 0 0 8% !important; max-width: 8% !important; }
                         .ie-r2-reje { flex: 0 0 7% !important; max-width: 7% !important; }
@@ -3105,7 +3133,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                   {!readOnly && (
                     <div className="mb-3">
                       {/* Item Entry Row 1: LOT NUMBER [ADD ITEM] [ ], ITEM NAME, SHAPE, COLOR, CLARITY, SIZE, SIEVE, Add Item */}
-                      <Row className="g-2 align-items-end mb-2">
+                      <Row className="g-1 ie-r1-compact align-items-end mb-2">
                         <Col xs={12} sm={6} md={4} className="ie-r1-lot">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>
@@ -3245,7 +3273,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SHAPE")}</Label>
                             <Select
@@ -3258,7 +3286,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("COLOR")}</Label>
                             <Select
@@ -3271,7 +3299,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("CLARITY")}</Label>
                             <Select
@@ -3284,7 +3312,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIZE")}</Label>
                             <Select
@@ -3297,7 +3325,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIEVE")}</Label>
                             <Select
@@ -3313,12 +3341,20 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                         <Col xs={12} sm={4} md={2} className="ie-r1-btn d-none d-lg-block">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Button
+                              innerRef={addItemBtnRef}
                               type="button"
+                              tabIndex={-1}
                               color="primary"
                               size="sm"
-                              className="w-100 text-nowrap"
+                              className="w-100 text-nowrap px-1"
                               style={fieldH}
                               onMouseDown={(e) => e.preventDefault()}
+                              onKeyDown={(e) => {
+                                if (e.key === "Tab" && e.shiftKey) {
+                                  e.preventDefault();
+                                  stockTypeInputRef.current?.focus();
+                                }
+                              }}
                               onClick={handleAddItem}
                             >
                               {editIndex >= 0 ? t("Update Item") : t("Add Item")}
@@ -3477,7 +3513,20 @@ const MixPurchaseForm = ({ mode = "add" }) => {
                         <Col xs={12} sm={6} md={3} className="ie-r3-stock">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("STOCKTYPE")}</Label>
-                            <Input className="form-control-sm bg-light" style={fieldH} placeholder={t("StockType")} value={entry.stockType || ""} readOnly />
+                            <Input
+                              innerRef={stockTypeInputRef}
+                              className="form-control-sm bg-light"
+                              style={fieldH}
+                              placeholder={t("StockType")}
+                              value={entry.stockType || ""}
+                              readOnly
+                              onKeyDown={(e) => {
+                                if (e.key === "Tab" && !e.shiftKey && addItemBtnRef.current && addItemBtnRef.current.offsetParent !== null) {
+                                  e.preventDefault();
+                                  addItemBtnRef.current.focus();
+                                }
+                              }}
+                            />
                           </FormGroup>
                         </Col>
                         <Col xs={12} className="d-block d-lg-none mt-2">
