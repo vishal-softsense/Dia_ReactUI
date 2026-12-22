@@ -10,6 +10,12 @@ import { toast, ToastContainer } from 'react-toastify';
 import { formatCarat, truncateCaratNumber, getCachedCaratFormat } from "../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
 
+const formatStockAndProcessType = (row) => {
+  const stockType = String(row?.category ?? row?.Category ?? "").trim();
+  const processType = String(row?.productType ?? row?.ProductType ?? "").trim();
+  return [stockType, processType].filter(Boolean).join(" - ");
+};
+
 const customStringFilterFn = (row, columnId, filterValue) => {
   let val = row.getValue(columnId);
   if (val == null) return false;
@@ -92,10 +98,11 @@ const SolitaireItemMasterList = () => {
       return;
     }
 
-    const headers = ["Lot No", "Item Name", "LAB", "Certificate No", "Shape", "Color", "Size", "Clarity", "Weight", "MRP"];
+    const headers = ["Lot No", "Item Name", "Stock - Process Type", "LAB", "Certificate No", "Shape", "Color", "Size", "Clarity", "Weight", "MRP"];
     const rows = solitaireItems.map((item) => [
       item.lotNo ?? item.LotNo ?? "",
       item.itemName ?? item.ItemName ?? "",
+      formatStockAndProcessType(item),
       item.lab ?? item.LAB ?? "",
       item.certificateNo ?? item.CertificateNo ?? "",
       item.shapeId ?? item.ShapeId ?? "",
@@ -162,6 +169,13 @@ const SolitaireItemMasterList = () => {
         header: t("Item Name"),
         accessorKey: "itemName",
         accessorFn: (row) => row.itemName ?? row.ItemName,
+        enableColumnFilter: true,
+        filterFn: customStringFilterFn,
+      },
+      {
+        header: `${t("Stock")} - ${t("Process Type")}`,
+        accessorKey: "stockAndProcessType",
+        accessorFn: (row) => formatStockAndProcessType(row),
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
       },
