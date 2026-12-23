@@ -384,7 +384,7 @@ const buildEntryFromAddItemForm = (form, lotNo, header, opts = {}) => {
     sieveOpts = []
   } = opts;
 
-  const sRateBase = toNum(header.sBaseRate, 1) || toNum(header.baseRate, 1) || 1;
+  const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
   const purchaseRate = toNum(form.purchaseRate);
   const masterRate = toNum(form.masterCurrencyRate);
   const pDollorRate = toNum(form.pDollorRate);
@@ -949,11 +949,22 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         height: "31px",
         opacity: s.isDisabled ? 0.85 : 1
       }),
-      valueContainer: (p) => ({ ...p, padding: "0 8px", height: "31px" }),
+      valueContainer: (p) => ({
+        ...p,
+        padding: "0 4px",
+        height: "31px",
+        flexWrap: "nowrap",
+        overflow: "hidden",
+        minWidth: 0
+      }),
       indicatorsContainer: (p) => ({ ...p, height: "31px" }),
+      indicatorSeparator: () => ({ display: "none" }),
+      clearIndicator: (p) => ({ ...p, padding: "0 1px" }),
+      dropdownIndicator: (p) => ({ ...p, padding: "0 2px" }),
       input: (p) => ({ ...p, margin: 0, padding: 0 }),
       menu: (p) => ({
         ...p,
+        minWidth: "max-content",
         backgroundColor: "var(--vz-secondary-bg, #fff)",
         color: "var(--vz-body-color, #495057)",
         border: "1px solid var(--vz-border-color, #dee2e6)",
@@ -967,10 +978,24 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         cursor: "pointer",
         ":active": { backgroundColor: "#3b5de7" }
       }),
-      placeholder: (p) => ({ ...p, color: "var(--vz-secondary-color, #878a99)", fontSize: "11px" }),
+      placeholder: (p) => ({
+        ...p,
+        marginLeft: 0,
+        marginRight: 0,
+        color: "var(--vz-secondary-color, #878a99)",
+        fontSize: "11px",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis"
+      }),
       singleValue: (p, s) => ({
         ...p,
-        fontSize: "12px",
+        marginLeft: 0,
+        marginRight: 0,
+        fontSize: "11.5px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
         color: s.isDisabled
           ? "var(--vz-secondary-color, #878a99)"
           : "var(--vz-body-color, #495057)"
@@ -1058,10 +1083,14 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         setSOp(opS);
         if (mSym) setMasterSymbol(mSym);
         if (sSym) setStockSymbol(sSym);
-        // On Edit, keep saved BaseRate/SBaseRate so GST amount recalculation matches MVC
-        if (!preserveRates) {
-          setHeader((prev) => ({ ...prev, baseRate: base, sBaseRate: sBase }));
-        }
+        // On Edit, keep saved BaseRate/SBaseRate if valid (> 0); fill missing/0 rates from currency master
+        const baseVal = base > 0 ? base : 1;
+        const sBaseVal = sBase > 0 ? sBase : 1;
+        setHeader((prev) => ({
+          ...prev,
+          baseRate: preserveRates && toNum(prev.baseRate) > 0 ? prev.baseRate : baseVal,
+          sBaseRate: preserveRates && toNum(prev.sBaseRate) > 0 ? prev.sBaseRate : sBaseVal
+        }));
       }
     } catch (err) {
       console.error(err);
@@ -1289,8 +1318,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         dueDays: toNum(getVal(h, "DueDays"), 0),
         dueDate: due ? toLocalDateStr(due) || todayIso() : todayIso(),
         curCode: String(getVal(h, "CurCode") || ""),
-        baseRate: toNum(getVal(h, "BaseRate"), 1),
-        sBaseRate: toNum(getVal(h, "SBaseRate"), 1),
+        baseRate: toNum(getVal(h, "MasterCurrencyRate", "BaseRate"), 0),
+        sBaseRate: toNum(getVal(h, "StockCurrencyRate", "SBaseRate"), 0),
         adatPer: toNum(getVal(h, "AdatPer")),
         adatAmount: toNum(getVal(h, "AdatAmount")),
         brokerPer: toNum(getVal(h, "BrokerPer")),
@@ -1383,8 +1412,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       : value;
     setEntry((prev) => {
       let next = { ...prev, [key]: cleanValue };
-      // Stock currency rate for $Rate (MVC Calculate uses SBaseRate)
-      const sRateBase = toNum(header.sBaseRate, 1) || toNum(header.baseRate, 1) || 1;
+      // Stock currency rate for $Rate (MVC Calculate uses SBaseRate — never fall back to Master BaseRate)
+      const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
 
       // MVC: IssueCarats / RejeP / Rejection / SelectionCarat linked calculations
       if (["issueCarats", "back", "rtnCarats", "weight"].includes(key)) {
@@ -1536,9 +1565,16 @@ const MixConsignmentForm = ({ mode = "add" }) => {
   const handleEditRow = (idx) => {
     const r = items[idx];
     if (!r) return;
+    const sRateBase = toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1;
+    const rateNum = toNum(r.rate);
+    const computedSRate = rateNum ? fmt(rateNum / sRateBase, 2) : "";
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
-    setEntry({ ...emptyItem(), ...r });
+    setEntry({
+      ...emptyItem(),
+      ...r,
+      sRate: r.sRate !== undefined && r.sRate !== null && r.sRate !== "" ? r.sRate : computedSRate
+    });
   };
 
   const handleDeleteRow = (idx) => {
@@ -1880,7 +1916,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
     const salePur = {
       Code: toNum(header.code),
       TrnDate: header.trnDate,
-      Mode: "MemoIn",
+      Mode: isEdit ? "Edit" : "MemoIn",
       chkGrading: !!header.chkGrading,
       chkoldpur: !!header.chkoldpur,
       DueDays: toNum(header.dueDays),
@@ -1891,8 +1927,8 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       SubType: header.subType,
       Category: header.category,
       CurCode: toNum(header.curCode),
-      BaseRate: toNum(header.baseRate),
-      SBaseRate: toNum(header.sBaseRate),
+      BaseRate: toNum(header.baseRate) > 0 ? toNum(header.baseRate) : 1,
+      SBaseRate: toNum(header.sBaseRate) > 0 ? toNum(header.sBaseRate) : 1,
       PartyCode: toNum(party?.value),
       PartyName: party?.label || "",
       AdatCode: commission?.value ? toNum(commission.value) : null,
@@ -2145,11 +2181,12 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                   <fieldset disabled={readOnly} className="border-0 m-0 p-0" style={{ minWidth: 0 }}>
                     {/* Style block for large screen custom flex overrides */}
                     <style>{`
+                      .ie-r1-compact svg { width: 13px !important; height: 13px !important; }
                       @media (min-width: 992px) {
-                        .ie-r1-lot { flex: 0 0 28% !important; max-width: 28% !important; }
-                        .ie-r1-name { flex: 0 0 15% !important; max-width: 15% !important; }
-                        .ie-r1-spec { flex: 0 0 9% !important; max-width: 9% !important; }
-                        .ie-r1-btn { flex: 0 0 12% !important; max-width: 12% !important; }
+                        .ie-r1-lot { flex: 0 0 23% !important; max-width: 23% !important; }
+                        .ie-r1-name { flex: 0 0 14% !important; max-width: 14% !important; }
+                        .ie-r1-spec { flex: 0 0 10.6% !important; max-width: 10.6% !important; }
+                        .ie-r1-btn { flex: 0 0 10% !important; max-width: 10% !important; }
 
                         .ie-r2-carat { flex: 0 0 8% !important; max-width: 8% !important; }
                         .ie-r2-reje { flex: 0 0 7% !important; max-width: 7% !important; }
@@ -2605,7 +2642,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                   {!readOnly && (
                     <div className="mb-3">
                       {/* Item Entry Row 1: LOT NUMBER [ADD ITEM] [ ], ITEM NAME, SHAPE, COLOR, CLARITY, SIZE, SIEVE, Add Item */}
-                      <Row className="g-2 align-items-end mb-2">
+                      <Row className="g-1 ie-r1-compact align-items-end mb-2">
                         <Col xs={12} sm={6} md={4} className="ie-r1-lot">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>
@@ -2704,7 +2741,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SHAPE")}</Label>
                             <Select
@@ -2717,7 +2754,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("COLOR")}</Label>
                             <Select
@@ -2730,7 +2767,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("CLARITY")}</Label>
                             <Select
@@ -2743,7 +2780,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIZE")}</Label>
                             <Select
@@ -2756,7 +2793,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                             />
                           </FormGroup>
                         </Col>
-                        <Col xs={12} sm={4} md={2} className="ie-r1-spec">
+                        <Col xs={6} sm={4} md={2} className="ie-r1-spec">
                           <FormGroup className="mb-2 mb-sm-0">
                             <Label className="form-label mb-1 text-uppercase fw-semibold" style={{ fontSize: "11px" }}>{t("SIEVE")}</Label>
                             <Select
@@ -2777,7 +2814,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                               tabIndex={-1}
                               color="primary"
                               size="sm"
-                              className="w-100 text-nowrap"
+                              className="w-100 text-nowrap px-1"
                               style={fieldH}
                               onMouseDown={(e) => e.preventDefault()}
                               onKeyDown={(e) => {

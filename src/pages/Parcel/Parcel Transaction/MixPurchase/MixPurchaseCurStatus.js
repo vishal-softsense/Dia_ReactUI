@@ -123,7 +123,7 @@ const MixPurchaseCurStatus = () => {
   const companyFooter = company?.companyFooter || "Powered by SoftOnCloud";
   const printedOn = fmtDate(new Date());
 
-  document.title = `MixPurCurStatus_${invNo || getVal(data, "InvNo", "invNo") || "Print"}`;
+  document.title = `MixPurCurStatus_${getVal(data, "InvNo", "invNo") || invNo || "Print"}`;
 
   if (loading || !company) {
     return (
