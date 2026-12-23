@@ -64,7 +64,7 @@ const MvcSwalResult = ({ open, type, title, text, confirmText, onClose }) => {
                     {isSuccess ? "✓" : "!"}
                 </div>
                 <h2 className="fw-semibold mb-2" style={{ fontSize: 22, color: "#495057" }}>{title}</h2>
-                <p className="text-muted mb-4 fs-16">{text}</p>
+                <p className="text-muted mb-4 fs-16" style={{ whiteSpace: "pre-line" }}>{text}</p>
                 <button type="button" className="btn btn-success" onClick={onClose}>{confirmText}</button>
             </ModalBody>
         </Modal>

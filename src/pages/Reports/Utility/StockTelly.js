@@ -68,7 +68,7 @@ const MvcSwalResult = ({ open, type, title, text, confirmText, onClose }) => {
                     {isSuccess ? "✓" : "!"}
                 </div>
                 <h2 className="fw-semibold mb-2" style={{ fontSize: 22, color: "#495057" }}>{title}</h2>
-                {text ? <p className="text-muted mb-4 fs-16">{text}</p> : <div className="mb-4" />}
+                {text ? <p className="text-muted mb-4 fs-16" style={{ whiteSpace: "pre-line" }}>{text}</p> : <div className="mb-4" />}
                 <button type="button" className="btn btn-success" onClick={onClose}>{confirmText}</button>
             </ModalBody>
         </Modal>
@@ -420,7 +420,8 @@ const StockTelly = () => {
                 LotNo: activeLotNo
             });
             if (response?.success === true || response?.Success === true) {
-                setImportRows(response?.Data || response?.data || []);
+                const importedList = response?.Data || response?.data || [];
+                setImportRows(importedList);
                 setAppliedLotFilter({ filters: activeFilters, lotNo: activeLotNo });
                 setImportFilters({});
                 setImportModalOpen(false);
@@ -429,7 +430,7 @@ const StockTelly = () => {
                     open: true,
                     type: "success",
                     title: t("Excel Import Success!"),
-                    text: t("Excel Import Success!")
+                    text: `${importedList.length} ${importedList.length === 1 ? t("record") : t("records")} ${t("imported successfully.")}`
                 });
             } else {
                 setResultModal({
