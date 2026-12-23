@@ -77,7 +77,8 @@ const ConvertExcelUtility = () => {
                 setMappedData(res.mappedData || []);
                 setDownloadFile(res.file || null);
                 setDownloadFileName(res.fileName || "MappedExcel.xlsx");
-                toast.success(t("Excel uploaded and converted successfully!"));
+                const count = Array.isArray(res.originalData) ? res.originalData.length : 0;
+                toast.success(`${t("Excel uploaded and converted successfully!")} (${count} ${count === 1 ? t("record") : t("records")})`);
             } else {
                 toast.error(t("Invalid response from server."));
             }
