@@ -1,7 +1,6 @@
 import React from "react";
 import { renderCompanyFooter } from "../../helpers/companyFooterLink";
 import {
-  fmt,
   fmtCarat,
   fmtDate,
   fmtNum,
@@ -238,9 +237,17 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
           <tbody>
             {pageItems.map((item, idx) => {
               srNo += 1;
+              const carats = getVal(item, "Weight", "weight", "Carats", "carats");
+              const caratsNum = Number(carats) || 0;
               const ret = Number(getVal(item, "ReturnCarats", "returnCarats")) || 0;
+              const sp = Number(getVal(item, "SpCarats", "spCarats")) || 0;
               const kept =
-                Number(getVal(item, "IssueCarats", "issueCarats", "SpCarats", "spCarats")) || 0;
+                ret > 0
+                  ? Math.max(0, Number((caratsNum - ret).toFixed(6)))
+                  : sp > 0
+                    ? sp
+                    : 0;
+              const showKept = ret > 0 || kept > 0;
               const description =
                 getVal(
                   item,
@@ -254,7 +261,6 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   "lotNo"
                 ) || "";
               const pcs = getVal(item, "Qty", "qty", "Pcs", "pcs");
-              const carats = getVal(item, "Weight", "weight", "Carats", "carats");
               const rate = getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate");
               const amount = getItemAmount(item);
               const cell = {
@@ -273,10 +279,10 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   <td style={{ ...cell, textAlign: "center" }}>
                     {pcs === "" || pcs == null ? "" : pcs}
                   </td>
-                  <td style={{ ...cell, textAlign: "right", paddingRight: 6 }}>{fmt(carats, 2)}</td>
+                  <td style={{ ...cell, textAlign: "right", paddingRight: 6 }}>{fmtCarat(carats)}</td>
                   <td style={{ ...cell, textAlign: "right" }}>{fmtNum(rate, 2)}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{ret ? fmt(ret, 2) : ""}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{kept ? fmt(kept, 2) : ""}</td>
+                  <td style={{ ...cell, textAlign: "right" }}>{ret > 0 ? fmtCarat(ret) : ""}</td>
+                  <td style={{ ...cell, textAlign: "right" }}>{showKept ? fmtCarat(kept) : ""}</td>
                   <td style={{ ...cell, textAlign: "right" }}>{fmtNum(amount, 2)}</td>
                 </tr>
               );
