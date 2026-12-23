@@ -153,11 +153,17 @@ const getRowVal = (row, key) => {
   }
 
   if (key === "Particulars") {
-    if (row.particulars !== undefined && row.particulars !== null) return row.particular;
+    if (row.particulars !== undefined && row.particulars !== null) return row.particulars;
     if (row.particular !== undefined && row.particular !== null) return row.particular;
     if (row.partyName !== undefined && row.partyName !== null) return row.partyName;
     if (row.accName !== undefined && row.accName !== null) return row.accName;
     if (row.perticulors !== undefined && row.perticulors !== null) return row.perticulors;
+  }
+
+  // Case-insensitive fallback across all returned keys
+  const matchedKey = Object.keys(row).find((k) => k.toLowerCase() === lowerKey);
+  if (matchedKey && row[matchedKey] !== undefined && row[matchedKey] !== null) {
+    return row[matchedKey];
   }
 
   return "";

@@ -40,12 +40,32 @@ const fmtFixed = (value, decimals = 2) => {
   return num.toFixed(decimals);
 };
 
+const findRowKeyInsensitive = (row, key) => {
+  if (!row || typeof row !== "object") return null;
+  const target = String(key).toLowerCase();
+  return Object.keys(row).find((k) => k.toLowerCase() === target) || null;
+};
+
 const getRowVal = (row, ...keys) => {
+  if (!row) return "";
   for (const key of keys) {
-    const val = row?.[key];
+    const val = row[key];
     if (val !== undefined && val !== null && val !== "") return val;
+    const matchedKey = findRowKeyInsensitive(row, key);
+    if (matchedKey) {
+      const mVal = row[matchedKey];
+      if (mVal !== undefined && mVal !== null && mVal !== "") return mVal;
+    }
   }
   return "";
+};
+
+const hasRowField = (rows, key) =>
+  Array.isArray(rows) && rows.some((r) => Boolean(findRowKeyInsensitive(r, key)));
+
+const getInvNoVal = (row, trnType) => {
+  if (trnType === "OpStk" || trnType === "JewTrn") return "";
+  return getRowVal(row, "invNo", "invno", "Invno", "InvNo");
 };
 
 const getNumVal = (row, ...keys) => {
@@ -103,6 +123,12 @@ const resolveTransactionUrl = (trnType, invcode) => {
       return `/MixConsignment/edit-MixConsignment?Id=${id}&Mode=view`;
     case "pjew":
       return `/jewpurchase/edit-jew-purchase?Id=${id}&Mode=view`;
+    case "sjew":
+      return `/jewsale/edit-jew-sale?Id=${id}&Mode=view`;
+    case "jmemoin":
+      return `/JewConsignmentIn/edit-Con?Id=${id}&Mode=view`;
+    case "jmemoout":
+      return `/jewMemo/edit-jew-Memo?Id=${id}&Mode=view`;
     case "jewtrn":
       return `/master/edit-Mounting-stock?ID=${id}&Mode=view`;
     default:
@@ -270,8 +296,8 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
   }, [isOpen, stockId, isParcel, stockType, t, getDates]);
 
   const showInvNo = useMemo(() => {
-    if (historySource === "parcel") return true;
-    return rows.some((r) => r?.invno !== undefined || r?.Invno !== undefined || r?.InvNo !== undefined);
+    if (historySource === "parcel" || historySource === "jewellery") return true;
+    return hasRowField(rows, "invno");
   }, [historySource, rows]);
 
   const showCOGS = useMemo(() => {
@@ -329,8 +355,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           ? historyFromDate
           : formatDateToDMY(trnDate);
 
-      const invNoRaw = item?.invno ?? item?.Invno ?? item?.InvNo ?? item?.invNo;
-      const invNo = invNoRaw !== undefined && invNoRaw !== null && invNoRaw !== "" ? invNoRaw : "";
+      const invNo = getInvNoVal(item, trnType);
 
       const stockIn = getNumVal(item, "inCts", "InCts", "stockIn", "StockIn");
       const stockInPrice = getNumVal(item, "inRate", "InRate", "stockInPrice", "StockInPrice");
@@ -446,8 +471,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
                       ? historyFromDate
                       : formatDateToDMY(trnDate);
 
-                  const invNoRaw = item?.invno ?? item?.Invno ?? item?.InvNo ?? item?.invNo;
-                  const invNo = invNoRaw !== undefined && invNoRaw !== null && invNoRaw !== "" ? invNoRaw : "";
+                  const invNo = getInvNoVal(item, trnType);
                   const invcode = getRowVal(item, "invcode", "Invcode", "invCode", "InvCode");
                   const trnUrl = trnType !== "OpStk" ? resolveTransactionUrl(trnType, invcode) : "";
                   const isClickable = Boolean(trnUrl);
