@@ -22,24 +22,33 @@ const useCompanyCurrencySymbols = () => {
   useEffect(() => {
     let active = true;
 
+    const updateIfChanged = (nextMaster, nextStock) => {
+      if (!active) return;
+      const m = nextMaster || "";
+      const s = nextStock || "";
+      setSymbols((prev) =>
+        prev.masterSymbol === m && prev.stockSymbol === s
+          ? prev
+          : { masterSymbol: m, stockSymbol: s }
+      );
+    };
+
     const load = async () => {
-      const resolved = await getCompanyCurrencySymbols({ forceRefresh: true });
-      if (active) {
-        setSymbols({
-          masterSymbol: resolved.masterSymbol || "",
-          stockSymbol: resolved.stockSymbol || ""
-        });
-      }
+      const cached = getCachedReportCompany();
+      const hasCached = Boolean(cached.masterSymbol || cached.stockSymbol);
+      const resolved = await getCompanyCurrencySymbols({ forceRefresh: !hasCached });
+      updateIfChanged(resolved.masterSymbol, resolved.stockSymbol);
     };
 
     const handleRefresh = () => {
       const cached = getCachedReportCompany();
-      if (active) {
-        setSymbols((prev) => ({
-          masterSymbol: cached.masterSymbol || prev.masterSymbol || "",
-          stockSymbol: cached.stockSymbol || prev.stockSymbol || ""
-        }));
-      }
+      setSymbols((prev) => {
+        const m = cached.masterSymbol || prev.masterSymbol || "";
+        const s = cached.stockSymbol || prev.stockSymbol || "";
+        return prev.masterSymbol === m && prev.stockSymbol === s
+          ? prev
+          : { masterSymbol: m, stockSymbol: s };
+      });
     };
 
     load();

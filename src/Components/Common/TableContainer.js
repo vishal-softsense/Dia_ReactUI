@@ -1,8 +1,29 @@
 import React, { Fragment, useEffect, useRef, useState } from "react";
 import { CardBody, Col, Row, Table } from "reactstrap";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useViewportTableHeight from "../../helpers/useViewportTableHeight";
+
+// In-memory cache (scoped per company + route) so returning from Edit/View back to any List
+// keeps the exact scroll position, page, pageSize, sort, and column/global filters.
+const tableViewStateCache = new Map();
+
+const getTableCacheKey = (pathname, persistKey) => {
+  let companyScope = "";
+  try {
+    const raw = sessionStorage.getItem("authUser") || localStorage.getItem("authUser");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      companyScope = String(
+        parsed?.companyId || parsed?.CompanyId || parsed?.data?.companyId || parsed?.userId || ""
+      );
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const routeKey = persistKey || String(pathname || "").toLowerCase();
+  return `${companyScope}::${routeKey}`;
+};
 
 import {
   // Table as ReactTable,
@@ -88,12 +109,13 @@ const DebouncedInput = ({
   }, [initialValue]);
 
   useEffect(() => {
+    if (value === initialValue) return;
     const timeout = setTimeout(() => {
       onChange(value);
     }, debounce);
 
     return () => clearTimeout(timeout);
-  }, [debounce, value]);
+  }, [debounce, value, initialValue]);
 
   return (
     <input
@@ -133,10 +155,28 @@ const TableContainer = ({
   getRowClass,
   renderSubRows,
   maxHeight,
+  persistState = true,
+  persistKey,
 }) => {
   const { t } = useTranslation();
-  const [columnFilters, setColumnFilters] = useState([]);
-  const [globalFilter, setGlobalFilter] = useState('');
+  const location = useLocation();
+  const shouldPersist = persistState !== false && isPagination !== false;
+  const cacheKey = shouldPersist ? getTableCacheKey(location?.pathname, persistKey) : null;
+  const initialSavedRef = useRef(undefined);
+  if (initialSavedRef.current === undefined) {
+    initialSavedRef.current = cacheKey ? (tableViewStateCache.get(cacheKey) || null) : null;
+  }
+  const initialSaved = initialSavedRef.current;
+
+  const [columnFilters, setColumnFilters] = useState(() =>
+    Array.isArray(initialSaved?.columnFilters) ? initialSaved.columnFilters : []
+  );
+  const [globalFilter, setGlobalFilter] = useState(() =>
+    typeof initialSaved?.globalFilter === "string" ? initialSaved.globalFilter : ""
+  );
+  const [sorting, setSorting] = useState(() =>
+    Array.isArray(initialSaved?.sorting) ? initialSaved.sorting : []
+  );
   const scrollContainerRef = useRef(null);
   const paginationRef = useRef(null);
   const computedMaxHeight = useViewportTableHeight(scrollContainerRef, {
@@ -146,12 +186,34 @@ const TableContainer = ({
     deps: [isGlobalFilter, isShowEntries, isPagination, data?.length],
   });
 
+  const [pagination, setPagination] = useState(() => ({
+    pageIndex: Number.isInteger(initialSaved?.pagination?.pageIndex)
+      ? Math.max(0, initialSaved.pagination.pageIndex)
+      : 0,
+    pageSize: initialSaved?.pagination?.pageSize || customPageSize || 10,
+  }));
 
-
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: customPageSize || 10,
+  const pendingScrollRef = useRef(
+    initialSaved
+      ? {
+          scrollTop: Number(initialSaved.scrollTop) || 0,
+          scrollLeft: Number(initialSaved.scrollLeft) || 0,
+          windowScrollY: Number(initialSaved.windowScrollY) || 0,
+        }
+      : null
+  );
+  const latestScrollRef = useRef({
+    scrollTop: Number(initialSaved?.scrollTop) || 0,
+    scrollLeft: Number(initialSaved?.scrollLeft) || 0,
+    windowScrollY: Number(initialSaved?.windowScrollY) || 0,
   });
+  const latestStateRef = useRef({
+    columnFilters,
+    globalFilter,
+    sorting,
+    pagination,
+  });
+  latestStateRef.current = { columnFilters, globalFilter, sorting, pagination };
 
   const table = useReactTable({
     columns,
@@ -159,10 +221,12 @@ const TableContainer = ({
     state: {
       columnFilters,
       globalFilter,
+      sorting,
       pagination,
     },
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
+    onSortingChange: setSorting,
     onPaginationChange: setPagination,
     autoResetPageIndex: false,
     globalFilterFn: 'includesString',
@@ -201,14 +265,115 @@ const TableContainer = ({
     }
   };
 
+  const prevCustomPageSizeRef = useRef(customPageSize);
   useEffect(() => {
-    (customPageSize) && setPageSize((customPageSize));
-  }, [customPageSize, setPageSize]);
+    if (!customPageSize) return;
+    const changed = prevCustomPageSizeRef.current !== customPageSize;
+    prevCustomPageSizeRef.current = customPageSize;
+    if (changed || !initialSaved?.pagination?.pageSize) {
+      setPageSize(customPageSize);
+    }
+  }, [customPageSize, setPageSize, initialSaved]);
 
-  // Reset to first page when filters change
+  // Clamp restored pageIndex if data shrank (e.g. after deleting last row on last page)
   useEffect(() => {
+    if (data?.length > 0 && totalPages > 0 && currentPage >= totalPages) {
+      setPagination(prev => ({ ...prev, pageIndex: Math.max(0, totalPages - 1) }));
+    }
+  }, [data?.length, totalPages, currentPage]);
+
+  // Reset to first page only when filters change after initial mount (not when restoring saved filters)
+  const didMountFiltersRef = useRef(false);
+  useEffect(() => {
+    if (!didMountFiltersRef.current) {
+      didMountFiltersRef.current = true;
+      return;
+    }
     setPagination(prev => ({ ...prev, pageIndex: 0 }));
   }, [globalFilter, columnFilters]);
+
+  // Persist table state (pagination, filters, sorting) continuously
+  useEffect(() => {
+    if (!cacheKey) return;
+    const scrollPos = pendingScrollRef.current || latestScrollRef.current;
+    tableViewStateCache.set(cacheKey, {
+      columnFilters,
+      globalFilter,
+      sorting,
+      pagination,
+      ...scrollPos,
+    });
+  }, [cacheKey, columnFilters, globalFilter, sorting, pagination]);
+
+  // Track inner table scroll + window scroll continuously and save on unmount
+  useEffect(() => {
+    if (!cacheKey) return;
+    const el = scrollContainerRef.current;
+    const saveScroll = () => {
+      if (pendingScrollRef.current) return;
+      const curEl = scrollContainerRef.current;
+      const nextScroll = {
+        scrollTop: curEl ? curEl.scrollTop : 0,
+        scrollLeft: curEl ? curEl.scrollLeft : 0,
+        windowScrollY:
+          typeof window !== "undefined"
+            ? (window.scrollY || document.documentElement?.scrollTop || 0)
+            : 0,
+      };
+      latestScrollRef.current = nextScroll;
+      tableViewStateCache.set(cacheKey, {
+        ...latestStateRef.current,
+        ...nextScroll,
+      });
+    };
+
+    if (el) el.addEventListener("scroll", saveScroll, { passive: true });
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    return () => {
+      if (el) el.removeEventListener("scroll", saveScroll);
+      window.removeEventListener("scroll", saveScroll);
+      const finalScroll = pendingScrollRef.current || latestScrollRef.current;
+      tableViewStateCache.set(cacheKey, {
+        ...latestStateRef.current,
+        ...finalScroll,
+      });
+    };
+  }, [cacheKey]);
+
+  // Restore saved scroll position once rows & container height are laid out
+  useEffect(() => {
+    if (!cacheKey || !pendingScrollRef.current) return;
+    if (!data || data.length === 0) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    let raf1 = 0;
+    let raf2 = 0;
+    const target = pendingScrollRef.current;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const curEl = scrollContainerRef.current;
+        if (curEl) {
+          curEl.scrollTop = target.scrollTop;
+          curEl.scrollLeft = target.scrollLeft;
+        }
+        if (target.windowScrollY > 0) {
+          window.scrollTo(0, target.windowScrollY);
+        }
+        latestScrollRef.current = {
+          scrollTop: curEl ? curEl.scrollTop : target.scrollTop,
+          scrollLeft: curEl ? curEl.scrollLeft : target.scrollLeft,
+          windowScrollY: target.windowScrollY,
+        };
+        pendingScrollRef.current = null;
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [cacheKey, data?.length, computedMaxHeight]);
 
   return (
     <Fragment>
