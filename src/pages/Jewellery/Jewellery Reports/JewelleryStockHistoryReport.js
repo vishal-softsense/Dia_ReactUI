@@ -118,18 +118,18 @@ const resolveJewTransactionUrl = (trnType, invcode) => {
 // Case-insensitive / format-insensitive helper for accessing API response properties
 const getRowVal = (row, key) => {
   if (!row) return "";
-  
+
   // Exact match
   if (row[key] !== undefined && row[key] !== null) return row[key];
-  
+
   // camelCase variant
   const camelKey = key.charAt(0).toLowerCase() + key.slice(1);
   if (row[camelKey] !== undefined && row[camelKey] !== null) return row[camelKey];
-  
+
   // Lowercase variant
   const lowerKey = key.toLowerCase();
   if (row[lowerKey] !== undefined && row[lowerKey] !== null) return row[lowerKey];
-  
+
   // Custom case redirects
   if (key === "StockID") {
     if (row.stockID !== undefined && row.stockID !== null) return row.stockID;
@@ -137,9 +137,15 @@ const getRowVal = (row, key) => {
     if (row.lotNo !== undefined && row.lotNo !== null) return row.lotNo;
     if (row.lotno !== undefined && row.lotno !== null) return row.lotno;
   }
-  
+
   if (key === "TrnType") {
     if (row.trntype !== undefined && row.trntype !== null) return row.trntype;
+  }
+
+  if (key === "InvNo") {
+    if (row.invNo !== undefined && row.invNo !== null) return row.invNo;
+    if (row.invno !== undefined && row.invno !== null) return row.invno;
+    if (row.Invno !== undefined && row.Invno !== null) return row.Invno;
   }
 
   if (key === "TrnDate") {
@@ -153,7 +159,7 @@ const getRowVal = (row, key) => {
     if (row.accName !== undefined && row.accName !== null) return row.accName;
     if (row.perticulors !== undefined && row.perticulors !== null) return row.perticulors;
   }
-  
+
   return "";
 };
 
@@ -251,7 +257,7 @@ const JewelleryStockHistoryReport = () => {
   });
 
   // Transaction types checkboxes selection
-  const [selectedTypesTrn, setSelectedTypesTrn] = useState(["MEMOIN","PUR","MEMOOUT", "SALE", "STKTRN"]);
+  const [selectedTypesTrn, setSelectedTypesTrn] = useState(["MEMOIN", "PUR", "MEMOOUT", "SALE", "STKTRN"]);
   const [trnDropdownOpen, setTrnDropdownOpen] = useState(false);
   const trnDropdownRef = useRef(null);
 
@@ -278,6 +284,7 @@ const JewelleryStockHistoryReport = () => {
   const [lotOptions, setLotOptions] = useState([]);
   const [loadingLots, setLoadingLots] = useState(false);
   const [lotSearchValue, setLotSearchValue] = useState("");
+  const lotFetchSeqRef = useRef(0);
 
   const selectedLotValues = useMemo(() => {
     return filters.lotNo
@@ -393,9 +400,11 @@ const JewelleryStockHistoryReport = () => {
   }, [fromDate, toDate, mergeDates]);
 
   const fetchLotsList = useCallback(async (search = "") => {
+    const seq = ++lotFetchSeqRef.current;
     setLoadingLots(true);
     try {
       const response = await getJewelleryStockHistoryStockIds(search);
+      if (seq !== lotFetchSeqRef.current) return;
       const rawLots = Array.isArray(response)
         ? response
         : (response?.data || response?.Data || []);
@@ -407,9 +416,13 @@ const JewelleryStockHistoryReport = () => {
 
       setLotOptions(formatted);
     } catch (err) {
-      console.error("Error loading stock IDs list:", err);
+      if (seq === lotFetchSeqRef.current) {
+        console.error("Error loading stock IDs list:", err);
+      }
     } finally {
-      setLoadingLots(false);
+      if (seq === lotFetchSeqRef.current) {
+        setLoadingLots(false);
+      }
     }
   }, []);
 
@@ -505,6 +518,7 @@ const JewelleryStockHistoryReport = () => {
     const columns = [
       "TrnDate",
       "TrnType",
+      "Inv No",
       "Particulars",
       "StockIn",
       "StockInPrice",
@@ -536,13 +550,16 @@ const JewelleryStockHistoryReport = () => {
       const items = grouped.get(stockId) || [];
       const subtotal = { StockIn: 0, StockInAmount: 0, StockOut: 0, StockOutAmount: 0, COGS: 0 };
 
-      rows.push([`StockID:${stockId}`, "", "", "", "", "", "", "", "", "", "", "", ...(showCOGS ? [""] : [])]);
+      rows.push([`StockID:${stockId}`, "", "", "", "", "", "", "", "", "", "", "", "", ...(showCOGS ? [""] : [])]);
 
       items.forEach((item) => {
         const trnDate = getRowVal(item, "TrnType") === "OpStk" ? opStkDate : formatDateYMDToDMY(getRowVal(item, "TrnDate"));
+        const trnTypeVal = getRowVal(item, "TrnType") || "";
+        const invNoVal = trnTypeVal === "OpStk" || trnTypeVal === "JewTrn" ? "" : (getRowVal(item, "InvNo") ?? "");
         const rowData = [
           trnDate || "",
-          getRowVal(item, "TrnType") || "",
+          trnTypeVal,
+          invNoVal,
           getRowVal(item, "Particulars") || "",
           formatCarat(getRowVal(item, "StockIn"), caratFormat),
           fmtFixed(getRowVal(item, "StockInPrice"), priceDecimals),
@@ -581,6 +598,7 @@ const JewelleryStockHistoryReport = () => {
         "Total:",
         "",
         "",
+        "",
         formatCarat(subtotal.StockIn, caratFormat),
         "",
         subtotal.StockInAmount.toFixed(amtDecimals),
@@ -599,6 +617,7 @@ const JewelleryStockHistoryReport = () => {
 
     const grandTotalRow = [
       "Grand Total:",
+      "",
       "",
       "",
       formatCarat(grandTotals.StockIn, caratFormat),
@@ -701,6 +720,7 @@ const JewelleryStockHistoryReport = () => {
     const columns = [
       { header: t("TrnDate"), key: "TrnDate", align: "center" },
       { header: t("TrnType"), key: "TrnType", align: "center" },
+      { header: "Inv No", key: "InvNo", align: "center" },
       { header: t("Particulars"), key: "Particulars", align: "left" },
       { header: t("StockIn"), key: "StockIn", align: "right" },
       { header: t("StockInPrice"), key: "StockInPrice", align: "right" },
@@ -780,6 +800,11 @@ const JewelleryStockHistoryReport = () => {
                             val = formatDateYMDToDMY(val);
                           }
 
+                          if (col.key === "InvNo") {
+                            const rowTrnType = getRowVal(item, "TrnType");
+                            val = rowTrnType === "OpStk" || rowTrnType === "JewTrn" ? "" : (val ?? "");
+                          }
+
                           // Decimals
                           if (col.key === "StockIn" || col.key === "StockOut" || col.key === "BalanceStock") {
                             val = formatCarat(val, caratFormat);
@@ -820,7 +845,7 @@ const JewelleryStockHistoryReport = () => {
                   })}
 
                   <tr className="subtotal">
-                    <td colSpan={3} style={{ textAlign: "left" }}>
+                    <td colSpan={4} style={{ textAlign: "left" }}>
                       {t("Total:")}
                     </td>
                     <td style={{ textAlign: "right" }}>{formatCarat(subtotal.StockIn, caratFormat)}</td>
@@ -841,7 +866,7 @@ const JewelleryStockHistoryReport = () => {
             })}
 
             <tr className="grand-total">
-              <td colSpan={3} style={{ textAlign: "left" }}>
+              <td colSpan={4} style={{ textAlign: "left" }}>
                 {t("Grand Total:")}
               </td>
               <td style={{ textAlign: "right" }}>{formatCarat(grandTotals.StockIn, caratFormat)}</td>
@@ -895,6 +920,7 @@ const JewelleryStockHistoryReport = () => {
           font-size: 11px;
           text-transform: uppercase;
           letter-spacing: 0.6px;
+          white-space: nowrap;
           padding: 16px 16px;
           border-bottom: 2px solid var(--vz-border-color, #e9ebec) !important;
           box-shadow: inset 0 -1px 0 var(--vz-border-color, #e9ebec);
