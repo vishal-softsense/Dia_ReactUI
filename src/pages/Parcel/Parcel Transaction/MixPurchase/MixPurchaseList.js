@@ -36,11 +36,29 @@ const getVal = (row, ...keys) => {
   return "";
 };
 
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const fmtDate = (value) => {
   if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const dd = d.getDate();
+  return `${dd < 10 ? "0" : ""}${dd} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+// In-memory stale-while-revalidate cache (per company) so opening/returning to Purchase List is instant
+const mixPurchaseListCache = new Map();
+const getMixPurchaseCacheKey = () => {
+  try {
+    const raw = sessionStorage.getItem("authUser") || localStorage.getItem("authUser");
+    if (raw) {
+      const u = JSON.parse(raw);
+      return String(u?.companyId || u?.CompanyId || u?.data?.companyId || u?.userId || "default");
+    }
+  } catch {
+    // ignore
+  }
+  return "default";
 };
 
 const fmtNum = (value, decimals = 2) => {
@@ -81,8 +99,10 @@ const MixPurchaseList = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = getMixPurchaseCacheKey();
+  const cachedRows = mixPurchaseListCache.get(cacheKey);
+  const [rows, setRows] = useState(() => (Array.isArray(cachedRows) ? cachedRows : []));
+  const [loading, setLoading] = useState(() => !Array.isArray(cachedRows));
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const { masterSymbol, stockSymbol } = useCompanyCurrencySymbols();
@@ -97,32 +117,62 @@ const MixPurchaseList = () => {
     }
   }, [location.state]);
 
-  const fetchList = async () => {
-    setLoading(true);
+  const fetchList = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await getMixPurchaseList();
       if (res?.success || res?.Success) {
-        setRows(res.Data || res.data || []);
-      } else {
+        const list = res.Data || res.data || [];
+        mixPurchaseListCache.set(getMixPurchaseCacheKey(), list);
+        setRows(list);
+      } else if (!silent) {
         toast.error(res?.Data || res?.data || res?.message || res?.Message || t("Failed to load mix purchase list."));
       }
     } catch (err) {
       console.error(err);
-      const msg =
-        err?.response?.data?.Data ||
-        err?.response?.data?.data ||
-        err?.response?.data?.message ||
-        err?.message ||
-        t("Failed to load mix purchase list.");
-      toast.error(typeof msg === "string" ? msg : t("Failed to load mix purchase list."));
+      if (!silent) {
+        const msg =
+          err?.response?.data?.Data ||
+          err?.response?.data?.data ||
+          err?.response?.data?.message ||
+          err?.message ||
+          t("Failed to load mix purchase list.");
+        toast.error(typeof msg === "string" ? msg : t("Failed to load mix purchase list."));
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchList();
+    const hasCached = Array.isArray(mixPurchaseListCache.get(getMixPurchaseCacheKey()));
+    fetchList({ silent: hasCached });
   }, []);
+
+  // Pre-format display fields once per fetch so React Table doesn't recompute on every render/sort/filter
+  const tableRows = useMemo(
+    () =>
+      rows.map((r) => ({
+        _raw: r,
+        _code: getVal(r, "code"),
+        _invNo: getInvNo(r),
+        _billNo: getVal(r, "BillNo"),
+        _date: fmtDate(getVal(r, "Date")),
+        _invType: getVal(r, "InvType"),
+        _subType: getVal(r, "Subtype"),
+        _category: getVal(r, "Category"),
+        _party: getVal(r, "Party"),
+        _carats: formatCarat(getVal(r, "Carats")),
+        _amount: fmtNum(getVal(r, "Amount")),
+        _symbol: getVal(r, "Symbol"),
+        _masterAmt: fmtNum(getVal(r, "MasterCurrencyAmount")),
+        _stockAmt: fmtNum(getVal(r, "StockCurrencyAmount")),
+        _dueDate: fmtDate(getVal(r, "DueDate")),
+        _status: getVal(r, "Status"),
+        _per: getVal(r, "per")
+      })),
+    [rows, formatCarat]
+  );
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -242,8 +292,8 @@ const MixPurchaseList = () => {
         className: "text-center",
         minWidth: "115px",
         cell: ({ row }) => {
-          const code = getVal(row.original, "code");
-          const inv = getInvNo(row.original);
+          const code = row.original._code;
+          const inv = row.original._invNo;
           return (
             <div className="d-flex gap-1 justify-content-center align-items-center">
               <button
@@ -285,25 +335,25 @@ const MixPurchaseList = () => {
       },
       {
         header: t("Invoice"),
-        accessorKey: "InvNo",
-        accessorFn: (row) => getInvNo(row),
+        id: "InvNo",
+        accessorKey: "_invNo",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "130px",
-        cell: ({ row }) => invBadge(row.original)
+        cell: ({ row }) => invBadge(row.original._raw)
       },
       {
         header: t("BillNo"),
-        accessorKey: "BillNo",
-        accessorFn: (row) => getVal(row, "BillNo"),
+        id: "BillNo",
+        accessorKey: "_billNo",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "110px"
       },
       {
         header: t("Date"),
-        accessorKey: "Date",
-        accessorFn: (row) => fmtDate(getVal(row, "Date")),
+        id: "Date",
+        accessorKey: "_date",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-center",
@@ -312,40 +362,40 @@ const MixPurchaseList = () => {
       },
       {
         header: t("Type"),
-        accessorKey: "InvType",
-        accessorFn: (row) => getVal(row, "InvType"),
+        id: "InvType",
+        accessorKey: "_invType",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "105px"
       },
       {
         header: t("SubType"),
-        accessorKey: "Subtype",
-        accessorFn: (row) => getVal(row, "Subtype"),
+        id: "Subtype",
+        accessorKey: "_subType",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "105px"
       },
       {
         header: t("Category"),
-        accessorKey: "Category",
-        accessorFn: (row) => getVal(row, "Category"),
+        id: "Category",
+        accessorKey: "_category",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "110px"
       },
       {
         header: t("Party"),
-        accessorKey: "Party",
-        accessorFn: (row) => getVal(row, "Party"),
+        id: "Party",
+        accessorKey: "_party",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         minWidth: "150px"
       },
       {
         header: t("Carats"),
-        accessorKey: "Carats",
-        accessorFn: (row) => formatCarat(getVal(row, "Carats")),
+        id: "Carats",
+        accessorKey: "_carats",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-end",
@@ -354,8 +404,8 @@ const MixPurchaseList = () => {
       },
       {
         header: t("Amount"),
-        accessorKey: "Amount",
-        accessorFn: (row) => fmtNum(getVal(row, "Amount")),
+        id: "Amount",
+        accessorKey: "_amount",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-end",
@@ -364,8 +414,8 @@ const MixPurchaseList = () => {
       },
       {
         header: t("Symbol"),
-        accessorKey: "Symbol",
-        accessorFn: (row) => getVal(row, "Symbol"),
+        id: "Symbol",
+        accessorKey: "_symbol",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-center",
@@ -374,8 +424,8 @@ const MixPurchaseList = () => {
       },
       {
         header: masterAmtHeader,
-        accessorKey: "MasterCurrencyAmount",
-        accessorFn: (row) => fmtNum(getVal(row, "MasterCurrencyAmount")),
+        id: "MasterCurrencyAmount",
+        accessorKey: "_masterAmt",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-end",
@@ -384,8 +434,8 @@ const MixPurchaseList = () => {
       },
       {
         header: stockAmtHeader,
-        accessorKey: "StockCurrencyAmount",
-        accessorFn: (row) => fmtNum(getVal(row, "StockCurrencyAmount")),
+        id: "StockCurrencyAmount",
+        accessorKey: "_stockAmt",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-end",
@@ -394,8 +444,8 @@ const MixPurchaseList = () => {
       },
       {
         header: t("DueDate"),
-        accessorKey: "DueDate",
-        accessorFn: (row) => fmtDate(getVal(row, "DueDate")),
+        id: "DueDate",
+        accessorKey: "_dueDate",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-center",
@@ -404,16 +454,16 @@ const MixPurchaseList = () => {
       },
       {
         header: t("Payment Status"),
-        accessorKey: "Status",
-        accessorFn: (row) => getVal(row, "Status"),
+        id: "Status",
+        accessorKey: "_status",
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
         className: "text-center",
         minWidth: "140px",
-        cell: ({ row }) => statusBadge(getVal(row.original, "Status"), getVal(row.original, "per"))
+        cell: ({ row }) => statusBadge(row.original._status, row.original._per)
       }
     ],
-    [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
+    [t, masterAmtHeader, stockAmtHeader, navigate]
   );
 
   document.title = `${t("Purchase List")} | DiaJewSoft`;
@@ -450,11 +500,11 @@ const MixPurchaseList = () => {
               ) : (
                 <TableContainer
                   columns={columns}
-                  data={rows}
+                  data={tableRows}
                   isGlobalFilter
                   isPagination
-                  customPageSize={500}
-                  customPageSizes={[500, 1000, 1500]}
+                  customPageSize={100}
+                  customPageSizes={[100, 250, 500, 1000]}
                   SearchPlaceholder={t("Search...")}
                   divClass="table-responsive mb-0"
                   tableClass="table table-bordered table-hover table-sm align-middle mb-0"

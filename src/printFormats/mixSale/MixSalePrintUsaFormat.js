@@ -494,22 +494,22 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
           >
             {renderHeader(isFullGridPage)}
 
-            <table className="mix-sale-usa-items" style={{ width: "100%", borderCollapse: "collapse", borderBottom: "1px solid #000" }}>
+            <table className="mix-sale-usa-items" style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", borderBottom: "1px solid #000" }}>
               <thead>
-                <tr style={{ fontSize: 11 }}>
+                <tr style={{ fontSize: 10.5 }}>
                   {[
-                    ["Sr No", "4%"],
-                    ["ITEM", "6%"],
+                    ["Sr No", "5.5%"],
+                    ["ITEM", "5.5%"],
                     ["MemoNo", "8%"],
-                    ["Stock #", "9%"],
-                    ["QTY", "5%"],
-                    ["WT.", "8%"],
-                    ["TDC", "7%"],
-                    ["DESCRIPTION", "27%"],
-                    ["Price/Carat", "13%"],
-                    [amountHeader, "13%"]
+                    ["Stock #", "17.5%"],
+                    ["QTY", "4.5%"],
+                    ["WT.", "7.5%"],
+                    ["TDC", "5.5%"],
+                    ["DESCRIPTION", "22%"],
+                    ["Price/Carat", "11.5%"],
+                    [amountHeader, "12.5%"]
                   ].map(([h, w]) => (
-                    <th key={h} style={{ ...th, width: w }}>
+                    <th key={h} style={{ ...th, width: w, padding: "4px 2px", whiteSpace: "nowrap" }}>
                       {h}
                     </th>
                   ))}
@@ -533,7 +533,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                       <PrintItemThumb item={item} />
                     </td>
                     <td style={rowCellStyle}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
-                    <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 8 }}>{getStockNo(item)}</td>
+                    <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 6, paddingRight: 4, wordBreak: "break-word" }}>{getStockNo(item)}</td>
                     <td style={{ ...rowCellStyle, textAlign: "center" }}>
                       {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                     </td>
