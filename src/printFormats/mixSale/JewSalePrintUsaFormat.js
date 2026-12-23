@@ -572,16 +572,17 @@ const JewSalePrintUsaFormat = ({
             >
               {showStatusColumns ? (
                 <colgroup>
-                  <col style={{ width: "5%" }} />
-                  <col style={{ width: "9.5%" }} />
-                  <col style={{ width: "4.5%" }} />
-                  <col style={{ width: "12.5%" }} />
-                  <col style={{ width: "21%" }} />
-                  <col style={{ width: "11%" }} />
-                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "4%" }} />
                   <col style={{ width: "8.5%" }} />
-                  <col style={{ width: "7.5%" }} />
-                  <col style={{ width: "7.5%" }} />
+                  <col style={{ width: "10.5%" }} />
+                  <col style={{ width: "4%" }} />
+                  <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "19%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "11.5%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "6.5%" }} />
+                  <col style={{ width: "6.5%" }} />
                 </colgroup>
               ) : (
                 <colgroup>
@@ -595,9 +596,10 @@ const JewSalePrintUsaFormat = ({
                 </colgroup>
               )}
               <thead>
-                <tr style={{ fontSize: showStatusColumns ? 10.5 : 12 }}>
+                <tr style={{ fontSize: showStatusColumns ? 10 : 12 }}>
                   <th style={thStyle}>Sr No</th>
                   <th style={thStyle}>ITEM</th>
+                  {showStatusColumns && <th style={thStyle}>Stock ID</th>}
                   <th style={thStyle}>PCS</th>
                   <th style={thStyle}>WT.</th>
                   <th style={thStyle}>DESCRIPTION</th>
@@ -645,9 +647,11 @@ const JewSalePrintUsaFormat = ({
                   const statusText = getVal(item, "Status", "status") || "";
                   const spCts = getVal(item, "SpCarats", "spCarats") || 0;
                   const rtnCts = getVal(item, "ReturnCarats", "returnCarats") || 0;
+                  const stockIdText =
+                    getVal(item, "StockNo", "stockNo", "LotNo", "lotNo", "lotno", "Stock_ID", "stock_ID") || "";
 
                   return (
-                    <tr key={srNo} style={{ fontSize: 11, height: 65 }}>
+                    <tr key={srNo} style={{ fontSize: showStatusColumns ? 10.5 : 11, height: 65 }}>
                       <td style={{ ...itemTdStyle, paddingTop: 5 }}>{srNo}</td>
                       <td
                         style={{
@@ -659,6 +663,18 @@ const JewSalePrintUsaFormat = ({
                       >
                         <JewPrintItemThumb item={item} />
                       </td>
+                      {showStatusColumns && (
+                        <td
+                          style={{
+                            ...itemTdStyle,
+                            textAlign: "center",
+                            paddingTop: 5,
+                            wordBreak: "break-word"
+                          }}
+                        >
+                          {stockIdText}
+                        </td>
+                      )}
                       <td style={{ ...itemTdStyle, textAlign: "right", paddingTop: 5 }}>
                         {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                       </td>
@@ -754,7 +770,27 @@ const JewSalePrintUsaFormat = ({
                       </td>
                       {showStatusColumns && (
                         <>
-                          <td style={{ ...itemTdStyle, textAlign: "center", paddingTop: 5 }}>
+                          <td
+                            style={{
+                              ...itemTdStyle,
+                              textAlign: "center",
+                              paddingTop: 5,
+                              color:
+                                statusText === "Sold"
+                                  ? "purple"
+                                  : statusText === "Return"
+                                    ? "red"
+                                    : statusText === "Sold+Return"
+                                      ? "green"
+                                      : "#000",
+                              fontWeight:
+                                statusText === "Sold" ||
+                                statusText === "Return" ||
+                                statusText === "Sold+Return"
+                                  ? 600
+                                  : "normal"
+                            }}
+                          >
                             {statusText}
                           </td>
                           <td
@@ -790,7 +826,7 @@ const JewSalePrintUsaFormat = ({
                   const rowHeightPx = showPaymentInstructions ? 42 : 60;
                   const missingRows = Math.max(0, targetRows - pageItems.length);
                   if (missingRows <= 0) return null;
-                  const colCount = showStatusColumns ? 10 : 7;
+                  const colCount = showStatusColumns ? 11 : 7;
                   return (
                     <tr style={{ height: missingRows * rowHeightPx }}>
                       {Array.from({ length: colCount }).map((_, cIdx) => (
@@ -801,7 +837,7 @@ const JewSalePrintUsaFormat = ({
                             borderRight: "1.5px solid #555",
                             borderTop: "none",
                             borderBottom:
-                              showStatusColumns && cIdx >= 7 ? "1.5px solid #555" : "none",
+                              showStatusColumns && cIdx >= 8 ? "1.5px solid #555" : "none",
                             padding: 0
                           }}
                         />
@@ -815,6 +851,7 @@ const JewSalePrintUsaFormat = ({
                     <tr style={{ height: 24 }}>
                       <td style={itemTdStyle} />
                       <td style={itemTdStyle} />
+                      {showStatusColumns && <td style={itemTdStyle} />}
                       <td
                         style={{
                           ...itemTdStyle,
@@ -881,7 +918,7 @@ const JewSalePrintUsaFormat = ({
                     </tr>
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={showStatusColumns ? 7 : 6}
                         style={{
                           ...itemTdStyle,
                           textAlign: "right",
