@@ -66,7 +66,13 @@ const toLocalDateStr = (val) => {
 const getVal = (row, ...keys) => {
   if (!row) return "";
   for (const key of keys) {
-    const variants = [key, key.charAt(0).toLowerCase() + key.slice(1), key.charAt(0).toUpperCase() + key.slice(1)];
+    const variants = [
+      key,
+      key.charAt(0).toLowerCase() + key.slice(1),
+      key.charAt(0).toUpperCase() + key.slice(1),
+      key.toLowerCase(),
+      key.toUpperCase()
+    ];
     for (const k of variants) {
       if (row[k] !== undefined && row[k] !== null && row[k] !== "") return row[k];
     }
@@ -201,13 +207,13 @@ const emptyItem = () => ({
 const mapBasic = (list = []) =>
   (list || []).map((x) => ({
     value: String(getVal(x, "ID", "Id", "id") || getVal(x, "Name")),
-    label: getVal(x, "Name", "TextName", "textName") || String(getVal(x, "ID"))
+    label: getVal(x, "Name", "TextName", "textName") || String(getVal(x, "ID", "Id", "id"))
   }));
 
 const mapBasicWithNameAsValue = (list = []) =>
   (list || []).map((x) => ({
-    value: String(getVal(x, "Name", "TextName", "textName") || getVal(x, "ID")),
-    label: getVal(x, "Name", "TextName", "textName") || String(getVal(x, "ID")),
+    value: String(getVal(x, "Name", "TextName", "textName") || getVal(x, "ID", "Id", "id")),
+    label: getVal(x, "Name", "TextName", "textName") || String(getVal(x, "ID", "Id", "id")),
     id: String(getVal(x, "ID", "Id", "id") || "")
   }));
 
@@ -218,7 +224,8 @@ const resolveSelectValue = (options = [], rawValue, ...fallbacks) => {
   const matched = (options || []).find((o) => {
     const v = String(o?.value ?? "").trim().toLowerCase();
     const l = String(o?.label ?? "").trim().toLowerCase();
-    return v === needle || l === needle;
+    const id = String(o?.id ?? "").trim().toLowerCase();
+    return v === needle || l === needle || (id && id === needle);
   });
   return matched ? matched.value : String(raw);
 };
@@ -703,6 +710,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
         padding: 0,
         color: "var(--vz-body-color, #495057)"
       }),
+      menuPortal: (p) => ({ ...p, zIndex: 9999 }),
       menu: (p) => ({
         ...p,
         backgroundColor: "var(--vz-secondary-bg, #fff)",
