@@ -375,8 +375,17 @@ const ParcelUsaCopy = ({
         </thead>
         <tbody>
           {(items || []).map((item, idx) => {
+            const caratsVal = getVal(item, "Carats", "carats", "Weight", "weight");
+            const caratsNum = Number(caratsVal) || 0;
             const retCts = Number(getVal(item, "ReturnCarats", "returnCarats")) || 0;
-            const keptCts = Number(getVal(item, "IssueCarats", "issueCarats")) || 0;
+            const spCts = Number(getVal(item, "SpCarats", "spCarats")) || 0;
+            const keptCts =
+              retCts > 0
+                ? Math.max(0, Number((caratsNum - retCts).toFixed(6)))
+                : spCts > 0
+                  ? spCts
+                  : 0;
+            const showKeptCts = retCts > 0 || keptCts > 0;
             const amtVal = getVal(item, "MasterCurrencyAmount", "masterCurrencyAmount", "Amount", "amount");
             return (
               <tr key={idx} style={{ fontSize: rowFontSize, height: rowHeight }}>
@@ -390,7 +399,7 @@ const ParcelUsaCopy = ({
                   {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                 </td>
                 <td style={{ border: "1px solid #999", padding: cellPad, textAlign: "right", height: rowHeight, lineHeight: `${rowHeight}px` }}>
-                  {fmtCarat(getVal(item, "Carats", "carats", "weight"))}
+                  {fmtCarat(caratsVal)}
                 </td>
                 <td style={{ border: "1px solid #999", padding: cellPad, textAlign: "right", height: rowHeight, lineHeight: `${rowHeight}px` }}>
                   {fmtNum(getVal(item, "Rate", "rate", "PricePerCarat", "pricePerCarat"), 2)}
@@ -399,7 +408,7 @@ const ParcelUsaCopy = ({
                   {retCts > 0 ? fmtCarat(retCts) : ""}
                 </td>
                 <td style={{ border: "1px solid #999", padding: cellPad, textAlign: "right", height: rowHeight, lineHeight: `${rowHeight}px` }}>
-                  {keptCts !== 0 ? fmtCarat(keptCts) : ""}
+                  {showKeptCts ? fmtCarat(keptCts) : ""}
                 </td>
                 <td style={{ border: "1px solid #999", padding: cellPad, textAlign: "right", height: rowHeight, lineHeight: `${rowHeight}px` }}>
                   {fmtNum(amtVal, 2)}
