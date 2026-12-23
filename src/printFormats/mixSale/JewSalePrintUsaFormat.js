@@ -28,8 +28,9 @@ const FALLBACK_JEW_SALE_CONDITIONS =
 // - Views/JewelleryPurchase/Jewellery_PurchaseUSA_Print.cshtml (JEWELLERY PURCHASE)
 // - CRreport/JewSale/JewSaleReturnUSA.rpt                    (JEWELLERY SALE RETURN)
 const ITEMS_PER_PAGE = 7;
-const ITEM_IMG_W = 90;
-const ITEM_IMG_H = 65;
+const ITEM_IMG_W = 82;
+const ITEM_IMG_H = 50;
+const ITEM_ROW_H = 56;
 
 export const isJewelleryMixRow = (item) => {
   if (!item) return false;
@@ -232,8 +233,8 @@ const itemTdStyle = {
 const addressBoxStyle = {
   border: "1px solid #000",
   borderRadius: 12,
-  padding: "6px 14px 8px 10px",
-  height: 110,
+  padding: "5px 14px 6px 10px",
+  height: 100,
   margin: 0
 };
 
@@ -262,21 +263,34 @@ const JewSalePrintUsaFormat = ({
   overflowThreshold
 }) => {
   const safeItems = Array.isArray(items) ? items : [];
-  const effectiveOverflow =
+  // Max items that fit comfortably on the final page alongside Totals (+ Payment Instructions) without overflowing A4
+  const maxLastPageItems =
     typeof overflowThreshold === "number"
       ? overflowThreshold
       : showPaymentInstructions
         ? 5
         : 7;
 
-  const totalItems = safeItems.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
-  let itemsOnLastPage = totalItems % ITEMS_PER_PAGE;
-  if (itemsOnLastPage === 0 && totalItems > 0) {
-    itemsOnLastPage = ITEMS_PER_PAGE;
+  // Build pages so the last page NEVER exceeds maxLastPageItems and NEVER renders an empty-table overflow page (0 items)
+  const pages = [];
+  if (safeItems.length === 0) {
+    pages.push({ startIndex: 0, items: [] });
+  } else {
+    let idx = 0;
+    while (idx < safeItems.length) {
+      const remaining = safeItems.length - idx;
+      if (remaining <= maxLastPageItems) {
+        pages.push({ startIndex: idx, items: safeItems.slice(idx) });
+        break;
+      }
+      // If remaining fits in one non-last page (e.g. 6-7 items with payment instructions),
+      // split as [maxLastPageItems, remainder] so the final page always has items + totals
+      const take = remaining <= ITEMS_PER_PAGE ? maxLastPageItems : ITEMS_PER_PAGE;
+      pages.push({ startIndex: idx, items: safeItems.slice(idx, idx + take) });
+      idx += take;
+    }
   }
-  const overflowTotals = itemsOnLastPage >= effectiveOverflow;
-  const totalRenderPages = overflowTotals ? totalPages + 1 : totalPages;
+  const totalRenderPages = pages.length;
 
   const stockSymbol =
     getVal(data, "StockSymbol", "stockSymbol") ||
@@ -375,14 +389,46 @@ const JewSalePrintUsaFormat = ({
     FALLBACK_JEW_SALE_CONDITIONS;
 
   return (
-    <div style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
-      {Array.from({ length: totalRenderPages }).map((_, pageIdx) => {
-        const isOverflowPage = overflowTotals && pageIdx === totalRenderPages - 1;
-        const isLastDataPage = pageIdx === totalPages - 1;
-        const showTotals = isOverflowPage || (!overflowTotals && isLastDataPage);
-        const skip = isOverflowPage ? totalItems : pageIdx * ITEMS_PER_PAGE;
-        const pageItems = safeItems.slice(skip, skip + ITEMS_PER_PAGE);
+    <div className="jew-sale-usa-root" style={{ fontFamily: "Verdana, Arial, sans-serif", fontSize: 13, color: "#000" }}>
+      <style>{`
+        @media print {
+          .jew-sale-usa-root .jew-sale-usa-page {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            min-height: 254mm !important;
+            box-sizing: border-box !important;
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+          }
+          .jew-sale-usa-root .jew-sale-usa-page.mix-sale-print-page-next {
+            padding-top: 8mm !important;
+          }
+          .jew-sale-usa-root .jew-sale-usa-page.page-break {
+            page-break-after: always !important;
+            break-after: page !important;
+          }
+          .jew-sale-usa-root .jew-sale-usa-page:last-child {
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
+          .jew-sale-usa-root .jew-sale-usa-footer-block {
+            margin-top: auto !important;
+            padding-top: 8px !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          .jew-sale-usa-root .mix-sale-item-thumb.jew-sale-item-thumb {
+            max-width: ${ITEM_IMG_W}px !important;
+            max-height: ${ITEM_IMG_H}px !important;
+          }
+        }
+      `}</style>
+      {pages.map((pageObj, pageIdx) => {
         const isLastRenderPage = pageIdx === totalRenderPages - 1;
+        const showTotals = isLastRenderPage;
+        const skip = pageObj.startIndex;
+        const pageItems = pageObj.items;
 
         return (
           <div
@@ -573,15 +619,16 @@ const JewSalePrintUsaFormat = ({
               {showStatusColumns ? (
                 <colgroup>
                   <col style={{ width: "5%" }} />
-                  <col style={{ width: "9.5%" }} />
-                  <col style={{ width: "4.5%" }} />
-                  <col style={{ width: "12.5%" }} />
-                  <col style={{ width: "21%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "4%" }} />
                   <col style={{ width: "11%" }} />
-                  <col style={{ width: "13%" }} />
-                  <col style={{ width: "8.5%" }} />
+                  <col style={{ width: "20.5%" }} />
+                  <col style={{ width: "10.5%" }} />
+                  <col style={{ width: "11.5%" }} />
                   <col style={{ width: "7.5%" }} />
-                  <col style={{ width: "7.5%" }} />
+                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "6%" }} />
                 </colgroup>
               ) : (
                 <colgroup>
@@ -595,19 +642,20 @@ const JewSalePrintUsaFormat = ({
                 </colgroup>
               )}
               <thead>
-                <tr style={{ fontSize: showStatusColumns ? 10.5 : 12 }}>
-                  <th style={thStyle}>Sr No</th>
-                  <th style={thStyle}>ITEM</th>
-                  <th style={thStyle}>PCS</th>
-                  <th style={thStyle}>WT.</th>
-                  <th style={thStyle}>DESCRIPTION</th>
-                  <th style={thStyle}>Price/Carat</th>
-                  <th style={thStyle}>{amountHeader}</th>
+                <tr style={{ fontSize: showStatusColumns ? 9.5 : 12 }}>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Sr No</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>ITEM</th>
+                  {showStatusColumns && <th style={{ ...thStyle, padding: "5px 2px" }}>Stock ID</th>}
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>PCS</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>WT.</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>DESCRIPTION</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Price/Carat</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>{amountHeader}</th>
                   {showStatusColumns && (
                     <>
-                      <th style={thStyle}>Status</th>
-                      <th style={thStyle}>SpCts</th>
-                      <th style={thStyle}>RtnCts</th>
+                      <th style={{ ...thStyle, padding: "5px 2px" }}>Status</th>
+                      <th style={{ ...thStyle, padding: "5px 2px" }}>SpCts</th>
+                      <th style={{ ...thStyle, padding: "5px 2px" }}>RtnCts</th>
                     </>
                   )}
                 </tr>
@@ -645,20 +693,34 @@ const JewSalePrintUsaFormat = ({
                   const statusText = getVal(item, "Status", "status") || "";
                   const spCts = getVal(item, "SpCarats", "spCarats") || 0;
                   const rtnCts = getVal(item, "ReturnCarats", "returnCarats") || 0;
+                  const stockIdText =
+                    getVal(item, "StockNo", "stockNo", "LotNo", "lotNo", "lotno", "Stock_ID", "stock_ID") || "";
 
                   return (
-                    <tr key={srNo} style={{ fontSize: 11, height: 65 }}>
+                    <tr key={srNo} style={{ fontSize: showStatusColumns ? 10.5 : 11, height: ITEM_ROW_H }}>
                       <td style={{ ...itemTdStyle, paddingTop: 5 }}>{srNo}</td>
                       <td
                         style={{
                           ...itemTdStyle,
-                          padding: "6px 2px",
-                          height: 65,
+                          padding: "3px 2px",
+                          height: ITEM_ROW_H,
                           verticalAlign: "middle"
                         }}
                       >
                         <JewPrintItemThumb item={item} />
                       </td>
+                      {showStatusColumns && (
+                        <td
+                          style={{
+                            ...itemTdStyle,
+                            textAlign: "center",
+                            paddingTop: 5,
+                            wordBreak: "break-word"
+                          }}
+                        >
+                          {stockIdText}
+                        </td>
+                      )}
                       <td style={{ ...itemTdStyle, textAlign: "right", paddingTop: 5 }}>
                         {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                       </td>
@@ -754,7 +816,27 @@ const JewSalePrintUsaFormat = ({
                       </td>
                       {showStatusColumns && (
                         <>
-                          <td style={{ ...itemTdStyle, textAlign: "center", paddingTop: 5 }}>
+                          <td
+                            style={{
+                              ...itemTdStyle,
+                              textAlign: "center",
+                              paddingTop: 5,
+                              color:
+                                statusText === "Sold"
+                                  ? "purple"
+                                  : statusText === "Return"
+                                    ? "red"
+                                    : statusText === "Sold+Return"
+                                      ? "green"
+                                      : "#000",
+                              fontWeight:
+                                statusText === "Sold" ||
+                                statusText === "Return" ||
+                                statusText === "Sold+Return"
+                                  ? 600
+                                  : "normal"
+                            }}
+                          >
                             {statusText}
                           </td>
                           <td
@@ -785,14 +867,15 @@ const JewSalePrintUsaFormat = ({
                   );
                 })}
 
-                {showTotals && !isOverflowPage && (() => {
-                  const targetRows = showPaymentInstructions ? 4 : 6;
-                  const rowHeightPx = showPaymentInstructions ? 42 : 60;
+                {(() => {
+                  const targetRows = showTotals
+                    ? (showPaymentInstructions ? 5 : 7)
+                    : 8;
                   const missingRows = Math.max(0, targetRows - pageItems.length);
                   if (missingRows <= 0) return null;
-                  const colCount = showStatusColumns ? 10 : 7;
+                  const colCount = showStatusColumns ? 11 : 7;
                   return (
-                    <tr style={{ height: missingRows * rowHeightPx }}>
+                    <tr style={{ height: missingRows * ITEM_ROW_H }}>
                       {Array.from({ length: colCount }).map((_, cIdx) => (
                         <td
                           key={cIdx}
@@ -801,7 +884,9 @@ const JewSalePrintUsaFormat = ({
                             borderRight: "1.5px solid #555",
                             borderTop: "none",
                             borderBottom:
-                              showStatusColumns && cIdx >= 7 ? "1.5px solid #555" : "none",
+                              !showTotals || (showStatusColumns && cIdx >= 8)
+                                ? "1.5px solid #555"
+                                : "none",
                             padding: 0
                           }}
                         />
@@ -815,6 +900,7 @@ const JewSalePrintUsaFormat = ({
                     <tr style={{ height: 24 }}>
                       <td style={itemTdStyle} />
                       <td style={itemTdStyle} />
+                      {showStatusColumns && <td style={itemTdStyle} />}
                       <td
                         style={{
                           ...itemTdStyle,
@@ -828,47 +914,37 @@ const JewSalePrintUsaFormat = ({
                       </td>
                       <td style={itemTdStyle} />
                       <td
-                        colSpan={2}
                         style={{
                           ...itemTdStyle,
+                          borderRight: "none",
+                          textAlign: showStatusColumns ? "left" : "center",
                           verticalAlign: "middle",
-                          padding: "2px 6px"
+                          padding: "2px 4px",
+                          fontWeight: "bold",
+                          fontSize: showStatusColumns ? 9.5 : 12,
+                          whiteSpace: "nowrap"
                         }}
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: 8,
-                            width: "100%"
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontWeight: "bold",
-                              fontSize: showStatusColumns ? 11 : 12.5,
-                              whiteSpace: "nowrap",
-                              margin: showStatusColumns ? "0" : "0 auto"
-                            }}
-                          >
-                            Terms: Due upon receipt
-                          </span>
-                          <span
-                            style={{
-                              fontSize: showStatusColumns ? 11.5 : 12.5,
-                              whiteSpace: "nowrap"
-                            }}
-                          >
-                            Sub Total
-                          </span>
-                        </div>
+                        Terms: Due upon receipt
+                      </td>
+                      <td
+                        style={{
+                          ...itemTdStyle,
+                          borderLeft: "none",
+                          textAlign: "right",
+                          verticalAlign: "middle",
+                          padding: "2px 5px",
+                          fontSize: showStatusColumns ? 10.5 : 12.5,
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        Sub Total
                       </td>
                       <td
                         style={{
                           ...itemTdStyle,
                           textAlign: "right",
-                          fontSize: 13,
+                          fontSize: showStatusColumns ? 11.5 : 13,
                           lineHeight: 1.8,
                           fontWeight: "bold",
                           verticalAlign: "middle",
@@ -881,12 +957,12 @@ const JewSalePrintUsaFormat = ({
                     </tr>
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={showStatusColumns ? 7 : 6}
                         style={{
                           ...itemTdStyle,
                           textAlign: "right",
                           paddingLeft: 10,
-                          fontSize: 11.5,
+                          fontSize: showStatusColumns ? 10.5 : 11.5,
                           lineHeight: 1.55,
                           verticalAlign: "middle"
                         }}
@@ -894,14 +970,14 @@ const JewSalePrintUsaFormat = ({
                         <div>Charges</div>
                         <div>Discount</div>
                         <div>
-                          <b style={{ fontSize: 14 }}>TOTAL</b>
+                          <b style={{ fontSize: showStatusColumns ? 12.5 : 14 }}>TOTAL</b>
                         </div>
                       </td>
                       <td
                         style={{
                           ...itemTdStyle,
                           textAlign: "right",
-                          fontSize: 12.5,
+                          fontSize: showStatusColumns ? 11.5 : 12.5,
                           lineHeight: 1.55,
                           verticalAlign: "middle",
                           whiteSpace: "nowrap"
@@ -994,7 +1070,7 @@ const JewSalePrintUsaFormat = ({
             {/* ══════════ SIGNATURE + CONDITIONS + FOOTER ══════════ */}
             <div
               className="jew-sale-usa-footer-block"
-              style={{ marginTop: 18 }}
+              style={{ marginTop: 12 }}
             >
               {showTotals && (
                 <>

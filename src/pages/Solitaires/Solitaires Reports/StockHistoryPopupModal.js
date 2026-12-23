@@ -188,6 +188,8 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           StkEff: true
         };
 
+        // SP_JewStockRegisterReport's COGS branch queries ViewStockRegisterReport (Parcel) instead of ViewJewStockRegisterReport,
+        // so Jewellery history must use sale-pur-avg-price (matching JewelleryStockHistoryReport).
         const jewPayload = {
           FromDate: fromDate,
           ToDate: toDate,
@@ -198,8 +200,8 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
           LotNo: String(stockId).trim(),
           selectedTypes: ["ALL"],
           selectedTypesTrn: ["ALL"],
-          SalpurAvg: false,
-          RadioValue: "COGS",
+          SalpurAvg: true,
+          RadioValue: "sale-pur-avg-price",
           StkEff: true
         };
 
@@ -273,8 +275,8 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
   }, [historySource, rows]);
 
   const showCOGS = useMemo(() => {
-    if (historySource === "parcel" || historySource === "jewellery") return true;
-    return rows.some((r) => r?.cogs !== undefined || r?.COGS !== undefined);
+    if (historySource === "parcel") return true;
+    return rows.some((r) => Number(r?.cogs ?? r?.COGS ?? 0) !== 0);
   }, [historySource, rows]);
 
   const totals = useMemo(() => {

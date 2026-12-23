@@ -218,8 +218,8 @@ const Navdata = () => {
                     rootObj.subItems.push(l2Obj);
                 });
             } else {
-                // Remove properties if there are no subItems so Velzon UI doesn't render an arrow
                 delete rootObj.subItems;
+                // Remove properties if there are no subItems so Velzon UI doesn't render an arrow
                 delete rootObj.stateVariables;
                 delete rootObj.click;
             }
