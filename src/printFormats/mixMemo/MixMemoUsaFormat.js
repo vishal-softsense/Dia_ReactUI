@@ -99,7 +99,7 @@ const MixMemoUsaFormat = ({
         border: "1px solid #000",
         borderRadius: 12,
         padding: isCurrentStatus ? "4px 10px 6px 8px" : "8px 15px 12px 10px",
-        height: addrH,
+        minHeight: addrH,
         margin: 0,
         fontFamily: FONT_BODY,
         boxSizing: "border-box"
@@ -131,7 +131,7 @@ const MixMemoUsaFormat = ({
       <div className="mix-memo-addr-line" style={{ lineHeight: 1.6, fontSize: FS_PARTY_ADDR, marginBottom: 5, fontFamily: FONT_BODY }}>
         {getVal(data, "AddressLine2", "addressLine2")}
       </div>
-      <div className="mix-memo-addr-line" style={{ lineHeight: 1.6, fontSize: FS_PARTY_ADDR, marginBottom: 5, fontFamily: FONT_BODY }}>
+      <div className="mix-memo-addr-line" style={{ lineHeight: 1.6, fontSize: FS_PARTY_ADDR, marginBottom: 5, fontFamily: FONT_BODY, whiteSpace: "pre-line" }}>
         {getVal(data, "AddressLine3", "addressLine3")}
       </div>
     </fieldset>
