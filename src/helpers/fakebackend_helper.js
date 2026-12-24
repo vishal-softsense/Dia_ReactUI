@@ -326,6 +326,19 @@ export const deleteMessage = message => api.delete(url.DELETE_MESSAGE, { headers
 // get Channels
 export const getChannels = () => api.get(url.GET_CHANNELS);
 
+// Real-time Chat API
+export const getChatInit = () => api.get(url.CHAT_INIT);
+export const getChatUnreadCount = () => api.get(url.CHAT_UNREAD_COUNT);
+export const getChatHistory = receiverId => api.get(url.CHAT_HISTORY, { receiverId });
+export const getChatUserDetails = userId => api.get(`${url.CHAT_USER_DETAILS}/${userId}`);
+export const sendChatMessage = data => api.create(url.CHAT_SEND, data);
+export const uploadChatFile = formData =>
+  api.create(url.CHAT_UPLOAD, formData, {
+    headers: { "Content-Type": "multipart/form-data" }
+  });
+export const markChatRead = data => api.create(url.CHAT_MARK_READ, data);
+export const deleteChatMessage = messageId => api.create(url.CHAT_DELETE, { messageId });
+
 // MailBox
 //get Mail
 export const getMailDetails = () => api.get(url.GET_MAIL_DETAILS);
@@ -1383,6 +1396,10 @@ export const uploadImportLogo = image => {
   if (image) formData.append("image", image);
   return api.create(url.IMPORT_GRADING_UPLOAD_LOGO, formData, { headers: { "Content-Type": undefined } });
 };
+export const downloadImportGradingStockTemplate = (type) =>
+  axios.get(`${url.IMPORT_GRADING_DOWNLOAD_STOCK_TEMPLATE}?type=${encodeURIComponent(type || "")}`, {
+    responseType: "blob",
+  });
 
 // Import Pricing (MVC: /data/import-pricing)
 export const getImportPricingPermission = () => api.get(url.IMPORT_PRICING_PERMISSION);

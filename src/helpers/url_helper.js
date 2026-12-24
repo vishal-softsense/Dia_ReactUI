@@ -253,6 +253,16 @@ export const ADD_MESSAGE = "add/message";
 export const GET_CHANNELS = "/channels";
 export const DELETE_MESSAGE = "delete/message";
 
+// Real-time Chat API
+export const CHAT_INIT = "/api/Chat/init";
+export const CHAT_UNREAD_COUNT = "/api/Chat/unread-count";
+export const CHAT_HISTORY = "/api/Chat/history";
+export const CHAT_USER_DETAILS = "/api/Chat/user-details";
+export const CHAT_SEND = "/api/Chat/send";
+export const CHAT_UPLOAD = "/api/Chat/upload";
+export const CHAT_MARK_READ = "/api/Chat/mark-read";
+export const CHAT_DELETE = "/api/Chat/delete";
+
 //Mailbox
 export const GET_MAIL_DETAILS = "/mail";
 export const DELETE_MAIL = "/delete/mail";
@@ -1137,6 +1147,7 @@ export const IMPORT_GRADING_DELETE_RECORDS = "/api/ImportGrading/delete-deletedr
 export const IMPORT_GRADING_UPLOAD_LOGO = "/api/ImportGrading/UploadLogo";
 export const IMPORT_GRADING_UPLOAD_JEWELLERY_FULL = "/api/ImportGrading/upload-jewellery-full";
 export const IMPORT_GRADING_IMPORT_ASKING_RATE = "/api/ImportGrading/Inventory/ImportAskingRate";
+export const IMPORT_GRADING_DOWNLOAD_STOCK_TEMPLATE = "/api/ImportGrading/download-stock-template";
 
 
 // Jewellery Purchase Report
