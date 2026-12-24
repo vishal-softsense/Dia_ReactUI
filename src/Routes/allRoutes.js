@@ -367,6 +367,11 @@ import JewStockMasterList from "../pages/StockAccount/JewStockMaster/JewStockMas
 import JewStockMasterAdd from "../pages/StockAccount/JewStockMaster/JewStockMasterAdd";
 import JewStockMasterEdit from "../pages/StockAccount/JewStockMaster/JewStockMasterEdit";
 
+// Jewellery Design Master
+import JewDesignMasterList from "../pages/StockAccount/JewDesignMaster/JewDesignMasterList";
+import JewDesignMasterAdd from "../pages/StockAccount/JewDesignMaster/JewDesignMasterAdd";
+import JewDesignMasterEdit from "../pages/StockAccount/JewDesignMaster/JewDesignMasterEdit";
+
 // DiaAnalytics / Stock Analyze (MVC: /data/StockAnalyze)
 import StockAnalyze from "../pages/DiaAnalytics/StockAnalyze";
 
@@ -471,6 +476,10 @@ import JewPurchaseAdd from "../pages/Jewellery/Jewellery Transaction/JewelleryPu
 import JewPurchaseEdit from "../pages/Jewellery/Jewellery Transaction/JewelleryPurchase/JewPurchaseEdit";
 import JewPurchasePrintView from "../pages/Jewellery/Jewellery Transaction/JewelleryPurchase/JewPurchasePrintView";
 import JewPurchaseCurStatus from "../pages/Jewellery/Jewellery Transaction/JewelleryPurchase/JewPurchaseCurStatus";
+import JewQuotationList from "../pages/Jewellery/Jewellery Transaction/JewelleryQuotation/JewQuotationList";
+import JewQuotationAdd from "../pages/Jewellery/Jewellery Transaction/JewelleryQuotation/JewQuotationAdd";
+import JewQuotationEdit from "../pages/Jewellery/Jewellery Transaction/JewelleryQuotation/JewQuotationEdit";
+import JewQuotationPrintView from "../pages/Jewellery/Jewellery Transaction/JewelleryQuotation/JewQuotationPrintView";
 import SolitaireKapanSummaryReport from "../pages/Solitaires/Solitaires Reports/SolitaireKapanSummaryReport";
 import SolitaireLotAssortmentReport from "../pages/Solitaires/Solitaires Reports/SolitaireLotAssortmentReport";
 import SolitaireFastMovingReport from "../pages/Solitaires/Solitaires Reports/SolitaireFastMovingReport";
@@ -666,6 +675,14 @@ const authProtectedRoutes = [
   // MVC: /master/edit-jewellery-stock?ID={JewCode}&Mode=view (Parcel Stock History JewTrn)
   { path: "/master/edit-jewellery-stock", component: <JewStockMasterEdit /> },
 
+  // Jewellery Design Master
+  { path: "/master/jewellery-design-list", component: <JewDesignMasterList /> },
+  { path: "/master/list-jew-design", component: <JewDesignMasterList /> },
+  { path: "/master/add-jewellery-design", component: <JewDesignMasterAdd /> },
+  { path: "/data/add-jewe-design", component: <JewDesignMasterAdd /> },
+  { path: "/master/edit-jewellery-design", component: <JewDesignMasterEdit /> },
+  { path: "/data/edit-jewe-design", component: <JewDesignMasterEdit /> },
+
   // DiaAnalytics / Stock Analyze (MVC: /data/StockAnalyze)
   { path: "/data/StockAnalyze", component: <StockAnalyze /> },
 
@@ -833,6 +850,14 @@ const authProtectedRoutes = [
   { path: "/jewpurchase/jewprintinv", component: <JewPurchasePrintView /> },
   { path: "/jewpurchase/JewPurCurStatusPrintInv", component: <JewPurchaseCurStatus /> },
   { path: "/jewpurchase/jewpurcurstatusprintinv", component: <JewPurchaseCurStatus /> },
+
+  // Jewellery Quotation entry (MVC: /jewquat/*)
+  { path: "/jewquat/jew-quat-list", component: <JewQuotationList /> },
+  { path: "/jewquat/add-jew-quat", component: <JewQuotationAdd /> },
+  { path: "/jewquat/edit-jew-quat", component: <JewQuotationEdit /> },
+  { path: "/jewquat/JewQuatprintinv", component: <JewQuotationPrintView /> },
+  { path: "/jewquat/jewquatprintinv", component: <JewQuotationPrintView /> },
+  { path: "/jewquat/printinv", component: <JewQuotationPrintView /> },
 
   { path: "/report/FastMoving-report", component: <SolitaireFastMovingReport /> },
   { path: "/report/kapan-summary-report", component: <SolitaireKapanSummaryReport /> },

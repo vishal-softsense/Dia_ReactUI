@@ -732,54 +732,58 @@ const JewSalePrintUsaFormat = ({
                           }}
                         >
                           <tbody>
-                            <tr style={{ height: 18 }}>
-                              <td
-                                style={{
-                                  width: "56%",
-                                  textAlign: "left",
-                                  padding: "4px 2px 4px 5px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {grossWtStr}
-                              </td>
-                              <td
-                                style={{
-                                  width: "44%",
-                                  textAlign: "right",
-                                  padding: "4px 5px 4px 2px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {grossWtStr ? "GMS" : ""}
-                              </td>
-                            </tr>
-                            <tr style={{ height: 18 }}>
-                              <td
-                                style={{
-                                  width: "56%",
-                                  textAlign: "left",
-                                  padding: "4px 2px 4px 5px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {tdcStr}
-                              </td>
-                              <td
-                                style={{
-                                  width: "44%",
-                                  textAlign: "right",
-                                  padding: "4px 5px 4px 2px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {tdcStr ? "Carat" : ""}
-                              </td>
-                            </tr>
+                            {grossWtStr ? (
+                              <tr style={{ height: 18 }}>
+                                <td
+                                  style={{
+                                    width: "56%",
+                                    textAlign: "left",
+                                    padding: "5px 2px 3px 5px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  {grossWtStr}
+                                </td>
+                                <td
+                                  style={{
+                                    width: "44%",
+                                    textAlign: "right",
+                                    padding: "5px 5px 3px 2px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  GMS
+                                </td>
+                              </tr>
+                            ) : null}
+                            {tdcStr ? (
+                              <tr style={{ height: 18 }}>
+                                <td
+                                  style={{
+                                    width: "56%",
+                                    textAlign: "left",
+                                    padding: grossWtStr ? "3px 2px 4px 5px" : "5px 2px 4px 5px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  {tdcStr}
+                                </td>
+                                <td
+                                  style={{
+                                    width: "44%",
+                                    textAlign: "right",
+                                    padding: grossWtStr ? "3px 5px 4px 2px" : "5px 5px 4px 2px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  Carat
+                                </td>
+                              </tr>
+                            ) : null}
                           </tbody>
                         </table>
                       </td>

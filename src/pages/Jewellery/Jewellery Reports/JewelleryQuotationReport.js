@@ -627,6 +627,7 @@ const JewelleryQuotationReportTable = ({ data, increasePercentage = 0, onStockCl
 
   const totals = useMemo(() => {
     const t = {
+      grandPcs: 0,
       grandGrossWeight: 0, grandNetWeight: 0,
       grandDiaPcs: 0, grandDiaCarat: 0, grandDiaAmt: 0,
       grandFinalAmt: 0
@@ -637,6 +638,7 @@ const JewelleryQuotationReportTable = ({ data, increasePercentage = 0, onStockCl
         const j = getJewelleryRow(row);
         const diamonds = row?.diamondDetails ?? row?.DiamondDetails ?? [];
 
+        t.grandPcs += Number(j?.pcs ?? j?.Pcs ?? 0);
         t.grandGrossWeight += Number(j?.grossWeight ?? j?.GrossWeight ?? 0);
         t.grandNetWeight += Number(j?.netWeight ?? j?.NetWeight ?? 0);
         t.grandFinalAmt += Number(j?.finalJAmount ?? j?.FinalJAmount ?? 0) * factor;
@@ -745,8 +747,8 @@ const JewelleryQuotationReportTable = ({ data, increasePercentage = 0, onStockCl
           <tr key={`subtotal-${jewCode}-${groupIndex}`} className="subtotal">
             <td className="col-image" /><td className="col-video" />
             <td className="col-category" /><td className="col-status" /><td className="col-stockid" />
-            <td className="col-itemname" />
-            <td className="col-pcs text-end fw-bold">Subtotal:</td>
+            <td className="col-itemname text-end fw-bold">Subtotal:</td>
+            <td className="col-pcs text-end fw-bold">{jewellery?.pcs ?? jewellery?.Pcs ?? 0}</td>
             <td className="col-rate" />
             <td className="col-metaltype" /><td className="col-metalcolor" /><td className="col-metalpurity" />
             <td className="col-grossweight text-end fw-bold">{fmtNum(jewellery?.grossWeight ?? jewellery?.GrossWeight, 3)}</td>
@@ -756,7 +758,7 @@ const JewelleryQuotationReportTable = ({ data, increasePercentage = 0, onStockCl
             <td className="col-dia-carat text-end fw-bold">{formatCarat(totalDiamondCarat, caratFormat)}</td>
             <td className="col-dia-price" />
             <td className="col-dia-amount text-end fw-bold">{fmtNum(totalDiamondAmt)}</td>
-            <td className="col-finalamount" />
+            <td className="col-finalamount text-end fw-bold">{fmtNum(displayFinalAmt)}</td>
           </tr>
         );
       });
@@ -766,8 +768,8 @@ const JewelleryQuotationReportTable = ({ data, increasePercentage = 0, onStockCl
       <tr key="grand-total" className="grand-total">
         <td className="col-image" /><td className="col-video" />
         <td className="col-category" /><td className="col-status" /><td className="col-stockid" />
-        <td className="col-itemname" />
-        <td className="col-pcs text-end fw-bold">Grand Total:</td>
+        <td className="col-itemname text-end fw-bold">Grand Total:</td>
+        <td className="col-pcs text-end fw-bold">{totals.grandPcs}</td>
         <td className="col-rate" />
         <td className="col-metaltype" /><td className="col-metalcolor" /><td className="col-metalpurity" />
         <td className="col-grossweight text-end fw-bold">{fmtNum(totals.grandGrossWeight, 3)}</td>
