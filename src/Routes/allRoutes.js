@@ -1082,6 +1082,7 @@ const authProtectedRoutes = [
 
   //Chat
   { path: "/apps-chat", component: <Chat /> },
+  { path: "/ChatBox/Chat", component: <Chat /> },
 
   //EMail
   { path: "/apps-mailbox", component: <MailInbox /> },

@@ -20,6 +20,7 @@ import { ToastContainer, toast } from "react-toastify";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import {
     deleteImportDeletedRecords,
+    downloadImportGradingStockTemplate,
     getImportGradingPermission,
     importAskingRate,
     updateAccountData,
@@ -84,8 +85,8 @@ const MEDIA_ACTIONS = [
 ];
 
 const STOCK_ACTIONS = [
-    { key: "parcel", label: "Import Parcel Stock", icon: "ri-box-3-line", handler: updateParcelItemData, template: "/excelfolder/ParcelStockData.xlsx", downloadLabel: "Download Parcel Stock Format", sendReplace: false },
-    { key: "solitaire", label: "Import Solitaire Stock", icon: "ri-inbox-archive-line", handler: updateSolitaireItemData, template: "/excelfolder/SolitaireStockData.xlsx", downloadLabel: "Download Solitaire Stock Format", sendReplace: false },
+    { key: "parcel", label: "Import Parcel Stock", icon: "ri-box-3-line", handler: updateParcelItemData, template: "/excelfolder/ParcelStockData.xlsx", dynamicTemplateType: "parcel", downloadLabel: "Download Parcel Stock Format", sendReplace: false },
+    { key: "solitaire", label: "Import Solitaire Stock", icon: "ri-inbox-archive-line", handler: updateSolitaireItemData, template: "/excelfolder/SolitaireStockData.xlsx", dynamicTemplateType: "solitaire", downloadLabel: "Download Solitaire Stock Format", sendReplace: false },
     { key: "account", label: "Import Account", icon: "ri-contacts-line", handler: updateAccountData, template: "/excelfolder/AccountData.xlsx", downloadLabel: "Download Account Format", sendReplace: false },
     { key: "purchase", label: "Import Purchase", icon: "ri-bill-line", handler: uploadPurchaseData, template: "/excelfolder/PurchaseFormat.xlsx", downloadLabel: "Download Purchase Format", sendReplace: false },
     { key: "purchaseTxn", label: "Import Purchase Transaction", icon: "ri-exchange-box-line", handler: uploadPurchaseDetailsData, template: "/excelfolder/PurchaseTransaction.xlsx", downloadLabel: "Download Purchase Transaction Format", sendReplace: false },
@@ -209,19 +210,38 @@ const ImportGrading = () => {
         e.preventDefault();
         e.stopPropagation();
         const templatePath = getTemplatePath(currentAction);
-        if (!templatePath) {
+        if (!templatePath && !currentAction?.dynamicTemplateType) {
             toast.error(t("Template file not found."));
             return;
         }
-        const fileName = decodeURIComponent(templatePath.split("/").pop() || "template.xlsx");
-        const publicBase = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
-        const fileUrl = `${publicBase}${templatePath.startsWith("/") ? templatePath : `/${templatePath}`}`;
+        const fileName = decodeURIComponent(
+            (templatePath ? templatePath.split("/").pop() : `${currentAction?.dynamicTemplateType || "stock"}Template.xlsx`) || "template.xlsx"
+        );
         try {
-            const response = await fetch(fileUrl, { method: "GET", cache: "no-store" });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const contentType = (response.headers.get("content-type") || "").toLowerCase();
-            if (contentType.includes("text/html")) throw new Error("Template file not found.");
-            const blob = await response.blob();
+            let blob;
+            if (currentAction?.dynamicTemplateType) {
+                const res = await downloadImportGradingStockTemplate(currentAction.dynamicTemplateType);
+                blob = res instanceof Blob ? res : (res?.data instanceof Blob ? res.data : new Blob([res]));
+                if ((blob.type || "").toLowerCase().includes("application/json")) {
+                    const text = await blob.text();
+                    let errMsg = t("Template download failed.");
+                    try {
+                        const parsed = JSON.parse(text);
+                        errMsg = parsed?.message || parsed?.Message || errMsg;
+                    } catch {
+                        // ignore parse error
+                    }
+                    throw new Error(errMsg);
+                }
+            } else {
+                const publicBase = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+                const fileUrl = `${publicBase}${templatePath.startsWith("/") ? templatePath : `/${templatePath}`}`;
+                const response = await fetch(fileUrl, { method: "GET", cache: "no-store" });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const contentType = (response.headers.get("content-type") || "").toLowerCase();
+                if (contentType.includes("text/html")) throw new Error("Template file not found.");
+                blob = await response.blob();
+            }
             const objectUrl = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = objectUrl;
@@ -231,7 +251,10 @@ const ImportGrading = () => {
             link.remove();
             window.URL.revokeObjectURL(objectUrl);
         } catch (err) {
-            toast.error(t("Template download failed. Please ensure the Excel file exists in public/excelfolder."));
+            const errMsg = typeof err === "string"
+                ? err
+                : (err?.response?.data?.message || err?.message || t("Template download failed. Please ensure the Excel file exists in public/excelfolder."));
+            toast.error(errMsg);
         }
     }, [currentAction, getTemplatePath, t]);
 
