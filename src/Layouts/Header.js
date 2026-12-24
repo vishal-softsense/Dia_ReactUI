@@ -8,6 +8,7 @@ import { APP_LOGO as logoSm } from "../Components/constants/brandLogo";
 //import Components
 import SearchOption from '../Components/Common/SearchOption';
 import LanguageDropdown from '../Components/Common/LanguageDropdown';
+import ChatNavbarButton from '../Components/Common/ChatNavbarButton';
 import WebAppsDropdown from '../Components/Common/WebAppsDropdown';
 import MyCartDropdown from '../Components/Common/MyCartDropdown';
 import FullScreenDropdown from '../Components/Common/FullScreenDropdown';
@@ -157,6 +158,9 @@ const Header = ({ onChangeLayoutMode, layoutModeType, headerClass }) => {
 
                             {/* LanguageDropdown */}
                             <LanguageDropdown />
+
+                            {/* Chat Icon */}
+                            <ChatNavbarButton />
 
                             {/* WebAppsDropdown */}
                             <WebAppsDropdown />

@@ -172,6 +172,48 @@ const ParcelItemMasterEdit = () => {
         }));
     }, [form.shapeId, form.colorId, form.sizeId, form.clarityId, dropdowns, loading]);
 
+    // Normalize legacy/imported casing so dropdowns select matching DB master values cleanly
+    useEffect(() => {
+        if (loading) return;
+        const resolveMaster = (raw, list) => {
+            const target = String(raw ?? "").trim().toLowerCase();
+            if (!target || !Array.isArray(list) || list.length === 0) return raw;
+            const exact = list.find(x => String(x.id ?? x.ID ?? "").trim() === String(raw ?? "").trim());
+            if (exact) return exact.id ?? exact.ID ?? raw;
+            const ci = list.find(x => {
+                const id = String(x.id ?? x.ID ?? "").trim().toLowerCase();
+                const name = String(x.textName ?? x.name ?? x.Name ?? "").trim().toLowerCase();
+                return id === target || (name && name === target);
+            });
+            return ci ? (ci.id ?? ci.ID ?? raw) : raw;
+        };
+
+        setForm(prev => {
+            const next = {
+                ...prev,
+                category: resolveMaster(prev.category, dropdowns.category),
+                productType: resolveMaster(prev.productType, dropdowns.productType),
+                shapeId: resolveMaster(prev.shapeId, dropdowns.shape),
+                colorId: resolveMaster(prev.colorId, dropdowns.color),
+                clarityId: resolveMaster(prev.clarityId, dropdowns.clarity),
+                sizeId: resolveMaster(prev.sizeId, dropdowns.size),
+                sieveId: resolveMaster(prev.sieveId, dropdowns.sieve),
+            };
+            if (
+                next.category === prev.category &&
+                next.productType === prev.productType &&
+                next.shapeId === prev.shapeId &&
+                next.colorId === prev.colorId &&
+                next.clarityId === prev.clarityId &&
+                next.sizeId === prev.sizeId &&
+                next.sieveId === prev.sieveId
+            ) {
+                return prev;
+            }
+            return next;
+        });
+    }, [loading, dropdowns]);
+
     // Perform calculations when weights, rates, or baseRates change
     const handleValueChange = (field, value) => {
         const cleanVal = field === "weight" ? sanitizeCaratInput(value, caratFormat) : (parseFloat(value) || 0);
@@ -458,13 +500,21 @@ const ParcelItemMasterEdit = () => {
                                     <hr className="my-4" />
 
                                     <Row>
-                                        {requiredClassificationFields.map((cfg) => (
+                                        {requiredClassificationFields.map((cfg) => {
+                                            const rawVal = String(form[cfg.key] ?? "").trim();
+                                            const matchedOpt = cfg.options.find(opt => {
+                                                const v = String(opt.value ?? "").trim().toLowerCase();
+                                                const l = String(opt.label ?? "").trim().toLowerCase();
+                                                return v === rawVal.toLowerCase() || (l && l === rawVal.toLowerCase());
+                                            });
+                                            const selectedVal = matchedOpt ? matchedOpt.value : form[cfg.key];
+                                            return (
                                             <Col md={4} key={cfg.key}>
                                                 <FormGroup>
                                                     <Label>{cfg.label} <span className="text-danger">*</span></Label>
                                                     <select
                                                         className={`form-select ${errors[cfg.key] ? 'is-invalid' : ''}`}
-                                                        value={form[cfg.key]}
+                                                        value={selectedVal}
                                                         onChange={(e) => {
                                                             const val = e.target.value;
                                                             handleTextChange(cfg.key, val);
@@ -486,7 +536,8 @@ const ParcelItemMasterEdit = () => {
                                                     {errors[cfg.key] && <div className="invalid-feedback d-block">{cfg.errorMsg}</div>}
                                                 </FormGroup>
                                             </Col>
-                                        ))}
+                                            );
+                                        })}
                                     </Row>
 
                                     <hr className="my-4" />
