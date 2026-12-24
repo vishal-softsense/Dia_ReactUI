@@ -937,6 +937,21 @@ export const getJewelleryPurchaseItemFromList = (payload) => api.create(url.JEWE
 export const getJewelleryPurchaseConsignment = (payload) => api.create(url.JEWELLERY_PURCHASE_CONSIGNMENT, payload);
 export const getJewelleryPurchasePrintView = (invNo) => api.get(`${url.JEWELLERY_PURCHASE_PRINT_VIEW}/${encodeURIComponent(invNo)}`);
 export const getJewelleryPurchaseCurrentStatus = (invNo) => api.get(`${url.JEWELLERY_PURCHASE_CURRENT_STATUS}/${encodeURIComponent(invNo)}`);
+
+// Jewellery Quotation entry (MVC: /jewquat/*)
+export const getJewelleryQuotationList = () => api.get(url.JEWELLERY_QUOTATION_LIST);
+export const getJewelleryQuotationPageData = () => api.get(url.JEWELLERY_QUOTATION_PAGE_DATA);
+export const getJewelleryQuotationDetail = (id) => api.get(`${url.JEWELLERY_QUOTATION_DETAIL}/${id}`);
+export const addJewelleryQuotation = (data) => api.create(url.JEWELLERY_QUOTATION_ADD, data);
+export const editJewelleryQuotation = (data) => api.create(url.JEWELLERY_QUOTATION_EDIT, data);
+export const deleteJewelleryQuotation = (id) => api.create(url.JEWELLERY_QUOTATION_DELETE, { id });
+export const getJewelleryQuotationStockList = (searchby) =>
+  api.get(`${url.JEWELLERY_QUOTATION_STOCK_LIST}${searchby ? `?searchby=${encodeURIComponent(searchby)}` : ""}`);
+export const getJewelleryQuotationLotDetail = (payload) => api.create(url.JEWELLERY_QUOTATION_LOT_DETAIL, payload);
+export const getJewelleryQuotationItemRates = (stockId) =>
+  api.get(`${url.JEWELLERY_QUOTATION_ITEM_RATES}?stockId=${encodeURIComponent(stockId || "")}`);
+export const getJewelleryQuotationItemFromList = (payload) => api.create(url.JEWELLERY_QUOTATION_GET_ITEM_FROM_LIST, payload);
+export const getJewelleryQuotationPrintView = (invNo) => api.get(`${url.JEWELLERY_QUOTATION_PRINT_VIEW}/${encodeURIComponent(invNo)}`);
 export const getSolitaireItemMasterDropdowns = () => api.get(url.GET_SOLITAIRE_ITEM_MASTER_DROPDOWNS);
 export const getSolitaireItemMasterDetail = id => api.get(`${url.GET_SOLITAIRE_ITEM_MASTER_DETAIL}/${id}`);
 export const checkSolitaireLotNoExists = lotNo => api.get(`${url.CHECK_SOLITAIRE_LOT_NO_EXISTS}?lotNo=${lotNo}`);
@@ -978,6 +993,16 @@ export const getJewDriveListStockImages = (stockId) =>
   api.get(`${url.JEW_DRIVE_LIST_STOCK_IMAGES}?stockId=${encodeURIComponent(stockId || "")}`);
 export const getJewDriveListStockVideos = (stockId) =>
   api.get(`${url.JEW_DRIVE_LIST_STOCK_VIDEOS}?stockId=${encodeURIComponent(stockId || "")}`);
+
+// Jewellery Design Master
+export const getJewDesignList = () => api.get(url.GET_JEW_DESIGN_LIST);
+export const getAddJewDesignData = () => api.get(url.GET_ADD_JEW_DESIGN_DATA);
+export const getEditJewDesignData = (id) => api.get(`${url.GET_EDIT_JEW_DESIGN_DATA}/${id}`);
+export const getJewDesignDetail = (id) => api.get(`${url.GET_JEW_DESIGN_DETAIL}/${id}`);
+export const checkJewDesignIdExists = (designId, excludeId) =>
+  api.get(`${url.CHECK_JEW_DESIGN_ID_EXISTS}?designId=${encodeURIComponent(designId || "")}${excludeId ? `&excludeId=${excludeId}` : ""}`);
+export const saveJewDesign = (data) => api.create(url.SAVE_JEW_DESIGN, data);
+export const deleteJewDesign = (id) => api.delete(`${url.DELETE_JEW_DESIGN}/${id}`);
 export const getAllLotNoList = (searchby, stoneType) => api.get(`${url.GET_ALL_LOTNO_LIST}?searchby=${encodeURIComponent(searchby)}&stoneType=${encodeURIComponent(stoneType)}`);
 export const getSolitaireLots = (searchby) => api.get(`${url.GET_SOLITAIRE_LOTS}${searchby ? `?searchby=${encodeURIComponent(searchby)}` : ""}`);
 
