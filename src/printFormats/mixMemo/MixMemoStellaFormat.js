@@ -90,12 +90,25 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
     const partyName = getVal(data, "PartyName", "partyName");
     const addr1 = getVal(data, "AddressLine1", "addressLine1");
     const addr2 = getVal(data, "AddressLine2", "addressLine2");
-    const addr3 = getVal(data, "AddressLine3", "addressLine3");
+    const rawAddr3 = getVal(data, "AddressLine3", "addressLine3");
     const city = getVal(data, "CityCode", "cityCode", "City", "city");
     const state = getVal(data, "StateCode", "stateCode", "State", "state");
     const zip = getVal(data, "ZipCode", "zipCode", "Zipcode", "zipcode", "Zip", "zip");
 
     const hasCityStateZip = Boolean(city || state || zip);
+    // Avoid duplicating City/State/Zip when AddressLine3 was enriched with them
+    const addr3 = hasCityStateZip && rawAddr3
+      ? String(rawAddr3)
+          .split(/\r?\n/)
+          .filter((line) => {
+            const low = line.toLowerCase();
+            if (city && low.includes(String(city).toLowerCase())) return false;
+            if (zip && low.includes(String(zip).toLowerCase())) return false;
+            return true;
+          })
+          .join("\n")
+          .trim()
+      : rawAddr3;
 
     return (
       <fieldset
@@ -104,7 +117,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
           border: "1px solid #000",
           borderRadius: 12,
           padding: "6px 12px 8px 10px",
-          height: 120,
+          minHeight: 120,
           margin: 0,
           fontFamily: FONT_BODY,
           boxSizing: "border-box"

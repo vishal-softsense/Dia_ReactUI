@@ -388,7 +388,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     border: "1px solid #000",
                     borderRadius: 12,
                     padding: "6px 12px 8px 10px",
-                    height: isFullGridPage ? 114 : 110,
+                    minHeight: isFullGridPage ? 114 : 110,
                     margin: 0,
                     boxSizing: "border-box"
                   }}
@@ -416,7 +416,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                   <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2 }}>
                     {getVal(data, "AddressLine2", "addressLine2")}
                   </div>
-                  <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2 }}>
+                  <div style={{ lineHeight: 1.35, fontSize: 11.5, marginBottom: 2, whiteSpace: "pre-line" }}>
                     {getVal(data, "AddressLine3", "addressLine3")}
                   </div>
                 </fieldset>
