@@ -156,13 +156,22 @@ const Navdata = () => {
             return cleaned;
         };
 
+        const formatMenuLabel = (label) => {
+            if (!label) return "";
+            const trimmed = String(label).trim();
+            if (trimmed.toLowerCase() === "jewelleryquotationreport" || trimmed.toLowerCase() === "jewelleryquotation report") {
+                return "Jewellery Quotation Report";
+            }
+            return trimmed;
+        };
+
         rootItems.forEach(root => {
             const rootId = root.formName || root.FormName;
             
             // Build root object
             let rootObj = {
                 id: rootId,
-                label: root.menuName || root.MenuName,
+                label: formatMenuLabel(root.menuName || root.MenuName),
                 icon: getIconClass(root.menuIcon || root.MenuIcon),
                 link: cleanLink(root.menuLink || root.MenuLink),
                 click: function (e) {
@@ -184,7 +193,7 @@ const Navdata = () => {
                     
                     let l2Obj = {
                         id: l2Id,
-                        label: l2.menuName || l2.MenuName,
+                        label: formatMenuLabel(l2.menuName || l2.MenuName),
                         icon: l2.menuIcon || l2.MenuIcon,
                         link: cleanLink(l2.menuLink || l2.MenuLink),
                         parentId: rootId,
@@ -207,7 +216,7 @@ const Navdata = () => {
                         level3Items.forEach(l3 => {
                             l2Obj.childItems.push({
                                 id: l3.formName || l3.FormName,
-                                label: l3.menuName || l3.MenuName,
+                                label: formatMenuLabel(l3.menuName || l3.MenuName),
                                 icon: l3.menuIcon || l3.MenuIcon,
                                 link: cleanLink(l3.menuLink || l3.MenuLink),
                                 parentId: l2Id,

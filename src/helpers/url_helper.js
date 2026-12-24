@@ -705,6 +705,19 @@ export const JEWELLERY_PURCHASE_CONSIGNMENT = "/api/JewelleryPurchase/consignmen
 export const JEWELLERY_PURCHASE_PRINT_VIEW = "/api/JewelleryPurchase/print-view"; // append /{invNo}
 export const JEWELLERY_PURCHASE_CURRENT_STATUS = "/api/JewelleryPurchase/current-status"; // append /{invNo}
 
+// Jewellery Quotation entry (MVC: /jewquat/*)
+export const JEWELLERY_QUOTATION_LIST = "/api/JewelleryQuotation/list";
+export const JEWELLERY_QUOTATION_PAGE_DATA = "/api/JewelleryQuotation/pagedata";
+export const JEWELLERY_QUOTATION_DETAIL = "/api/JewelleryQuotation/detail"; // append /{id}
+export const JEWELLERY_QUOTATION_ADD = "/api/JewelleryQuotation/add";
+export const JEWELLERY_QUOTATION_EDIT = "/api/JewelleryQuotation/edit";
+export const JEWELLERY_QUOTATION_DELETE = "/api/JewelleryQuotation/delete";
+export const JEWELLERY_QUOTATION_STOCK_LIST = "/api/JewelleryQuotation/stock-list"; // ?searchby=
+export const JEWELLERY_QUOTATION_LOT_DETAIL = "/api/JewelleryQuotation/lot-detail";
+export const JEWELLERY_QUOTATION_ITEM_RATES = "/api/JewelleryQuotation/item-rates"; // ?stockId=
+export const JEWELLERY_QUOTATION_GET_ITEM_FROM_LIST = "/api/JewelleryQuotation/get-item-from-list";
+export const JEWELLERY_QUOTATION_PRINT_VIEW = "/api/JewelleryQuotation/print-view"; // append /{invNo}
+
 // Jew Stock Master (Mounting)
 export const GET_MOUNTING_STOCK_LIST = "/api/JewelleryStockMaster/mounting-stock";
 export const GET_MOUNTING_STOCK = "/api/JewelleryStockMaster/mounting-stock";
@@ -731,6 +744,16 @@ export const JEW_DRIVE_LIST_STOCK_VIDEOS = "/api/JewelleryStockMaster/jew-drive-
 export const GET_ALL_LOTNO_LIST = "/api/JewelleryStockMaster/get-alllotno-listall";
 export const GET_JEW_LOTNO_DATA = "/api/JewelleryStockMaster/get-jewlotno-data";
 export const CHECK_STOCK_ID_EXISTS = "/api/JewelleryStockMaster/check-stockid";
+
+// Jewellery Design Master
+export const GET_JEW_DESIGN_LIST = "/api/JewelleryDesignMaster/design-list";
+export const GET_ADD_JEW_DESIGN_DATA = "/api/JewelleryDesignMaster/add-design-data";
+export const GET_EDIT_JEW_DESIGN_DATA = "/api/JewelleryDesignMaster/edit-design-data"; // append /{id}
+export const GET_JEW_DESIGN_DETAIL = "/api/JewelleryDesignMaster/design-detail"; // append /{id}
+export const CHECK_JEW_DESIGN_ID_EXISTS = "/api/JewelleryDesignMaster/check-designid";
+export const SAVE_JEW_DESIGN = "/api/JewelleryDesignMaster/save-design";
+export const DELETE_JEW_DESIGN = "/api/JewelleryDesignMaster/delete-design"; // append /{id}
+
 export const GET_SOLITAIRE_LOTS = "/api/SolitaireStockSearchReport/get-solitaire-lots";
 
 

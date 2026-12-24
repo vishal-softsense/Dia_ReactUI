@@ -608,7 +608,7 @@ const JewSalePrintUsaFormat = ({
               </table>
             </div>
 
-            {/* ══════════ JEWELLERY ITEM TABLE (7 cols, or 10 cols for Memo Out) ══════════ */}
+            {/* ══════════ JEWELLERY ITEM TABLE (8 cols, or 11 cols for Memo Out) ══════════ */}
             <table
               style={{
                 width: "100%",
@@ -632,20 +632,21 @@ const JewSalePrintUsaFormat = ({
                 </colgroup>
               ) : (
                 <colgroup>
-                  <col style={{ width: "6.5%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "6%" }} />
+                  <col style={{ width: "5.5%" }} />
+                  <col style={{ width: "10.5%" }} />
+                  <col style={{ width: "12.5%" }} />
+                  <col style={{ width: "5%" }} />
+                  <col style={{ width: "13%" }} />
+                  <col style={{ width: "27.5%" }} />
+                  <col style={{ width: "12.5%" }} />
                   <col style={{ width: "13.5%" }} />
-                  <col style={{ width: "33%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "15%" }} />
                 </colgroup>
               )}
               <thead>
-                <tr style={{ fontSize: showStatusColumns ? 9.5 : 12 }}>
+                <tr style={{ fontSize: showStatusColumns ? 9.5 : 11.5 }}>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Sr No</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>ITEM</th>
-                  {showStatusColumns && <th style={{ ...thStyle, padding: "5px 2px" }}>Stock ID</th>}
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Stock ID</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>PCS</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>WT.</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>DESCRIPTION</th>
@@ -709,18 +710,16 @@ const JewSalePrintUsaFormat = ({
                       >
                         <JewPrintItemThumb item={item} />
                       </td>
-                      {showStatusColumns && (
-                        <td
-                          style={{
-                            ...itemTdStyle,
-                            textAlign: "center",
-                            paddingTop: 5,
-                            wordBreak: "break-word"
-                          }}
-                        >
-                          {stockIdText}
-                        </td>
-                      )}
+                      <td
+                        style={{
+                          ...itemTdStyle,
+                          textAlign: "center",
+                          paddingTop: 5,
+                          wordBreak: "break-word"
+                        }}
+                      >
+                        {stockIdText}
+                      </td>
                       <td style={{ ...itemTdStyle, textAlign: "right", paddingTop: 5 }}>
                         {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
                       </td>
@@ -733,54 +732,58 @@ const JewSalePrintUsaFormat = ({
                           }}
                         >
                           <tbody>
-                            <tr style={{ height: 18 }}>
-                              <td
-                                style={{
-                                  width: "56%",
-                                  textAlign: "left",
-                                  padding: "4px 2px 4px 5px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {grossWtStr}
-                              </td>
-                              <td
-                                style={{
-                                  width: "44%",
-                                  textAlign: "right",
-                                  padding: "4px 5px 4px 2px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {grossWtStr ? "GMS" : ""}
-                              </td>
-                            </tr>
-                            <tr style={{ height: 18 }}>
-                              <td
-                                style={{
-                                  width: "56%",
-                                  textAlign: "left",
-                                  padding: "4px 2px 4px 5px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {tdcStr}
-                              </td>
-                              <td
-                                style={{
-                                  width: "44%",
-                                  textAlign: "right",
-                                  padding: "4px 5px 4px 2px",
-                                  border: "none",
-                                  whiteSpace: "nowrap"
-                                }}
-                              >
-                                {tdcStr ? "Carat" : ""}
-                              </td>
-                            </tr>
+                            {grossWtStr ? (
+                              <tr style={{ height: 18 }}>
+                                <td
+                                  style={{
+                                    width: "56%",
+                                    textAlign: "left",
+                                    padding: "5px 2px 3px 5px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  {grossWtStr}
+                                </td>
+                                <td
+                                  style={{
+                                    width: "44%",
+                                    textAlign: "right",
+                                    padding: "5px 5px 3px 2px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  GMS
+                                </td>
+                              </tr>
+                            ) : null}
+                            {tdcStr ? (
+                              <tr style={{ height: 18 }}>
+                                <td
+                                  style={{
+                                    width: "56%",
+                                    textAlign: "left",
+                                    padding: grossWtStr ? "3px 2px 4px 5px" : "5px 2px 4px 5px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  {tdcStr}
+                                </td>
+                                <td
+                                  style={{
+                                    width: "44%",
+                                    textAlign: "right",
+                                    padding: grossWtStr ? "3px 5px 4px 2px" : "5px 5px 4px 2px",
+                                    border: "none",
+                                    whiteSpace: "nowrap"
+                                  }}
+                                >
+                                  Carat
+                                </td>
+                              </tr>
+                            ) : null}
                           </tbody>
                         </table>
                       </td>
@@ -873,7 +876,7 @@ const JewSalePrintUsaFormat = ({
                     : 8;
                   const missingRows = Math.max(0, targetRows - pageItems.length);
                   if (missingRows <= 0) return null;
-                  const colCount = showStatusColumns ? 11 : 7;
+                  const colCount = showStatusColumns ? 11 : 8;
                   return (
                     <tr style={{ height: missingRows * ITEM_ROW_H }}>
                       {Array.from({ length: colCount }).map((_, cIdx) => (
@@ -900,7 +903,7 @@ const JewSalePrintUsaFormat = ({
                     <tr style={{ height: 24 }}>
                       <td style={itemTdStyle} />
                       <td style={itemTdStyle} />
-                      {showStatusColumns && <td style={itemTdStyle} />}
+                      <td style={itemTdStyle} />
                       <td
                         style={{
                           ...itemTdStyle,
@@ -921,7 +924,7 @@ const JewSalePrintUsaFormat = ({
                           verticalAlign: "middle",
                           padding: "2px 4px",
                           fontWeight: "bold",
-                          fontSize: showStatusColumns ? 9.5 : 12,
+                          fontSize: showStatusColumns ? 9.5 : 11,
                           whiteSpace: "nowrap"
                         }}
                       >
@@ -934,7 +937,7 @@ const JewSalePrintUsaFormat = ({
                           textAlign: "right",
                           verticalAlign: "middle",
                           padding: "2px 5px",
-                          fontSize: showStatusColumns ? 10.5 : 12.5,
+                          fontSize: showStatusColumns ? 10.5 : 12,
                           whiteSpace: "nowrap"
                         }}
                       >
@@ -957,7 +960,7 @@ const JewSalePrintUsaFormat = ({
                     </tr>
                     <tr>
                       <td
-                        colSpan={showStatusColumns ? 7 : 6}
+                        colSpan={7}
                         style={{
                           ...itemTdStyle,
                           textAlign: "right",
