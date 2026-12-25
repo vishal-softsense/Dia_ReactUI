@@ -8,6 +8,7 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import { getSolitaireItemMasterDropdowns, checkSolitaireLotNoExists, getSolitaireItemMasterDetail, updateSolitaireItemMaster, previewSolitaireItem } from "../../../helpers/fakebackend_helper";
 import { toast, ToastContainer } from 'react-toastify';
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
+import { resolveMasterValue } from "../../../helpers/masterLookupHelper";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
 
 const formatDateForInput = (dateVal) => {
@@ -444,46 +445,34 @@ const SolitaireItemMasterEdit = () => {
         }));
     }, [form.shapeId, form.colorId, form.sizeId, form.clarityId, dropdowns]);
 
-    // Normalize legacy/imported casing so dropdowns select matching DB master values cleanly
+    // Normalize legacy/imported casing and classification aliases so dropdowns select matching DB master values cleanly
     useEffect(() => {
         if (loading) return;
-        const resolveMaster = (raw, list) => {
-            const target = String(raw ?? "").trim().toLowerCase();
-            if (!target || !Array.isArray(list) || list.length === 0) return raw;
-            const exact = list.find(x => String(x.id ?? x.ID ?? "").trim() === String(raw ?? "").trim());
-            if (exact) return exact.id ?? exact.ID ?? raw;
-            const ci = list.find(x => {
-                const id = String(x.id ?? x.ID ?? "").trim().toLowerCase();
-                const name = String(x.name ?? x.Name ?? x.textName ?? "").trim().toLowerCase();
-                return id === target || (name && name === target);
-            });
-            return ci ? (ci.id ?? ci.ID ?? raw) : raw;
-        };
 
         setForm(prev => {
             const next = {
                 ...prev,
-                category: resolveMaster(prev.category, dropdowns.category),
-                productType: resolveMaster(prev.productType, dropdowns.productType),
-                shapeId: resolveMaster(prev.shapeId, dropdowns.shape),
-                colorId: resolveMaster(prev.colorId, dropdowns.color),
-                sizeId: resolveMaster(prev.sizeId, dropdowns.size),
-                clarityId: resolveMaster(prev.clarityId, dropdowns.clarity),
-                sieveId: resolveMaster(prev.sieveId, dropdowns.sieve),
-                certId: resolveMaster(prev.certId, dropdowns.lab),
-                propId: resolveMaster(prev.propId, dropdowns.proportion),
-                polishId: resolveMaster(prev.polishId, dropdowns.polish),
-                symId: resolveMaster(prev.symId, dropdowns.symmetry),
-                flId: resolveMaster(prev.flId, dropdowns.fluorescence),
-                flColor: resolveMaster(prev.flColor, dropdowns.flColor),
-                haid: resolveMaster(prev.haid, dropdowns.ha),
-                brownId: resolveMaster(prev.brownId, dropdowns.brown),
-                greenId: resolveMaster(prev.greenId, dropdowns.green),
-                milkyId: resolveMaster(prev.milkyId, dropdowns.milky),
-                lusterId: resolveMaster(prev.lusterId, dropdowns.luster),
-                nattsId: resolveMaster(prev.nattsId, dropdowns.natts),
-                shadeId: resolveMaster(prev.shadeId, dropdowns.shade),
-                minesID: resolveMaster(prev.minesID, dropdowns.mines),
+                category: resolveMasterValue(prev.category, dropdowns.category, true),
+                productType: resolveMasterValue(prev.productType, dropdowns.productType, true),
+                shapeId: resolveMasterValue(prev.shapeId, dropdowns.shape),
+                colorId: resolveMasterValue(prev.colorId, dropdowns.color),
+                sizeId: resolveMasterValue(prev.sizeId, dropdowns.size),
+                clarityId: resolveMasterValue(prev.clarityId, dropdowns.clarity),
+                sieveId: resolveMasterValue(prev.sieveId, dropdowns.sieve),
+                certId: resolveMasterValue(prev.certId, dropdowns.lab),
+                propId: resolveMasterValue(prev.propId, dropdowns.proportion),
+                polishId: resolveMasterValue(prev.polishId, dropdowns.polish),
+                symId: resolveMasterValue(prev.symId, dropdowns.symmetry),
+                flId: resolveMasterValue(prev.flId, dropdowns.fluorescence),
+                flColor: resolveMasterValue(prev.flColor, dropdowns.flColor),
+                haid: resolveMasterValue(prev.haid, dropdowns.ha),
+                brownId: resolveMasterValue(prev.brownId, dropdowns.brown),
+                greenId: resolveMasterValue(prev.greenId, dropdowns.green),
+                milkyId: resolveMasterValue(prev.milkyId, dropdowns.milky),
+                lusterId: resolveMasterValue(prev.lusterId, dropdowns.luster),
+                nattsId: resolveMasterValue(prev.nattsId, dropdowns.natts),
+                shadeId: resolveMasterValue(prev.shadeId, dropdowns.shade),
+                minesID: resolveMasterValue(prev.minesID, dropdowns.mines),
             };
             const changed = Object.keys(next).some(k => next[k] !== prev[k]);
             return changed ? next : prev;
@@ -1056,15 +1045,7 @@ const SolitaireItemMasterEdit = () => {
                                                     <Label>{t("Stone Type")} <span className="text-danger">*</span></Label>
                                                     <select
                                                         className={`form-select ${errors.category ? 'is-invalid' : ''}`}
-                                                        value={
-                                                            (dropdowns.category.find(x =>
-                                                                String(x.id || x.ID || "").trim().toLowerCase() === String(form.category || "").trim().toLowerCase() ||
-                                                                String(x.name || x.Name || x.textName || "").trim().toLowerCase() === String(form.category || "").trim().toLowerCase()
-                                                            )?.id || dropdowns.category.find(x =>
-                                                                String(x.id || x.ID || "").trim().toLowerCase() === String(form.category || "").trim().toLowerCase() ||
-                                                                String(x.name || x.Name || x.textName || "").trim().toLowerCase() === String(form.category || "").trim().toLowerCase()
-                                                            )?.ID) ?? form.category
-                                                        }
+                                                        value={resolveMasterValue(form.category, dropdowns.category, true)}
                                                         onChange={(e) => {
                                                             handleTextChange("category", e.target.value);
                                                             if (e.target.value) setErrors(prev => ({ ...prev, category: false }));
@@ -1089,15 +1070,7 @@ const SolitaireItemMasterEdit = () => {
                                                     <Label>{t("Grown/Process Type")} <span className="text-danger">*</span></Label>
                                                     <select
                                                         className={`form-select ${errors.productType ? 'is-invalid' : ''}`}
-                                                        value={
-                                                            (dropdowns.productType.find(x =>
-                                                                String(x.id || x.ID || "").trim().toLowerCase() === String(form.productType || "").trim().toLowerCase() ||
-                                                                String(x.name || x.Name || x.textName || "").trim().toLowerCase() === String(form.productType || "").trim().toLowerCase()
-                                                            )?.id || dropdowns.productType.find(x =>
-                                                                String(x.id || x.ID || "").trim().toLowerCase() === String(form.productType || "").trim().toLowerCase() ||
-                                                                String(x.name || x.Name || x.textName || "").trim().toLowerCase() === String(form.productType || "").trim().toLowerCase()
-                                                            )?.ID) ?? form.productType
-                                                        }
+                                                        value={resolveMasterValue(form.productType, dropdowns.productType, true)}
                                                         onChange={(e) => {
                                                             handleTextChange("productType", e.target.value);
                                                             if (e.target.value) setErrors(prev => ({ ...prev, productType: false }));

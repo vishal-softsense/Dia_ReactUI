@@ -234,7 +234,7 @@ const addressBoxStyle = {
   border: "1px solid #000",
   borderRadius: 12,
   padding: "5px 14px 6px 10px",
-  height: 100,
+  minHeight: 100,
   margin: 0
 };
 
@@ -541,7 +541,7 @@ const JewSalePrintUsaFormat = ({
                       <div style={{ fontSize: 12.5, lineHeight: 1.4, marginBottom: 2 }}>{partyName}</div>
                       <div style={{ fontSize: 11.5, lineHeight: 1.4, marginBottom: 2 }}>{addr1}</div>
                       <div style={{ fontSize: 11.5, lineHeight: 1.4, marginBottom: 2 }}>{addr2}</div>
-                      <div style={{ fontSize: 11.5, lineHeight: 1.4 }}>{addr3}</div>
+                      <div style={{ fontSize: 11.5, lineHeight: 1.4, whiteSpace: "pre-line" }}>{addr3}</div>
                     </fieldset>
                   </td>
                   <td style={{ width: "50%", paddingLeft: 16, verticalAlign: "top" }}>
@@ -550,7 +550,7 @@ const JewSalePrintUsaFormat = ({
                       <div style={{ fontSize: 12.5, lineHeight: 1.4, marginBottom: 2 }}>{partyName}</div>
                       <div style={{ fontSize: 11.5, lineHeight: 1.4, marginBottom: 2 }}>{addr1}</div>
                       <div style={{ fontSize: 11.5, lineHeight: 1.4, marginBottom: 2 }}>{addr2}</div>
-                      <div style={{ fontSize: 11.5, lineHeight: 1.4 }}>{addr3}</div>
+                      <div style={{ fontSize: 11.5, lineHeight: 1.4, whiteSpace: "pre-line" }}>{addr3}</div>
                     </fieldset>
                   </td>
                 </tr>
