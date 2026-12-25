@@ -7,6 +7,7 @@ import { getParcelItemMasterDropdowns, getParcelItemMasterDetail, updateParcelIt
 import { toast, ToastContainer } from 'react-toastify';
 import Select from "react-select";
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
+import { resolveMasterValue } from "../../../helpers/masterLookupHelper";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
 
 const ParcelItemMasterEdit = () => {
@@ -172,32 +173,20 @@ const ParcelItemMasterEdit = () => {
         }));
     }, [form.shapeId, form.colorId, form.sizeId, form.clarityId, dropdowns, loading]);
 
-    // Normalize legacy/imported casing so dropdowns select matching DB master values cleanly
+    // Normalize legacy/imported casing and classification aliases so dropdowns select matching DB master values cleanly
     useEffect(() => {
         if (loading) return;
-        const resolveMaster = (raw, list) => {
-            const target = String(raw ?? "").trim().toLowerCase();
-            if (!target || !Array.isArray(list) || list.length === 0) return raw;
-            const exact = list.find(x => String(x.id ?? x.ID ?? "").trim() === String(raw ?? "").trim());
-            if (exact) return exact.id ?? exact.ID ?? raw;
-            const ci = list.find(x => {
-                const id = String(x.id ?? x.ID ?? "").trim().toLowerCase();
-                const name = String(x.textName ?? x.name ?? x.Name ?? "").trim().toLowerCase();
-                return id === target || (name && name === target);
-            });
-            return ci ? (ci.id ?? ci.ID ?? raw) : raw;
-        };
 
         setForm(prev => {
             const next = {
                 ...prev,
-                category: resolveMaster(prev.category, dropdowns.category),
-                productType: resolveMaster(prev.productType, dropdowns.productType),
-                shapeId: resolveMaster(prev.shapeId, dropdowns.shape),
-                colorId: resolveMaster(prev.colorId, dropdowns.color),
-                clarityId: resolveMaster(prev.clarityId, dropdowns.clarity),
-                sizeId: resolveMaster(prev.sizeId, dropdowns.size),
-                sieveId: resolveMaster(prev.sieveId, dropdowns.sieve),
+                category: resolveMasterValue(prev.category, dropdowns.category, true),
+                productType: resolveMasterValue(prev.productType, dropdowns.productType, true),
+                shapeId: resolveMasterValue(prev.shapeId, dropdowns.shape),
+                colorId: resolveMasterValue(prev.colorId, dropdowns.color),
+                clarityId: resolveMasterValue(prev.clarityId, dropdowns.clarity),
+                sizeId: resolveMasterValue(prev.sizeId, dropdowns.size),
+                sieveId: resolveMasterValue(prev.sieveId, dropdowns.sieve),
             };
             if (
                 next.category === prev.category &&
@@ -313,7 +302,9 @@ const ParcelItemMasterEdit = () => {
             label: t("Stock Type"),
             placeholder: t("Select Category"),
             errorMsg: t("Please select Stock Type"),
-            options: toClassificationOptions(dropdowns.category)
+            options: toClassificationOptions(dropdowns.category),
+            sourceList: dropdowns.category,
+            allowFuzzy: true
         },
         {
             key: "instruction",
@@ -331,7 +322,9 @@ const ParcelItemMasterEdit = () => {
             label: t("Grown / Process Type"),
             placeholder: t("Select Product Type"),
             errorMsg: t("Please select Grown/Process Type"),
-            options: toClassificationOptions(dropdowns.productType)
+            options: toClassificationOptions(dropdowns.productType),
+            sourceList: dropdowns.productType,
+            allowFuzzy: true
         }
     ];
 
@@ -502,10 +495,15 @@ const ParcelItemMasterEdit = () => {
                                     <Row>
                                         {requiredClassificationFields.map((cfg) => {
                                             const rawVal = String(form[cfg.key] ?? "").trim();
+                                            const matchedId = cfg.sourceList
+                                                ? resolveMasterValue(rawVal, cfg.sourceList, Boolean(cfg.allowFuzzy))
+                                                : null;
                                             const matchedOpt = cfg.options.find(opt => {
                                                 const v = String(opt.value ?? "").trim().toLowerCase();
                                                 const l = String(opt.label ?? "").trim().toLowerCase();
-                                                return v === rawVal.toLowerCase() || (l && l === rawVal.toLowerCase());
+                                                return (matchedId && v === String(matchedId).trim().toLowerCase()) ||
+                                                    v === rawVal.toLowerCase() ||
+                                                    (l && l === rawVal.toLowerCase());
                                             });
                                             const selectedVal = matchedOpt ? matchedOpt.value : form[cfg.key];
                                             return (
