@@ -168,9 +168,16 @@ $value in $theme-colors {
 
 .pickerEmoji {
   position: absolute;
-  bottom: -50px;
-  left: 10%;
-  transform: translateX(-50%);
+  bottom: 12px;
+  left: 16px;
+  z-index: 20;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: calc(100% - 32px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .Toastify {

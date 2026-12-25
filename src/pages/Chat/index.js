@@ -25,7 +25,8 @@ import {
 import { Link } from "react-router-dom";
 import SimpleBar from "simplebar-react";
 import classnames from "classnames";
-import Picker from "emoji-picker-react";
+import Picker, { Theme } from "emoji-picker-react";
+import { useSelector } from "react-redux";
 import FeatherIcon from "feather-icons-react";
 import PerfectScrollbar from "react-perfect-scrollbar";
 import "react-perfect-scrollbar/dist/css/styles.css";
@@ -34,6 +35,7 @@ import { useTranslation } from "react-i18next";
 
 import PersonalInfo from "./PersonalInfo";
 import userDummyImage from "../../assets/images/users/user-dummy-img.jpg";
+import { layoutModeTypes } from "../../Components/constants/layout";
 import { api } from "../../config";
 import {
   getChatInit,
@@ -156,8 +158,16 @@ const renderHighlightedText = (text, query, isCurrentMatch) => {
 
 const Chat = () => {
   const { t } = useTranslation();
+  const layoutModeType = useSelector((state) => state.Layout?.layoutModeType);
+  const isDarkMode =
+    (layoutModeType ||
+      (typeof document !== "undefined"
+        ? document.documentElement.getAttribute("data-bs-theme")
+        : "")) === layoutModeTypes.DARKMODE;
   const userChatShow = useRef(null);
   const fileInputRef = useRef(null);
+  const emojiPickerRef = useRef(null);
+  const emojiBtnRef = useRef(null);
   const selectedUserIdRef = useRef(0);
   const currentUserIdRef = useRef(0);
   const messagesRef = useRef([]);
@@ -203,6 +213,28 @@ const Chat = () => {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  useEffect(() => {
+    if (!emojiPicker) return;
+    const handleOutside = (e) => {
+      if (
+        emojiPickerRef.current?.contains(e.target) ||
+        emojiBtnRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setEmojiPicker(false);
+    };
+    const handleKey = (e) => {
+      if (e.key === "Escape") setEmojiPicker(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [emojiPicker]);
 
   const removeMessageAndSyncSidebar = useCallback((messageId, targetUserId) => {
     if (!messageId) return;
@@ -1278,8 +1310,14 @@ const Chat = () => {
                         )}
 
                         {emojiPicker && (
-                          <div className="alert pickerEmoji">
-                            <Picker disableSearchBar={true} onEmojiClick={onEmojiClick} />
+                          <div className="pickerEmoji" ref={emojiPickerRef}>
+                            <Picker
+                              theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
+                              width={320}
+                              height={380}
+                              lazyLoadEmojis={true}
+                              onEmojiClick={onEmojiClick}
+                            />
                           </div>
                         )}
                       </div>
@@ -1292,6 +1330,7 @@ const Chat = () => {
                               <div className="chat-input-links me-2 d-flex align-items-center gap-1">
                                 <div className="links-list-item">
                                   <button
+                                    ref={emojiBtnRef}
                                     type="button"
                                     className="btn btn-link text-decoration-none emoji-btn"
                                     id="emoji-btn"
