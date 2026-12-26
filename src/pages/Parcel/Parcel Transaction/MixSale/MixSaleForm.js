@@ -1217,6 +1217,15 @@ const MixSaleForm = ({ mode = "add" }) => {
         next = syncRejectionFields(next, key, caratFormat);
       }
 
+      // Jewellery tracks stock in Carats = Pcs; keep Weight & IssueCarats synced when Pcs is typed
+      if (key === "pcs" && String(next.stockType || "").toLowerCase() === "jewellery") {
+        const syncedCarats = sanitizeCaratInput(String(value ?? ""), caratFormat);
+        next.weight = syncedCarats;
+        next.issueCarats = syncedCarats;
+        next.back = "0";
+        next.rtnCarats = "0";
+      }
+
       // MVC Calculate(): Rate -> $Rate = Rate / SBaseRate; Amount from Selection * Rate
       // Do NOT overwrite Reje% (back) from MRP — back is Rejection %, not discount.
       if (key === "rate") {
@@ -1398,7 +1407,10 @@ const MixSaleForm = ({ mode = "add" }) => {
 
   const handleAddItem = async () => {
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
+    const isJewellery = resolveStockType(lotNo, entry.stockType) === "Jewellery";
+    const pcsVal = toNum(entry.pcs, 1);
+    const rawWeight = toNum(entry.weight);
+    const weight = isJewellery && rawWeight <= 0 && toNum(entry.pcs) > 0 ? toNum(entry.pcs) : rawWeight;
     const rate = toNum(entry.rate);
     const back = toNum(entry.back);
     const mrp = toNum(entry.mrp);
@@ -1409,7 +1421,6 @@ const MixSaleForm = ({ mode = "add" }) => {
       toast.warning(t("Lot Number is required."));
       return;
     }
-    const isJewellery = resolveStockType(lotNo, entry.stockType) === "Jewellery";
     if (isJewellery) {
       if (toNum(entry.pcs) === 0 && rate !== 0) {
         toast.warning(t("Carat or Rate can not be 0"));
@@ -1442,11 +1453,11 @@ const MixSaleForm = ({ mode = "add" }) => {
       ...entry,
       rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
       lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
+      itemName: entry.itemName || lotNo,
       weight: truncateCaratNumber(weight, caratFormat),
       issueCarats: truncateCaratNumber(issueCarats, caratFormat),
       availableCarats,
-      pcs: toNum(entry.pcs, 1),
+      pcs: pcsVal,
       mrp,
       back: Math.round(back * 100) / 100,
       rate,

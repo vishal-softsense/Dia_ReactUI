@@ -1041,7 +1041,14 @@ const MixMemoOutForm = ({ mode = "add" }) => {
   const onEntryChange = (key, value) => {
     if (key === "weight") overStockConfirmedRef.current = "";
     const cleanVal = key === "weight" ? sanitizeCaratInput(value, caratFormat) : value;
-    setEntry((prev) => recalcEntryAmount({ ...prev, [key]: cleanVal }));
+    setEntry((prev) => {
+      const next = { ...prev, [key]: cleanVal };
+      // Jewellery tracks stock in Carats = Pcs; keep Weight synced when Pcs is typed
+      if (key === "pcs" && String(next.stockType || "").toLowerCase() === "jewellery") {
+        next.weight = sanitizeCaratInput(String(value ?? ""), caratFormat);
+      }
+      return recalcEntryAmount(next);
+    });
   };
 
   const fetchLotOnHand = async (lotNo) => {
@@ -1180,7 +1187,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
       ...entry,
       rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
       lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
+      itemName: entry.itemName || lotNo,
       weight: truncateCaratNumber(weight, caratFormat),
       availableCarats: toNum(availableCaratsOverride ?? entry.availableCarats),
       pcs: toNum(entry.pcs, 0),
@@ -1228,14 +1235,16 @@ const MixMemoOutForm = ({ mode = "add" }) => {
 
   const handleAddItem = async () => {
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const weight = toNum(entry.weight);
+    const isJewellery = String(entry.stockType || "").toLowerCase() === "jewellery";
+    const rawWeight = toNum(entry.weight);
+    const weight = isJewellery && rawWeight <= 0 && toNum(entry.pcs) > 0 ? toNum(entry.pcs) : rawWeight;
     const rate = toNum(entry.rate);
 
     if (!lotNo) return showWarning(t("Lot Number is required."));
     if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
     if (rate === 0) return showWarning(t("Carat or Rate can not be 0"));
 
-    if (String(entry.stockType).toLowerCase() !== "jewellery") {
+    if (!isJewellery) {
       const available = await resolveAvailableCarats(
         lotNo,
         entry.availableCarats,

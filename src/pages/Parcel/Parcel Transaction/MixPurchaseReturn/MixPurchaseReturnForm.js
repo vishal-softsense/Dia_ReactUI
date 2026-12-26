@@ -1081,6 +1081,15 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
         next = syncRejectionFields(next, key);
       }
 
+      // Jewellery tracks stock in Carats = Pcs; keep Issue & Selection Carats synced when Pcs is typed
+      if (key === "pcs" && String(next.stockType || "").toLowerCase() === "jewellery") {
+        const syncedCarats = sanitizeCaratInput(String(value ?? ""), caratFormat);
+        next.issueCarats = syncedCarats;
+        next.selectionCarats = syncedCarats;
+        next.rejP = "0";
+        next.rejection = "0";
+      }
+
       if (key === "rate" || key === "pcs" || key === "less1" || key === "less2" || key === "less3") {
         next = recalcEntryAmount(next);
       }
@@ -1257,7 +1266,11 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
 
   const handleAddItem = async () => {
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
-    const selectionCarats = toNum(entry.selectionCarats);
+    const isJewellery = String(entry.stockType).toLowerCase() === "jewellery";
+    const rawSelectionCarats = toNum(entry.selectionCarats);
+    const selectionCarats =
+      isJewellery && rawSelectionCarats <= 0 && toNum(entry.pcs) > 0 ? toNum(entry.pcs) : rawSelectionCarats;
+    const issueCaratsVal = isJewellery && toNum(entry.issueCarats) <= 0 ? selectionCarats : toNum(entry.issueCarats);
     const rate = toNum(entry.rate);
 
     if (!lotNo) return toast.warning(t("Lot Number is required."));
@@ -1265,7 +1278,6 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
       return toast.warning(t("Carat or Rate can not be 0"));
     }
 
-    const isJewellery = String(entry.stockType).toLowerCase() === "jewellery";
     let availableCarats = toNum(entry.availableCarats);
     if (!isJewellery && toNum(entry.memoTransCode) === 0) {
       availableCarats = await resolveAvailableCarats(
@@ -1280,13 +1292,13 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
       ...entry,
       rowId: editIndex >= 0 && entry.rowId ? entry.rowId : nextRowId(),
       lotNo,
-      itemName: entry.itemName || lotSel?.label || "",
+      itemName: entry.itemName || lotNo,
       shape: entry.shape || "",
       color: entry.color || "",
       clarity: entry.clarity || "",
       size: entry.size || "",
       sieve: entry.sieve || "",
-      issueCarats: truncateCaratNumber(toNum(entry.issueCarats), caratFormat),
+      issueCarats: truncateCaratNumber(issueCaratsVal, caratFormat),
       availableCarats,
       rejP: Math.round(toNum(entry.rejP) * 100) / 100,
       rejection: truncateCaratNumber(toNum(entry.rejection), caratFormat),
