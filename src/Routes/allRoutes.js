@@ -529,6 +529,7 @@ import MixConsignmentInRtnReport from "../pages/Parcel/Parcel Reports/MixConsign
 // Jewellery Stock Search Report
 import JewelleryStockSearchReport from "../pages/Jewellery/Jewellery Reports/JewelleryStockSearchReport";
 import JewelleryQuotationReport from "../pages/Jewellery/Jewellery Reports/JewelleryQuotationReport";
+import JewelleryDesignReport from "../pages/Jewellery/Jewellery Reports/JewelleryDesignReport";
 
 // Ledger Report (MVC: /Account/LedgerRpt)
 import LedgerReport from "../pages/Reports/Financial Reports/LedgerReport";
@@ -884,6 +885,8 @@ const authProtectedRoutes = [
 
   // Jewellery Stock Search Report (MVC: /report/jew-stock-report)
   { path: "/report/jew-stock-report", component: <JewelleryStockSearchReport /> },
+  { path: "/report/jew-design-report", component: <JewelleryDesignReport /> },
+  { path: "/master/jewellery-report", component: <JewelleryDesignReport /> },
   { path: "/jew/JewelleryQuotationReport", component: <JewelleryQuotationReport /> },
   { path: "/Jewellery/JewelleryQuotationReport", component: <JewelleryQuotationReport /> },
   { path: "/jewreport/JewelleryQuotation-report", component: <JewelleryQuotationReport /> },
