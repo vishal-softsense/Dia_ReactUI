@@ -1329,9 +1329,8 @@ const MixSaleReturnForm = ({ mode = "add" }) => {
         }
         const stockType = r.stockType || "Diamond";
         const isJew = String(stockType).toLowerCase() === "jewellery";
-        const pcs = isJew ? Math.max(1, toNum(r.pcs)) : toNum(r.pcs);
-        // Fill API / MVC: Jewellery & Diamond amount = Weight * Rate
-        const amount = Math.round(weight * rate * 100) / 100;
+        const pcs = isJew ? Math.max(1, Math.trunc(weight) || toNum(r.pcs) || 1) : toNum(r.pcs);
+        const amount = Math.round((isJew ? pcs : weight) * rate * 100) / 100;
         const memoCode = toNum(r.memoTransCode);
         const row = {
           ...emptyItem(),
@@ -1393,7 +1392,9 @@ const MixSaleReturnForm = ({ mode = "add" }) => {
         PSieve: entry.sieve || "",
         PSize: entry.size || "",
         PClarity: entry.clarity || "",
-        Pcs: String(r.stockType || "").toLowerCase() === "jewellery" ? 1 : 0
+        Pcs: String(r.stockType || "").toLowerCase() === "jewellery"
+          ? Math.max(1, Math.trunc(toNum(r.rtnEditable)) || toNum(r.pcs) || 1)
+          : toNum(r.pcs)
       }));
       const res = await fillMixSaleReturnFromCSale({
         Lines: lines,
