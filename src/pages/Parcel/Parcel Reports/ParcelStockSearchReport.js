@@ -46,6 +46,7 @@ import { exportToExcel, getExcelBase64 } from "../../../helpers/excel_helper";
 import StockHistoryPopupModal from "../../Solitaires/Solitaires Reports/StockHistoryPopupModal";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
+import StoneVisualMediaViewer, { normalizeStoneMediaUrl } from "../../../Components/Common/StoneVisualMediaViewer";
 
 
 const debounce = (func, delay) => {
@@ -2489,20 +2490,7 @@ const ParcelStockSearchReport = () => {
                             return "";
                         };
                         const num = (...keys) => parseFloat(get(...keys) || 0);
-                        const imagePath = get("imagePath", "ImagePath");
-                        const videoPath = get("videoPath", "VideoPath");
-                        const heartsPath = get("heartsImagePath", "HeartsImagePath");
-                        const arrowsPath = get("arrowsImagePath", "ArrowsImagePath");
-                        const assetPath = get("assetImagePath", "AssetImagePath");
-                        const certPath = get("certPath", "CertPath");
-                        const mediaTabs = [
-                            imagePath && { id: "image", label: t("Image"), src: imagePath, type: "image" },
-                            videoPath && { id: "video", label: t("Video"), src: videoPath, type: "video" },
-                            heartsPath && { id: "hearts", label: t("Hearts"), src: heartsPath, type: "image" },
-                            arrowsPath && { id: "arrows", label: t("Arrows"), src: arrowsPath, type: "image" },
-                            assetPath && { id: "asset", label: t("Asset"), src: assetPath, type: "image" },
-                        ].filter(Boolean);
-                        const activeTab = mediaTabs.find((tab) => tab.id === detailMediaTab) || mediaTabs[0];
+                        const certPath = normalizeStoneMediaUrl(get("certPath", "CertPath"));
 
                         return (
                             <Row className="g-4">
@@ -2659,47 +2647,12 @@ const ParcelStockSearchReport = () => {
                                         {t("Assets & Visual Media")}
                                     </h6>
 
-                                    {mediaTabs.length > 1 && (
-                                        <Nav tabs className="mb-3 nav-tabs-custom">
-                                            {mediaTabs.map((tab) => (
-                                                <NavItem key={tab.id}>
-                                                    <NavLink
-                                                        className={classnames({ active: (activeTab?.id || detailMediaTab) === tab.id })}
-                                                        style={{ cursor: "pointer" }}
-                                                        onClick={() => setDetailMediaTab(tab.id)}
-                                                    >
-                                                        {tab.label}
-                                                    </NavLink>
-                                                </NavItem>
-                                            ))}
-                                        </Nav>
-                                    )}
-
-                                    {activeTab?.type === "video" && activeTab?.src ? (
-                                        <div className="border rounded p-1 bg-light text-center mb-3">
-                                            <iframe
-                                                src={activeTab.src}
-                                                title="Stone video viewer"
-                                                className="w-100 rounded"
-                                                style={{ height: "260px", border: "0" }}
-                                                allowFullScreen
-                                            />
-                                        </div>
-                                    ) : activeTab?.src ? (
-                                        <div className="mb-3 border rounded p-1 text-center bg-light">
-                                            <img
-                                                src={activeTab.src}
-                                                alt="Stone visual"
-                                                className="img-fluid rounded"
-                                                style={{ maxHeight: "280px", objectFit: "contain" }}
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="mb-3 border rounded py-4 text-center text-muted bg-light">
-                                            <i className="ri-image-line fs-24 mb-1 d-block" />
-                                            {t("No visual media available")}
-                                        </div>
-                                    )}
+                                    <StoneVisualMediaViewer
+                                        detail={selectedRowDetail}
+                                        activeTabId={detailMediaTab}
+                                        onTabChange={setDetailMediaTab}
+                                        t={t}
+                                    />
 
                                     <h6 className="fw-semibold text-primary border-bottom pb-2 mb-3 mt-4">
                                         {t("Administrative Details")}
