@@ -753,6 +753,8 @@ export const GET_JEW_DESIGN_DETAIL = "/api/JewelleryDesignMaster/design-detail";
 export const CHECK_JEW_DESIGN_ID_EXISTS = "/api/JewelleryDesignMaster/check-designid";
 export const SAVE_JEW_DESIGN = "/api/JewelleryDesignMaster/save-design";
 export const DELETE_JEW_DESIGN = "/api/JewelleryDesignMaster/delete-design"; // append /{id}
+export const GET_JEW_DESIGN_REPORT_DROPDOWNS = "/api/JewelleryDesignMaster/report-dropdowns";
+export const GET_JEW_DESIGN_REPORT = "/api/JewelleryDesignMaster/report";
 
 export const GET_SOLITAIRE_LOTS = "/api/SolitaireStockSearchReport/get-solitaire-lots";
 

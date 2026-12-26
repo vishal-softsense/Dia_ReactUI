@@ -1016,6 +1016,8 @@ export const checkJewDesignIdExists = (designId, excludeId) =>
   api.get(`${url.CHECK_JEW_DESIGN_ID_EXISTS}?designId=${encodeURIComponent(designId || "")}${excludeId ? `&excludeId=${excludeId}` : ""}`);
 export const saveJewDesign = (data) => api.create(url.SAVE_JEW_DESIGN, data);
 export const deleteJewDesign = (id) => api.delete(`${url.DELETE_JEW_DESIGN}/${id}`);
+export const getJewDesignReportDropdowns = () => api.get(url.GET_JEW_DESIGN_REPORT_DROPDOWNS);
+export const getJewDesignReport = (filter) => api.create(url.GET_JEW_DESIGN_REPORT, filter);
 export const getAllLotNoList = (searchby, stoneType) => api.get(`${url.GET_ALL_LOTNO_LIST}?searchby=${encodeURIComponent(searchby)}&stoneType=${encodeURIComponent(stoneType)}`);
 export const getSolitaireLots = (searchby) => api.get(`${url.GET_SOLITAIRE_LOTS}${searchby ? `?searchby=${encodeURIComponent(searchby)}` : ""}`);
 
