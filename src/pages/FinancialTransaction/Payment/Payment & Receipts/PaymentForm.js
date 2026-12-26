@@ -37,6 +37,8 @@ import {
 } from "../../../../helpers/fakebackend_helper";
 import {
   attachExtraAmountsToPendingRow,
+  autoAdjustPendingRows,
+  autoFillPendingRow,
   getExtraCurrencies,
   getExtraInvoiceAmt,
   getExtraRateForRow,
@@ -406,19 +408,23 @@ const PaymentForm = ({ mode }) => {
         Mode: modeName
       });
       if (res?.success || res?.Success) {
-        const rows = (res.Data || res.data || []).map((r) =>
+        let rows = (res.Data || res.data || []).map((r) =>
           attachExtraAmountsToPendingRow(
             {
               ...r,
               AdUSDAmount: 0,
               AdINRCurAmt: 0,
               PayINRRate: 0,
-              RemUSDAmount: toNum(getVal(r, "RemUSDAmount", "remUSDAmount", "SCurAmt", "sCurAmt")),
-              RemINRCurAmt: toNum(getVal(r, "RemINRCurAmt", "remINRCurAmt", "MCurAmt", "mCurAmt"))
+              RemUSDAmount: toNum(getVal(r, "SCurAmt", "sCurAmt")),
+              RemINRCurAmt: toNum(getVal(r, "MCurAmt", "mCurAmt"))
             },
             extraCurrencies
           )
         );
+        if (form.autoAdjust) {
+          const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
+          rows = autoAdjustPendingRows(rows, totalPayment, activePayMode, extraCurrencies);
+        }
         setPendingRows(rows);
       } else {
         toast.warning(res?.Data || res?.data || t("No pending invoices."));
@@ -503,47 +509,14 @@ const PaymentForm = ({ mode }) => {
     applyPendingRowValue(idx, field, num, extraCurId);
   };
 
-  const autoFillRow = (idx, field, extraCurId = null) => {
-    if (!form.autoAdjust) return;
+  const autoFillRow = (idx, field, extraCurId = null, force = false) => {
+    if (!force && !form.autoAdjust) return;
+    const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
+    if (totalPayment <= 0) return;
 
-    setPendingRows((prev) => {
-      const row = prev[idx];
-      if (!row) return prev;
-      const currentVal =
-        field === "AdExtraAmt" && extraCurId
-          ? toNum(row.AdExtraAmts?.[extraCurId])
-          : toNum(row[field]);
-      if (currentVal > 0) return prev;
-
-      const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
-      if (totalPayment <= 0) return prev;
-
-      const currentAdjusted = prev.reduce((s, r) => {
-        if (field === "AdUSDAmount") return s + toNum(r.AdUSDAmount);
-        if (field === "AdINRCurAmt") return s + toNum(r.AdINRCurAmt);
-        if (field === "AdExtraAmt" && extraCurId) return s + toNum(r.AdExtraAmts?.[extraCurId]);
-        return s;
-      }, 0);
-      const remaining = Number((totalPayment - currentAdjusted).toFixed(2));
-      if (remaining <= 0) return prev;
-
-      let invoiceMax = 0;
-      if (field === "AdUSDAmount") {
-        invoiceMax = toNum(getVal(row, "SCurAmt", "sCurAmt"));
-      } else if (field === "AdINRCurAmt") {
-        invoiceMax = toNum(getVal(row, "MCurAmt", "mCurAmt"));
-      } else if (field === "AdExtraAmt" && extraCurId) {
-        const targetCur = extraCurrencies.find((c) => String(c.id) === String(extraCurId));
-        invoiceMax = targetCur ? getExtraInvoiceAmt(row, targetCur) : 0;
-      }
-
-      const fillAmt = Math.min(remaining, invoiceMax);
-      if (fillAmt <= 0) return prev;
-
-      const next = [...prev];
-      next[idx] = recalcPendingRowCurrencies(row, field, fillAmt, extraCurrencies, extraCurId);
-      return next;
-    });
+    setPendingRows((prev) =>
+      autoFillPendingRow(prev, idx, totalPayment, field, extraCurrencies, extraCurId, force)
+    );
   };
 
   const buildSavePayload = (isJVMode) => ({
@@ -1460,6 +1433,7 @@ const PaymentForm = ({ mode }) => {
                                 value={row.AdUSDAmount ?? 0}
                                 readOnly={activePayMode.kind !== "stock"}
                                 onClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount")}
+                                onDoubleClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount", null, true)}
                                 onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                               />
                             </td>
@@ -1474,6 +1448,7 @@ const PaymentForm = ({ mode }) => {
                                     value={row.AdINRCurAmt ?? 0}
                                     readOnly={activePayMode.kind !== "master"}
                                     onClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt")}
+                                    onDoubleClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt", null, true)}
                                     onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
                                   />
                                 </td>
@@ -1491,6 +1466,7 @@ const PaymentForm = ({ mode }) => {
                                     value={row.AdExtraAmts?.[c.id] ?? 0}
                                     readOnly={!isActiveExtra}
                                     onClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id)}
+                                    onDoubleClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id, true)}
                                     onChange={(e) => updatePendingRow(idx, "AdExtraAmt", e.target.value, c.id)}
                                   />
                                 </td>

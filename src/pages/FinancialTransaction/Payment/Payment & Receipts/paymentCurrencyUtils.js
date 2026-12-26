@@ -275,6 +275,98 @@ export const syncEditPendingRowCurrencies = (row, payMode, extraCurrencies = [])
   return { ...synced, AdExtraAmts, RemExtraAmts };
 };
 
+/**
+ * Automatically distribute the remaining header payment amount across pending invoice rows
+ * for whichever currency mode (stock, master, or extra) is active.
+ */
+export const autoAdjustPendingRows = (rows = [], totalAmount = 0, payMode = null, extraCurrencies = []) => {
+  const total = toNum(totalAmount, 0);
+  if (!Array.isArray(rows) || rows.length === 0 || total <= 0) return rows;
+
+  const isExtra = payMode?.kind === "extra" && payMode.extraCur;
+  const isMaster = !isExtra && payMode?.kind === "master";
+  const field = isExtra ? "AdExtraAmt" : isMaster ? "AdINRCurAmt" : "AdUSDAmount";
+  const extraCurId = isExtra ? payMode.extraCur.id : null;
+
+  const getRowAdj = (row) =>
+    isExtra
+      ? toNum(row?.AdExtraAmts?.[extraCurId], 0)
+      : isMaster
+        ? toNum(row?.AdINRCurAmt, 0)
+        : toNum(row?.AdUSDAmount, 0);
+
+  const getRowMax = (row) =>
+    isExtra
+      ? getExtraInvoiceAmt(row, payMode.extraCur)
+      : isMaster
+        ? toNum(row?.MCurAmt ?? row?.mCurAmt, 0)
+        : toNum(row?.SCurAmt ?? row?.sCurAmt, 0);
+
+  const alreadyAdjusted = rows.reduce((sum, r) => sum + getRowAdj(r), 0);
+  let remaining = round2(total - alreadyAdjusted);
+  if (remaining <= 0) return rows;
+
+  return rows.map((row) => {
+    if (remaining <= 0 || getRowAdj(row) > 0) return row;
+    const invoiceMax = Math.max(0, getRowMax(row));
+    const fillAmt = round2(Math.min(remaining, invoiceMax));
+    if (fillAmt <= 0) return row;
+    remaining = round2(remaining - fillAmt);
+    return recalcPendingRowCurrencies(row, field, fillAmt, extraCurrencies, extraCurId);
+  });
+};
+
+/**
+ * Fill a single clicked/double-clicked pending invoice row with the remaining unapplied payment amount,
+ * capped at the row's invoice amount. Supports empty (0) rows and topping up partially adjusted rows.
+ */
+export const autoFillPendingRow = (
+  rows = [],
+  idx = -1,
+  totalAmount = 0,
+  field = "AdUSDAmount",
+  extraCurrencies = [],
+  extraCurId = null,
+  allowTopUp = false
+) => {
+  const row = rows?.[idx];
+  const total = toNum(totalAmount, 0);
+  if (!row || total <= 0) return rows;
+
+  const isExtra = field === "AdExtraAmt" && extraCurId;
+  const isMaster = field === "AdINRCurAmt";
+  const getRowAdj = (r) =>
+    isExtra
+      ? toNum(r?.AdExtraAmts?.[extraCurId], 0)
+      : isMaster
+        ? toNum(r?.AdINRCurAmt, 0)
+        : toNum(r?.AdUSDAmount, 0);
+
+  const currentVal = getRowAdj(row);
+  if (!allowTopUp && currentVal > 0) return rows;
+  const currentAdjusted = rows.reduce((s, r) => s + getRowAdj(r), 0);
+  const remaining = round2(total - currentAdjusted);
+  if (remaining <= 0) return rows;
+
+  let invoiceMax = 0;
+  if (isExtra) {
+    const targetCur = (extraCurrencies || []).find((c) => String(c.id) === String(extraCurId));
+    invoiceMax = targetCur ? getExtraInvoiceAmt(row, targetCur) : 0;
+  } else if (isMaster) {
+    invoiceMax = toNum(row?.MCurAmt ?? row?.mCurAmt, 0);
+  } else {
+    invoiceMax = toNum(row?.SCurAmt ?? row?.sCurAmt, 0);
+  }
+
+  const roomLeft = Math.max(0, round2(invoiceMax - currentVal));
+  const addAmt = round2(Math.min(remaining, roomLeft));
+  if (addAmt <= 0) return rows;
+
+  const next = [...rows];
+  next[idx] = recalcPendingRowCurrencies(row, field, round2(currentVal + addAmt), extraCurrencies, extraCurId);
+  return next;
+};
+
 /** Ensure light pastel highlight backgrounds always use dark readable text in light and dark themes. */
 export const highlightCellStyle = (active, bgColor, baseStyle = {}) => ({
   ...baseStyle,

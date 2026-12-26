@@ -498,15 +498,15 @@ const PayWithExDiffEditForm = () => {
     });
   };
 
-  /** MVC AutoFillRow: click adj cell with Auto Adjust checked fills remaining payment amount */
-  const autoFillRow = (idx, field) => {
-    if (!form.autoAdjust || !editing) return;
+  /** MVC AutoFillRow: click (with Auto Adjust) or double-click adj cell fills remaining payment amount */
+  const autoFillRow = (idx, field, force = false) => {
+    if (!editing || (!force && !form.autoAdjust)) return;
 
     setPendingRows((prev) => {
       const row = prev[idx];
       if (!row) return prev;
       const currentVal = toNum(row[field]);
-      if (currentVal > 0) return prev;
+      if (!force && currentVal > 0) return prev;
 
       const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
       if (totalPayment <= 0) return prev;
@@ -520,9 +520,11 @@ const PayWithExDiffEditForm = () => {
       if (remaining <= 0) return prev;
 
       const invoiceMax = isUsdField ? toNum(row.SCurAmt) : toNum(row.MCurAmt);
-      const fillAmt = Math.min(remaining, invoiceMax);
-      if (fillAmt <= 0) return prev;
+      const roomLeft = Math.max(0, Number((invoiceMax - currentVal).toFixed(2)));
+      const addAmt = Math.min(remaining, roomLeft);
+      if (addAmt <= 0) return prev;
 
+      const fillAmt = Number((currentVal + addAmt).toFixed(2));
       const next = [...prev];
       next[idx] = recalcRow(row, field, fillAmt, form.mBaseRate);
       return next;
@@ -1098,7 +1100,8 @@ const PayWithExDiffEditForm = () => {
                               style={highlightCellStyle(toNum(form.sBaseRate) === 1, "#98ecc2", fieldH)}
                               value={row.AdUSDAmount}
                               readOnly={!editing || isInr}
-                              onClick={() => autoFillRow(idx, "AdUSDAmount")}
+                              onClick={() => !isInr && autoFillRow(idx, "AdUSDAmount")}
+                              onDoubleClick={() => !isInr && autoFillRow(idx, "AdUSDAmount", true)}
                               onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                             />
                           </td>
@@ -1110,7 +1113,8 @@ const PayWithExDiffEditForm = () => {
                               style={highlightCellStyle(toNum(form.mBaseRate) === 1, "#98ecc2", fieldH)}
                               value={row.AdINRCurAmt}
                               readOnly={!editing || isUsd}
-                              onClick={() => autoFillRow(idx, "AdINRCurAmt")}
+                              onClick={() => !isUsd && autoFillRow(idx, "AdINRCurAmt")}
+                              onDoubleClick={() => !isUsd && autoFillRow(idx, "AdINRCurAmt", true)}
                               onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
                             />
                           </td>
