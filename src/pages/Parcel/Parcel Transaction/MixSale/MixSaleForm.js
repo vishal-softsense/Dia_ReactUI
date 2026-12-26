@@ -1946,7 +1946,7 @@ const MixSaleForm = ({ mode = "add" }) => {
       const isJewellery = rowStockType === "Jewellery";
 
       // MVC: GetMemoReport1(" AND titem.Lotno = ''...'') → Pcs / shape attrs
-      let pcs = isJewellery ? Math.trunc(weight) : 0;
+      let pcs = isJewellery ? (Math.trunc(weight) || 1) : 0;
       let shape = "";
       let color = "";
       let clarity = "";
@@ -1961,8 +1961,9 @@ const MixSaleForm = ({ mode = "add" }) => {
           const rows = res.Data || res.data || [];
           const lot = Array.isArray(rows) ? rows[0] : rows;
           if (lot) {
-            // Keep 0 when lot Pcs is 0 (parcel lots); do not coerce with || 1
-            pcs = getNumVal(lot, "Pcs");
+            // Keep 0 when parcel lot Pcs is 0; for Jewellery on Memo (on-hand Pcs = 0), preserve memo qty
+            const lotPcs = getNumVal(lot, "Pcs");
+            pcs = isJewellery ? (Math.trunc(weight) || lotPcs || 1) : lotPcs;
             shape = isJewellery ? "" : getStrVal(lot, "Shape", "ShapeId", "PShape");
             color = isJewellery ? "" : getStrVal(lot, "Color", "ColorId", "PColor");
             clarity = isJewellery ? "" : getStrVal(lot, "Clarity", "ClarityId", "PClarity");
@@ -2066,8 +2067,8 @@ const MixSaleForm = ({ mode = "add" }) => {
             weight,
             issueCarats,
             availableCarats,
-            // MVC: $('#Pcs').val(jsonData[0].Pcs) — keep 0; do not coerce with || 1
-            pcs: getNumVal(lot, "Pcs"),
+            // MVC: $('#Pcs').val(jsonData[0].Pcs) — keep 0 for parcel; preserve Jewellery qty
+            pcs: isJewellery ? (getNumVal(lot, "Pcs") || Math.trunc(weight) || 1) : getNumVal(lot, "Pcs"),
             mrp: getNumVal(lot, "PurchaseMRP", "MRP"),
             back: "0",
             rtnCarats: "0",
@@ -2082,12 +2083,6 @@ const MixSaleForm = ({ mode = "add" }) => {
             size: isJewellery ? "" : getStrVal(lot, "Size", "SizeId"),
             sieve: isJewellery ? "" : getStrVal(lot, "Sieve", "SieveId"),
             stockType: resolvedStockType,
-            shape: getStrVal(lot, "Shape", "ShapeId"),
-            color: getStrVal(lot, "Color", "ColorId"),
-            clarity: getStrVal(lot, "Clarity", "ClarityId"),
-            size: getStrVal(lot, "Size", "SizeId"),
-            sieve: getStrVal(lot, "Sieve", "SieveId"),
-            stockType: getStrVal(lot, "StockType") || "Diamond",
             invDescription: getStrVal(lot, "InvDescription"),
             cogs: getNumVal(lot, "COGS", "CPAVG") || "0",
             exportNo: getStrVal(lot, "ExportNo"),
@@ -2201,7 +2196,6 @@ const MixSaleForm = ({ mode = "add" }) => {
       ReturnCarats: toNum(r.rtnCts),
       RtnCts: toNum(r.rtnCts),
       StockType: resolveStockType(r.lotNo, r.stockType),
-      StockType: r.stockType || "Diamond",
       InvDescription: r.invDescription || "",
       SuppLotNo: r.suppLotNo || "",
       COGS: toNum(r.cogs),

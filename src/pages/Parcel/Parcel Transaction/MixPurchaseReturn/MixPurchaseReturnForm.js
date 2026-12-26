@@ -305,7 +305,7 @@ const mapItemFromApi = (r, idx, sBaseRate = 1) => {
   return {
     rowId: getStrVal(r, "rowId", "RowId") || nextRowId(),
     srNo: idx + 1,
-    lotNo: getStrVal(r, "LotNo", "lotNo"),
+    lotNo: getStrVal(r, "LotNo", "lotNo", "Stock_ID", "Stock_Id", "stockid"),
     itemName: getStrVal(r, "ItemName", "itemName"),
     shape: getStrVal(r, "PShape", "ShapeId", "Shape", "shape"),
     color: getStrVal(r, "PColor", "ColorId", "Color", "color"),
@@ -1523,14 +1523,18 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
         const cts = getNumVal(r, "carats", "Carats", "Cts", "BalanceCts", "BalCts");
         const rtn = getNumVal(r, "RtnCts", "ReturnCarats", "Rtn");
         const bal = getNumVal(r, "BalanceCts", "BalCts");
-        const available = bal > 0 ? bal : cts;
+        const pcs = getNumVal(r, "Pcs", "pcs");
+        const stockType = getVal(r, "StockType", "stockType") || "Diamond";
+        const isJew = String(stockType).toLowerCase() === "jewellery";
+        const available = bal > 0 ? bal : (cts > 0 ? cts : (isJew ? pcs : 0));
         return {
           key: `${getVal(r, "MemoTransCode", "memoTransCode", "MemoTranCode")}-${idx}`,
           checked: available > 0,
           date: getVal(r, "Date", "date"),
           memoNo: getVal(r, "MemoNo", "InvNo", "memoNo"),
-          lotNo: getVal(r, "Lotno", "LotNo", "lotNo"),
+          lotNo: getVal(r, "Lotno", "LotNo", "lotNo", "Stock_ID", "Stock_Id"),
           carats: available,
+          pcs: isJew ? (pcs || Math.trunc(available) || 1) : pcs,
           rtnCts: rtn,
           rtnEditable: available,
           balanceCts: 0,
@@ -1538,7 +1542,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
           symbol: getVal(r, "Symbol", "symbol"),
           memoTransCode: getNumVal(r, "MemoTransCode", "memoTransCode", "MemoTranCode", "memoTranCode", "MemoTrnCode"),
           itemName: getVal(r, "itemname", "ItemName", "itemName"),
-          stockType: getVal(r, "StockType", "stockType") || "Diamond"
+          stockType
         };
       }).filter((r) => toNum(r.carats) > 0 && String(r.lotNo || "").trim());
       setCpurLines(mapped);
@@ -1604,7 +1608,9 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
           if (weight <= 0) return;
           const rate = toNum(r.rate);
           const stockType = r.stockType || "Diamond";
-          const amount = calcItemAmount(weight, rate, 0, 0, 0, 0, stockType);
+          const isJew = String(stockType).toLowerCase() === "jewellery";
+          const pcs = isJew ? Math.max(1, Math.trunc(weight) || toNum(r.pcs) || 1) : toNum(r.pcs);
+          const amount = calcItemAmount(weight, rate, 0, 0, 0, pcs, stockType);
           const memoCode = toNum(r.memoTransCode);
           const row = {
             ...emptyItem(),
@@ -1613,6 +1619,7 @@ const MixPurchaseReturnForm = ({ mode = "add" }) => {
             issueCarats: weight,
             rejection: toNum(r.rtnCts),
             selectionCarats: weight,
+            pcs,
             rejP: 0,
             rate,
             sRate: sBase ? Math.round((rate / sBase) * 100) / 100 : "",
