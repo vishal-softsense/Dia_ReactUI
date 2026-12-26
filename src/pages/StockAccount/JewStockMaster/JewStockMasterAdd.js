@@ -1533,7 +1533,7 @@ export default function AddMountingMaster() {
                       <input type="text" className={inputCls} placeholder="Certificate No"
                         value={certNo} onChange={(e) => setCertNo(e.target.value)} />
                     </FieldRow>
-                    <FieldRow label="Description" wide>
+                    <FieldRow label="Description">
                       <input type="text" className={inputCls} placeholder="Description"
                         value={description} onChange={(e) => setDescription(e.target.value)} />
                     </FieldRow>
@@ -1681,7 +1681,7 @@ export default function AddMountingMaster() {
                           <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
                       </select>
-                      <input type="number" className={`${inputCls} text-end`} style={{ width: 80 }}
+                      <input type="number" className={`${inputCls} text-end`} style={{ width: 115 }}
                         placeholder="Making Rate" value={makingRate}
                         onChange={(e) => setMakingRate(e.target.value)} />
                     </div>
@@ -1697,7 +1697,7 @@ export default function AddMountingMaster() {
                       <input type="number" className={`${inputCls} text-end`} style={{ flex: 1 }}
                         placeholder="Handling Carat" value={handlingCarat}
                         onChange={(e) => setHandlingCarat(e.target.value)} />
-                      <input type="number" className={`${inputCls} text-end`} style={{ width: 80 }}
+                      <input type="number" className={`${inputCls} text-end`} style={{ width: 120 }}
                         placeholder="Handling Charges" value={handlingCharges}
                         onChange={(e) => setHandlingCharges(e.target.value)} />
                     </div>
