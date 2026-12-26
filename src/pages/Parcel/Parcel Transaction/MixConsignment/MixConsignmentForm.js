@@ -2737,7 +2737,6 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                               placeholder={t("Name")}
                               value={entry.itemName}
                               onChange={(e) => onEntryChange("itemName", e.target.value)}
-                              readOnly
                             />
                           </FormGroup>
                         </Col>
