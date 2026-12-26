@@ -29,6 +29,7 @@ import {
   getPaymentPageData
 } from "../../../../helpers/fakebackend_helper";
 import {
+  autoFillPendingRow,
   getExtraCurrencies,
   getExtraInvoiceAmt,
   getExtraRateForRow,
@@ -597,48 +598,15 @@ const PaymentEditForm = () => {
     });
   };
 
-  /** MVC AutoFillRow: click adj cell with Auto Adjust checked fills remaining payment amount */
-  const autoFillRow = (idx, field, extraCurId = null) => {
-    if (!form.autoAdjust || !editing) return;
+  /** MVC AutoFillRow: click (with Auto Adjust) or double-click adj cell fills remaining payment amount */
+  const autoFillRow = (idx, field, extraCurId = null, force = false) => {
+    if (!editing || (!force && !form.autoAdjust)) return;
+    const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
+    if (totalPayment <= 0) return;
 
-    setPendingRows((prev) => {
-      const row = prev[idx];
-      if (!row) return prev;
-      const currentVal =
-        field === "AdExtraAmt" && extraCurId
-          ? toNum(row.AdExtraAmts?.[extraCurId])
-          : toNum(row[field]);
-      if (currentVal > 0) return prev;
-
-      const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
-      if (totalPayment <= 0) return prev;
-
-      const currentAdjusted = prev.reduce((s, r) => {
-        if (field === "AdUSDAmount") return s + toNum(r.AdUSDAmount);
-        if (field === "AdINRCurAmt") return s + toNum(r.AdINRCurAmt);
-        if (field === "AdExtraAmt" && extraCurId) return s + toNum(r.AdExtraAmts?.[extraCurId]);
-        return s;
-      }, 0);
-      const remaining = Number((totalPayment - currentAdjusted).toFixed(2));
-      if (remaining <= 0) return prev;
-
-      let invoiceMax = 0;
-      if (field === "AdUSDAmount") {
-        invoiceMax = toNum(row.SCurAmt);
-      } else if (field === "AdINRCurAmt") {
-        invoiceMax = toNum(row.MCurAmt);
-      } else if (field === "AdExtraAmt" && extraCurId) {
-        const targetCur = extraCurrencies.find((c) => String(c.id) === String(extraCurId));
-        invoiceMax = targetCur ? getExtraInvoiceAmt(row, targetCur) : 0;
-      }
-
-      const fillAmt = Math.min(remaining, invoiceMax);
-      if (fillAmt <= 0) return prev;
-
-      const next = [...prev];
-      next[idx] = recalcPendingRowCurrencies(row, field, fillAmt, extraCurrencies, extraCurId);
-      return next;
-    });
+    setPendingRows((prev) =>
+      autoFillPendingRow(prev, idx, totalPayment, field, extraCurrencies, extraCurId, force)
+    );
   };
 
   const onRecChange = (val) => {
@@ -1294,6 +1262,7 @@ const PaymentEditForm = () => {
                               value={row.AdUSDAmount}
                               readOnly={!editing || activePayMode.kind !== "stock"}
                               onClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount")}
+                              onDoubleClick={() => activePayMode.kind === "stock" && autoFillRow(idx, "AdUSDAmount", null, true)}
                               onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                             />
                           </td>
@@ -1308,6 +1277,7 @@ const PaymentEditForm = () => {
                                   value={row.AdINRCurAmt}
                                   readOnly={!editing || activePayMode.kind !== "master"}
                                   onClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt")}
+                                  onDoubleClick={() => activePayMode.kind === "master" && autoFillRow(idx, "AdINRCurAmt", null, true)}
                                   onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
                                 />
                               </td>
@@ -1325,6 +1295,7 @@ const PaymentEditForm = () => {
                                   value={row.AdExtraAmts?.[c.id] ?? 0}
                                   readOnly={!editing || !isActiveExtra}
                                   onClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id)}
+                                  onDoubleClick={() => isActiveExtra && autoFillRow(idx, "AdExtraAmt", c.id, true)}
                                   onChange={(e) => updatePendingRow(idx, "AdExtraAmt", e.target.value, c.id)}
                                 />
                               </td>

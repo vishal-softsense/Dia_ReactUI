@@ -397,13 +397,14 @@ const PayWithExDiffForm = () => {
     applyPendingRowValue(idx, field, num);
   };
 
-  const autoFillRow = (idx, field) => {
-    if (!form.autoAdjust) return;
+  const autoFillRow = (idx, field, force = false) => {
+    if (!force && !form.autoAdjust) return;
 
     setPendingRows((prev) => {
       const row = prev[idx];
       if (!row) return prev;
-      if (toNum(row[field]) > 0) return prev;
+      const currentVal = toNum(row[field]);
+      if (!force && currentVal > 0) return prev;
 
       const totalPayment = toNum(form.rec) > 0 ? toNum(form.rec) : toNum(form.paid);
       if (totalPayment <= 0) return prev;
@@ -419,9 +420,11 @@ const PayWithExDiffForm = () => {
       const invoiceMax = isUsdField
         ? toNum(getVal(row, "SCurAmt", "sCurAmt"))
         : toNum(getVal(row, "MCurAmt", "mCurAmt"));
-      const fillAmt = Math.min(remaining, invoiceMax);
-      if (fillAmt <= 0) return prev;
+      const roomLeft = Math.max(0, Number((invoiceMax - currentVal).toFixed(2)));
+      const addAmt = Math.min(remaining, roomLeft);
+      if (addAmt <= 0) return prev;
 
+      const fillAmt = Number((currentVal + addAmt).toFixed(2));
       const next = [...prev];
       const base = toNum(form.mBaseRate) || 1;
       if (isUsdField) next[idx] = applyExDiffCalc(row, fillAmt, base);
@@ -980,7 +983,8 @@ const PayWithExDiffForm = () => {
                               })}
                               value={row.AdUSDAmount ?? 0}
                               readOnly={curLabel === "INR"}
-                              onClick={() => autoFillRow(idx, "AdUSDAmount")}
+                              onClick={() => curLabel !== "INR" && autoFillRow(idx, "AdUSDAmount")}
+                              onDoubleClick={() => curLabel !== "INR" && autoFillRow(idx, "AdUSDAmount", true)}
                               onChange={(e) => updatePendingRow(idx, "AdUSDAmount", e.target.value)}
                             />
                           </td>
@@ -991,7 +995,8 @@ const PayWithExDiffForm = () => {
                               style={{ ...fieldH, minWidth: 90 }}
                               value={row.AdINRCurAmt ?? 0}
                               readOnly={curLabel === "USD"}
-                              onClick={() => autoFillRow(idx, "AdINRCurAmt")}
+                              onClick={() => curLabel !== "USD" && autoFillRow(idx, "AdINRCurAmt")}
+                              onDoubleClick={() => curLabel !== "USD" && autoFillRow(idx, "AdINRCurAmt", true)}
                               onChange={(e) => updatePendingRow(idx, "AdINRCurAmt", e.target.value)}
                             />
                           </td>
