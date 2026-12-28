@@ -47,7 +47,8 @@ const SYNC_PROVIDERS = [
   { key: "RapNet", label: "RapNet", color: "#EF4444" },
   { key: "VDB", label: "VDB", color: "#10B981" },
   { key: "Nivoda", label: "Nivoda", color: "#2970FF" },
-  { key: "Parallel", label: "Parallel", color: "#6366F1" },
+  { key: "Parallel_LG", label: "Parallel Lab Grown", color: "#6366F1" },
+  { key: "Parallel_NA", label: "Parallel Natural", color: "#6366F1" },
   { key: "DiamondExe", label: "DiamondExe", color: "#3B82F6" },
   { key: "Ritani", label: "Ritani", color: "#EC4899" },
   { key: "DiamondOnCall", label: "DiamondOnCall", color: "#8B5CF6" },
@@ -63,6 +64,23 @@ const PROVIDER_BY_UPPER = SYNC_PROVIDERS.reduce((acc, item) => {
   acc[item.key.toUpperCase()] = item;
   return acc;
 }, {});
+
+const LEGACY_PROVIDER_ALIASES = {
+  "PARALLEL LAB GROWN": { key: "Parallel_LG", priority: 2 },
+  "PARALLEL NATURAL": { key: "Parallel_NA", priority: 2 },
+  PARALLEL: { key: "Parallel_LG", priority: 1 }
+};
+
+const resolveProviderMatch = (rawPlatform) => {
+  const upper = String(rawPlatform || "").trim().toUpperCase();
+  if (PROVIDER_BY_UPPER[upper]) {
+    return { key: PROVIDER_BY_UPPER[upper].key, priority: 3 };
+  }
+  return LEGACY_PROVIDER_ALIASES[upper] || null;
+};
+
+const getProviderLabel = (name) =>
+  PROVIDER_BY_UPPER[String(name || "").toUpperCase()]?.label || name;
 
 const buildInitialProviders = () =>
   SYNC_PROVIDERS.reduce((acc, item) => {
@@ -113,11 +131,13 @@ const Sync = () => {
       if (response && (response.Success || response.success)) {
         const data = response.Data || response.data || [];
         const updatedProviders = buildInitialProviders();
+        const matchPriority = {};
 
         data.forEach(row => {
-          const rawPlatform = String(row.SyncPlatform || row.syncPlatform || "").trim().toUpperCase();
-          const platform = PROVIDER_BY_UPPER[rawPlatform]?.key;
-          if (platform && updatedProviders[platform]) {
+          const match = resolveProviderMatch(row.SyncPlatform || row.syncPlatform);
+          const platform = match?.key;
+          if (platform && updatedProviders[platform] && match.priority >= (matchPriority[platform] || 0)) {
+            matchPriority[platform] = match.priority;
             const rawEnable = row.Enable ?? row.enable;
             const isEnabled = rawEnable === true || rawEnable === 1 || String(rawEnable).toLowerCase() === "true" || String(rawEnable) === "1";
             const rawMode = String(row.UploadType || row.uploadType || "API").trim().toUpperCase();
@@ -234,7 +254,7 @@ const Sync = () => {
       }
       const response = await saveSyncSettings(payload, payload.enabled);
       if (response && (response.Success || response.success)) {
-        toast.success(`${providerName} ${t("settings saved successfully!")}`);
+        toast.success(`${t(getProviderLabel(providerName))} ${t("settings saved successfully!")}`);
         await loadSettings();
       } else {
         toast.error(response?.Message || response?.message || t("Failed to save settings"));
@@ -316,7 +336,7 @@ const Sync = () => {
                                       >
                                         <i className="ri-cloud-line fs-14"></i>
                                       </div>
-                                      <span className="fw-semibold fs-13">{t(name)}</span>
+                                      <span className="fw-semibold fs-13">{t(getProviderLabel(name))}</span>
                                     </div>
                                     <span className={classnames("badge rounded-pill px-2 py-1 fs-10", {
                                       "bg-success-subtle text-success": p.enabled,
@@ -344,7 +364,7 @@ const Sync = () => {
                                 <div className="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3 pb-3 border-bottom">
                                   <div>
                                     <h4 className="fw-bold mb-1" style={{ color: color }}>
-                                      {t(name)} {t("Sync Configurations")}
+                                      {t(getProviderLabel(name))} {t("Sync Configurations")}
                                     </h4>
                                     <p className="text-muted mb-0 fs-12">
                                       {t("Configure and authenticate connection settings for your API and FTP transfers.")}
@@ -665,7 +685,7 @@ const Sync = () => {
       <SyncStockFilterModal
         isOpen={!!filterModalProvider}
         toggle={() => setFilterModalProvider(null)}
-        providerName={filterModalProvider || ""}
+        providerName={filterModalProvider ? t(getProviderLabel(filterModalProvider)) : ""}
         initialWhereCondition={filterModalProvider ? (providers[filterModalProvider]?.whereCondition || "") : ""}
         onApply={(whereCondition) => {
           if (filterModalProvider) {
