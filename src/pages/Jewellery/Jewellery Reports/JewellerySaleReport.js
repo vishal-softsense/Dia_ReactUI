@@ -784,7 +784,7 @@ const JewellerySaleReport = () => {
     return (
       <div className="report-action">
         <a
-          href={`/jewsale/edit-jew-sale?Id=${code}&Mode=view`}
+          href={`/MixSale/edit-MixSale?Id=${code}&Mode=view`}
           target="_blank"
           rel="noreferrer"
         >
@@ -913,7 +913,7 @@ const JewellerySaleReport = () => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  if (code) window.open(`/jewsale/edit-jew-sale?Id=${code}&Mode=view`, "_blank");
+                  if (code) window.open(`/MixSale/edit-MixSale?Id=${code}&Mode=view`, "_blank");
                 }}
               >
                 <i className="bx bx-show-alt fs-18" />

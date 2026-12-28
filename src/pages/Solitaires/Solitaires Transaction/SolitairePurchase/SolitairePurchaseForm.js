@@ -26,6 +26,7 @@ import { toast, ToastContainer } from "react-toastify";
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import {
   addSolitairePurchase,
+  checkSolitairePurchaseDuplicateCerts,
   editSolitairePurchase,
   getAccGrpMasters,
   getCurrencyRates,
@@ -631,11 +632,31 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
   const labCertInFlightRef = useRef(false);
   const lastLabCertFetchedRef = useRef("");
   const labCertFetchFromTabRef = useRef(false);
+  const confirmedDupCertsRef = useRef(new Set());
   const addItemBtnRef = useRef(null);
   const amountInputRef = useRef(null);
 
   const [excelOpen, setExcelOpen] = useState(false);
   const [excelFile, setExcelFile] = useState(null);
+  const [dupCertModal, setDupCertModal] = useState({
+    open: false,
+    mode: "single",
+    duplicates: [],
+    totalIncoming: 0,
+    nonDupCount: 0,
+    onConfirmAll: null,
+    onSkipDuplicates: null
+  });
+  const closeDupCertModal = () =>
+    setDupCertModal({
+      open: false,
+      mode: "single",
+      duplicates: [],
+      totalIncoming: 0,
+      nonDupCount: 0,
+      onConfirmAll: null,
+      onSkipDuplicates: null
+    });
   const [consignOpen, setConsignOpen] = useState(false);
   const [consignRows, setConsignRows] = useState([]);
   const [consignSort, setConsignSort] = useState({ key: null, direction: 'asc' });
@@ -1246,7 +1267,161 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     }
   };
 
-  const handleAddItem = () => {
+  const markDupCertsConfirmed = (dupList) => {
+    (dupList || []).forEach((d) => {
+      const k = String(d?.certificateNo || "").trim().toLowerCase();
+      if (k) confirmedDupCertsRef.current.add(k);
+    });
+  };
+
+  const findDuplicateCertificates = async (candidateRows, excludeRowIndex = -1, options = {}) => {
+    const { skipGridCheck = false } = options;
+    const rowsList = Array.isArray(candidateRows) ? candidateRows : [];
+    const certList = [];
+    const certSeen = new Set();
+
+    rowsList.forEach((r) => {
+      const c = String(r?.certificateNo || "").trim();
+      if (!c) return;
+      const key = c.toLowerCase();
+      if (!certSeen.has(key)) {
+        certSeen.add(key);
+        certList.push(c);
+      }
+    });
+
+    if (certList.length === 0) {
+      return { duplicates: [], nonDupRows: rowsList, checkFailed: false };
+    }
+
+    // 1. Check active previous Solitaire Purchases (PUR) in DB
+    const dbMatchMap = new Map();
+    try {
+      const excludeCode = isEdit ? toNum(header.code || editId, 0) : 0;
+      const res = await checkSolitairePurchaseDuplicateCerts(certList, excludeCode);
+      if (!(res?.success || res?.Success)) {
+        toast.error(
+          res?.Data || res?.data || t("Could not verify duplicate certificate with server.")
+        );
+        return { duplicates: [], nonDupRows: [], checkFailed: true };
+      }
+      const matches = res.Data || res.data || [];
+      if (Array.isArray(matches)) {
+        matches.forEach((m) => {
+          const c = String(getVal(m, "CertificateNo", "certificateNo") || "").trim();
+          if (!c) return;
+          dbMatchMap.set(c.toLowerCase(), {
+            certificateNo: c,
+            prevLotNo: String(getVal(m, "LotNo", "lotNo") || "").trim(),
+            invNo: String(getVal(m, "InvNo", "invNo") || "").trim(),
+            trnDate: String(getVal(m, "TrnDate", "trnDate") || "").trim(),
+            partyName: String(getVal(m, "PartyName", "partyName") || "").trim(),
+            purchaseCount: toNum(getVal(m, "PurchaseCount", "purchaseCount"), 1)
+          });
+        });
+      }
+    } catch (err) {
+      console.error("Duplicate certificate check failed:", err);
+      toast.error(t("Could not verify duplicate certificate with server. Please restart/check API."));
+      return { duplicates: [], nonDupRows: [], checkFailed: true };
+    }
+
+    // 2. Check current invoice table (excluding current row when editing)
+    const gridCertMap = new Map();
+    if (!skipGridCheck) {
+      items.forEach((it, idx) => {
+        if (excludeRowIndex >= 0 && idx === excludeRowIndex) return;
+        const c = String(it?.certificateNo || "").trim();
+        if (!c) return;
+        const key = c.toLowerCase();
+        if (!gridCertMap.has(key)) {
+          gridCertMap.set(key, String(it?.lotNo || "").trim());
+        }
+      });
+    }
+
+    // 3. Build duplicate list & non-duplicate rows (also catching duplicates within the same Excel file)
+    const duplicates = [];
+    const nonDupRows = [];
+    const batchSeen = new Set();
+
+    rowsList.forEach((r) => {
+      const cert = String(r?.certificateNo || "").trim();
+      if (!cert) {
+        nonDupRows.push(r);
+        return;
+      }
+      const key = cert.toLowerCase();
+      const incomingLotNo = String(r?.lotNo || "").trim();
+      const dbMatch = dbMatchMap.get(key);
+      const gridLot = gridCertMap.get(key);
+      const dupInBatch = batchSeen.has(key);
+
+      if (dbMatch) {
+        duplicates.push({
+          certificateNo: cert,
+          incomingLotNo,
+          prevLotNo: dbMatch.prevLotNo,
+          invNo: dbMatch.invNo,
+          trnDate: dbMatch.trnDate,
+          partyName: dbMatch.partyName,
+          purchaseCount: dbMatch.purchaseCount,
+          source: "Already Purchased"
+        });
+      } else if (gridLot !== undefined) {
+        duplicates.push({
+          certificateNo: cert,
+          incomingLotNo,
+          prevLotNo: gridLot,
+          invNo: header.invNo || "-",
+          trnDate: header.trnDate || "-",
+          partyName: party?.label || "-",
+          purchaseCount: 1,
+          source: "In Current List"
+        });
+      } else if (dupInBatch) {
+        duplicates.push({
+          certificateNo: cert,
+          incomingLotNo,
+          prevLotNo: "-",
+          invNo: "-",
+          trnDate: "-",
+          partyName: "-",
+          purchaseCount: 1,
+          source: "Duplicate in File"
+        });
+      } else {
+        nonDupRows.push(r);
+      }
+
+      batchSeen.add(key);
+    });
+
+    return { duplicates, nonDupRows, checkFailed: false };
+  };
+
+  const commitSingleItemRow = (row) => {
+    const lotNo = String(row.lotNo || "").trim();
+    setItems((prev) => {
+      if (editIndex >= 0 && editIndex < prev.length) {
+        const copy = [...prev];
+        copy[editIndex] = { ...row, _rowKey: copy[editIndex]?._rowKey || row._rowKey };
+        return copy;
+      }
+      if (prev.some((x) => String(x.lotNo || "").trim().toLowerCase() === lotNo.toLowerCase())) {
+        return prev;
+      }
+      return [...prev, row];
+    });
+    setEditIndex(-1);
+    setLotSel(null);
+    setEntry(emptyItem());
+    setSelectedLab("");
+    setCertNo("");
+    lastLabCertFetchedRef.current = "";
+  };
+
+  const handleAddItem = async () => {
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
     const weight = toNum(entry.weight);
     let rate = toNum(entry.rate);
@@ -1305,23 +1480,31 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       rtnCarats: toNum(entry.rtnCarats)
     };
 
-    setItems((prev) => {
-      if (editIndex >= 0 && editIndex < prev.length) {
-        const copy = [...prev];
-        copy[editIndex] = { ...row, _rowKey: copy[editIndex]?._rowKey || row._rowKey };
-        return copy;
+    if (trimmedCertNo) {
+      const { duplicates, checkFailed } = await findDuplicateCertificates(
+        [row],
+        isEditingRow ? editIndex : -1
+      );
+      if (checkFailed) return;
+      if (duplicates.length > 0) {
+        setDupCertModal({
+          open: true,
+          mode: "single",
+          duplicates,
+          totalIncoming: 1,
+          nonDupCount: 0,
+          onConfirmAll: () => {
+            markDupCertsConfirmed(duplicates);
+            commitSingleItemRow(row);
+            closeDupCertModal();
+          },
+          onSkipDuplicates: null
+        });
+        return;
       }
-      if (prev.some((x) => String(x.lotNo || "").trim().toLowerCase() === lotNo.toLowerCase())) {
-        return prev;
-      }
-      return [...prev, row];
-    });
-    setEditIndex(-1);
-    setLotSel(null);
-    setEntry(emptyItem());
-    setSelectedLab("");
-    setCertNo("");
-    lastLabCertFetchedRef.current = "";
+    }
+
+    commitSingleItemRow(row);
   };
 
   const handleEditRow = (idx) => {
@@ -1825,43 +2008,45 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
         return;
       }
 
-      const dupInNew = rows.find((r) => {
-        const c = String(r.certificateNo || "").trim().toLowerCase();
-        return (
-          c &&
-          items.some((x) => String(x.certificateNo || "").trim().toLowerCase() === c)
-        );
-      });
-      if (dupInNew) {
-        toast.warning(t(`Certificate ${dupInNew.certificateNo} already exists in the list.`));
-        return;
-      }
-
       rows = await enrichImportRowsWithRapRate(rows);
-      lastLabCertFetchedRef.current = fetchKey;
-      let added = false;
-      setItems((prev) => {
-        const exists = rows.find((r) => {
-          const c = String(r.certificateNo || "").trim().toLowerCase();
-          return (
-            c &&
-            prev.some((x) => String(x.certificateNo || "").trim().toLowerCase() === c)
-          );
-        });
-        if (exists) {
-          toast.warning(t(`Certificate ${exists.certificateNo} already exists in the list.`));
-          return prev;
-        }
-        added = true;
-        return [...prev, ...rows];
-      });
-      if (added) {
+
+      const commitLabRows = (rowsToAdd) => {
+        if (!rowsToAdd.length) return;
+        lastLabCertFetchedRef.current = fetchKey;
+        setItems((prev) => [...prev, ...rowsToAdd]);
         toast.success(
           lab === "GIA"
             ? t("GIA lab data added to purchase list.")
             : t("IGI lab data added to purchase list.")
         );
+      };
+
+      const { duplicates, nonDupRows, checkFailed } = await findDuplicateCertificates(rows);
+      if (checkFailed) return;
+      if (duplicates.length > 0) {
+        setDupCertModal({
+          open: true,
+          mode: rows.length > 1 ? "excel" : "single",
+          duplicates,
+          totalIncoming: rows.length,
+          nonDupCount: nonDupRows.length,
+          onConfirmAll: () => {
+            markDupCertsConfirmed(duplicates);
+            commitLabRows(rows);
+            closeDupCertModal();
+          },
+          onSkipDuplicates:
+            nonDupRows.length > 0
+              ? () => {
+                  commitLabRows(nonDupRows);
+                  closeDupCertModal();
+                }
+              : null
+        });
+        return;
       }
+
+      commitLabRows(rows);
     } catch (err) {
       console.error(err);
       clearEntryKeepCertLab();
@@ -1924,18 +2109,47 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
           return;
         }
         rows = await enrichImportRowsWithRapRate(rows);
-        setItems((prev) => {
-          const map = new Map(
-            prev.map((x) => [String(x.lotNo || x.certificateNo || "").toLowerCase(), x])
-          );
-          rows.forEach((r) => {
-            const key = String(r.lotNo || r.certificateNo || "").toLowerCase();
-            if (!key) return;
-            map.set(key, r);
+        const commitPendingIgiRows = (rowsToAdd) => {
+          if (!rowsToAdd.length) return;
+          setItems((prev) => {
+            const map = new Map(
+              prev.map((x) => [String(x.lotNo || x.certificateNo || "").toLowerCase(), x])
+            );
+            rowsToAdd.forEach((r) => {
+              const key = String(r.lotNo || r.certificateNo || "").toLowerCase();
+              if (!key) return;
+              map.set(key, r);
+            });
+            return Array.from(map.values());
           });
-          return Array.from(map.values());
-        });
-        toast.success(t("IGI lab data added to purchase list."));
+          toast.success(t("IGI lab data added to purchase list."));
+        };
+
+        const { duplicates, nonDupRows, checkFailed } = await findDuplicateCertificates(rows);
+        if (checkFailed) return;
+        if (duplicates.length > 0) {
+          setDupCertModal({
+            open: true,
+            mode: rows.length > 1 ? "excel" : "single",
+            duplicates,
+            totalIncoming: rows.length,
+            nonDupCount: nonDupRows.length,
+            onConfirmAll: () => {
+              markDupCertsConfirmed(duplicates);
+              commitPendingIgiRows(rows);
+              closeDupCertModal();
+            },
+            onSkipDuplicates:
+              nonDupRows.length > 0
+                ? () => {
+                    commitPendingIgiRows(nonDupRows);
+                    closeDupCertModal();
+                  }
+                : null
+          });
+          return;
+        }
+        commitPendingIgiRows(rows);
       } catch (err) {
         console.error(err);
         toast.error(t("Failed to load pending IGI lab data."));
@@ -1985,6 +2199,23 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     });
   };
 
+  const commitExcelImportedRows = (rowsToImport) => {
+    if (!rowsToImport.length) {
+      toast.info(t("No new rows to import."));
+      setExcelOpen(false);
+      setExcelFile(null);
+      return;
+    }
+    setItems((prev) => {
+      const map = new Map(prev.map((x) => [String(x.lotNo).toLowerCase(), x]));
+      rowsToImport.forEach((r) => map.set(String(r.lotNo).toLowerCase(), r));
+      return Array.from(map.values());
+    });
+    toast.success(t("Excel Import Success!"));
+    setExcelOpen(false);
+    setExcelFile(null);
+  };
+
   const applyImportedRows = async (result) => {
     if (result?.error) {
       toast.warning(result.error);
@@ -1996,14 +2227,34 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       return;
     }
     rows = await enrichImportRowsWithRapRate(rows);
-    setItems((prev) => {
-      const map = new Map(prev.map((x) => [String(x.lotNo).toLowerCase(), x]));
-      rows.forEach((r) => map.set(String(r.lotNo).toLowerCase(), r));
-      return Array.from(map.values());
-    });
-    toast.success(t("Excel Import Success!"));
-    setExcelOpen(false);
-    setExcelFile(null);
+
+    const { duplicates, nonDupRows, checkFailed } = await findDuplicateCertificates(rows);
+    if (checkFailed) return;
+    if (duplicates.length > 0) {
+      setExcelOpen(false);
+      setDupCertModal({
+        open: true,
+        mode: "excel",
+        duplicates,
+        totalIncoming: rows.length,
+        nonDupCount: nonDupRows.length,
+        onConfirmAll: () => {
+          markDupCertsConfirmed(duplicates);
+          commitExcelImportedRows(rows);
+          closeDupCertModal();
+        },
+        onSkipDuplicates:
+          nonDupRows.length > 0
+            ? () => {
+                commitExcelImportedRows(nonDupRows);
+                closeDupCertModal();
+              }
+            : null
+      });
+      return;
+    }
+
+    commitExcelImportedRows(rows);
   };
 
   const handleExcelAccept = async () => {
@@ -2277,6 +2528,27 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
     return { SalePur: salePur, Items: payloadItems };
   };
 
+  const executeSubmit = async () => {
+    setSaving(true);
+    try {
+      const payload = buildPayload();
+      const res = isEdit ? await editSolitairePurchase(payload) : await addSolitairePurchase(payload);
+      if (res?.success || res?.Success) {
+        toast.success(res?.Data || res?.data || t("Saved successfully."));
+        navigate("/purchase/purchase-list", {
+          state: { successMessage: res?.Data || res?.data || t("Saved successfully.") }
+        });
+      } else {
+        toast.warning(res?.Data || res?.data || t("Save failed."));
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(t("Save failed."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (readOnly) return;
     if (!party?.value) {
@@ -2297,24 +2569,36 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
       }
       seenLots.add(lotKey);
     }
-    setSaving(true);
-    try {
-      const payload = buildPayload();
-      const res = isEdit ? await editSolitairePurchase(payload) : await addSolitairePurchase(payload);
-      if (res?.success || res?.Success) {
-        toast.success(res?.Data || res?.data || t("Saved successfully."));
-        navigate("/purchase/purchase-list", {
-          state: { successMessage: res?.Data || res?.data || t("Saved successfully.") }
+
+    // Final safety check on Submit for any unconfirmed certificate numbers in the table
+    const unconfirmedRows = items.filter((it) => {
+      const c = String(it?.certificateNo || "").trim().toLowerCase();
+      return c && !confirmedDupCertsRef.current.has(c);
+    });
+    if (unconfirmedRows.length > 0) {
+      const { duplicates, checkFailed } = await findDuplicateCertificates(unconfirmedRows, -1, {
+        skipGridCheck: true
+      });
+      if (checkFailed) return;
+      if (duplicates.length > 0) {
+        setDupCertModal({
+          open: true,
+          mode: duplicates.length > 1 ? "excel" : "single",
+          duplicates,
+          totalIncoming: unconfirmedRows.length,
+          nonDupCount: 0,
+          onConfirmAll: () => {
+            markDupCertsConfirmed(duplicates);
+            closeDupCertModal();
+            executeSubmit();
+          },
+          onSkipDuplicates: null
         });
-      } else {
-        toast.warning(res?.Data || res?.data || t("Save failed."));
+        return;
       }
-    } catch (err) {
-      console.error(err);
-      toast.error(t("Save failed."));
-    } finally {
-      setSaving(false);
     }
+
+    await executeSubmit();
   };
 
   const title = isConsignmentMode
@@ -3407,6 +3691,77 @@ const SolitairePurchaseForm = ({ mode = "add" }) => {
             </Button>
             <Button color="primary" onClick={consignToPurchase}>
               {t("Consignment To Purchase")}
+            </Button>
+          </ModalFooter>
+        </Modal>
+
+        <Modal isOpen={dupCertModal.open} toggle={closeDupCertModal} size="lg" centered>
+          <ModalHeader toggle={closeDupCertModal} className="bg-warning-subtle">
+            <span className="text-warning-emphasis fw-semibold">
+              <i className="ri-alert-line me-2" />
+              {t("Duplicate Certificate Alert")}
+            </span>
+          </ModalHeader>
+          <ModalBody>
+            <p className="mb-3 fw-medium">
+              {dupCertModal.mode === "excel"
+                ? t(
+                    `${dupCertModal.duplicates.length} certificate(s) out of ${dupCertModal.totalIncoming} row(s) are already purchased. Do you want to purchase them again?`
+                  )
+                : t(
+                    "This certificate number is already purchased. Do you want to purchase it again?"
+                  )}
+            </p>
+            <div style={{ maxHeight: 300, overflowY: "auto" }} className="table-responsive">
+              <Table bordered hover size="sm" className="mb-0 align-middle">
+                <thead className="table-light">
+                  <tr>
+                    <th>{t("Certificate No")}</th>
+                    {dupCertModal.mode === "excel" && <th>{t("Excel Lot No")}</th>}
+                    <th>{t("Previous Lot No")}</th>
+                    <th>{t("Prev Purchase #")}</th>
+                    <th>{t("Purchase Date")}</th>
+                    <th>{t("Party Name")}</th>
+                    <th>{t("Status")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dupCertModal.duplicates.map((d, i) => (
+                    <tr key={`${d.certificateNo}-${i}`}>
+                      <td className="fw-semibold text-danger">{d.certificateNo}</td>
+                      {dupCertModal.mode === "excel" && <td>{d.incomingLotNo || "-"}</td>}
+                      <td>{d.prevLotNo || "-"}</td>
+                      <td>{d.invNo || "-"}</td>
+                      <td>{d.trnDate || "-"}</td>
+                      <td>{d.partyName || "-"}</td>
+                      <td>
+                        <span className="badge bg-warning-subtle text-warning">
+                          {t(d.source || "Already Purchased")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </ModalBody>
+          <ModalFooter className="d-flex flex-wrap gap-2 justify-content-end">
+            <Button
+              color="light"
+              onClick={() => {
+                setExcelFile(null);
+                closeDupCertModal();
+              }}
+            >
+              {t("No, Cancel")}
+            </Button>
+            {dupCertModal.mode === "excel" && dupCertModal.onSkipDuplicates && dupCertModal.nonDupCount > 0 && (
+              <Button color="info" onClick={() => dupCertModal.onSkipDuplicates?.()}>
+                {t(`Skip Duplicates (Import ${dupCertModal.nonDupCount} New)`)}
+              </Button>
+            )}
+            <Button color="primary" onClick={() => dupCertModal.onConfirmAll?.()}>
+              {dupCertModal.mode === "excel" ? t("Yes, Purchase All") : t("Yes, Purchase Again")}
             </Button>
           </ModalFooter>
         </Modal>

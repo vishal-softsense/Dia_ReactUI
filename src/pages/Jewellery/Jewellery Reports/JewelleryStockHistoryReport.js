@@ -66,9 +66,10 @@ const detailedTypeOptions = [
 
 const formatDateYMDToDMY = (dateStr) => {
   if (!dateStr) return "";
-  const parts = String(dateStr).split("-");
+  const parts = String(dateStr).trim().split("-");
   if (parts.length !== 3) return dateStr;
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  // Only reverse when input is YYYY-MM-DD; keep DD-MM-YYYY as-is
+  return parts[0].length === 4 ? `${parts[2]}-${parts[1]}-${parts[0]}` : `${parts[0]}-${parts[1]}-${parts[2]}`;
 };
 
 const fmtFixed = (value, decimals) => {
@@ -89,13 +90,13 @@ const resolveJewTransactionUrl = (trnType, invcode) => {
       return `/jewpurchase/edit-jew-purchase?Id=${id}&Mode=view`;
     case "sjew":
     case "sale":
-      return `/jewsale/edit-jew-sale?Id=${id}&Mode=view`;
+      return `/MixSale/edit-MixSale?Id=${id}&Mode=view`;
     case "jmemoin":
     case "memoin":
-      return `/JewConsignmentIn/edit-Con?Id=${id}&Mode=view`;
+      return `/MixConsignment/edit-MixConsignment?Id=${id}&Mode=view`;
     case "jmemoout":
     case "memoout":
-      return `/jewMemo/edit-jew-Memo?Id=${id}&Mode=view`;
+      return `/mix-memo/edit-mixmemo?Id=${id}&Mode=view`;
     case "cpur":
       return `/mix-purchase/edit-mixpur?Id=${id}&Mode=view`;
     case "csale":

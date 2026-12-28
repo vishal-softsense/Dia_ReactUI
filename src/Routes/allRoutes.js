@@ -632,10 +632,15 @@ const authProtectedRoutes = [
 
   // Jewellery Master
   { path: "/masters/jewcategory-master", component: <JewCategoryMasterList /> },
+  { path: "/master/list-jew-category", component: <JewCategoryMasterList /> },
   { path: "/masters/jewsubcategory-master", component: <JewSubCategoryMasterList /> },
+  { path: "/master/list-jew-subcategory", component: <JewSubCategoryMasterList /> },
   { path: "/masters/jewmetal-master", component: <JewMetalMasterList /> },
+  { path: "/master/list-jew-metal", component: <JewMetalMasterList /> },
   { path: "/masters/jewmetalpurity-master", component: <JewMetalPurityMasterList /> },
+  { path: "/master/list-jew-metal-purity", component: <JewMetalPurityMasterList /> },
   { path: "/masters/jewcolor-master", component: <JewColorMasterList /> },
+  { path: "/master/list-jew-color", component: <JewColorMasterList /> },
   { path: "/welcome", component: <Welcome /> },
   { path: "/masters/brown-master", component: <BrownMasterList /> },
   { path: "/masters/green-master", component: <GreenMasterList /> },
