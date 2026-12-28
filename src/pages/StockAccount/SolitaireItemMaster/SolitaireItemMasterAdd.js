@@ -9,6 +9,7 @@ import { getSolitaireItemMasterDropdowns, checkSolitaireLotNoExists, addSolitair
 import { toast, ToastContainer } from 'react-toastify';
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import LocationDropdownFields from "./LocationDropdownFields";
 
 const SolitaireItemMasterAdd = () => {
     const { t } = useTranslation();
@@ -42,7 +43,10 @@ const SolitaireItemMasterAdd = () => {
         natts: [],
         shade: [],
         rough: [],
-        mines: []
+        mines: [],
+        city: [],
+        state: [],
+        country: []
     });
 
     const [form, setForm] = useState({
@@ -178,6 +182,9 @@ const SolitaireItemMasterAdd = () => {
         inStatus: "",
         currrentStatus: "",
         hold: "",
+        city: "",
+        state: "",
+        country: "",
         labLotNo: "",
         labCertNo: "",
         labWeight: ""
@@ -215,7 +222,10 @@ const SolitaireItemMasterAdd = () => {
                     natts: data.Natts || data.natts || [],
                     shade: data.Shade || data.shade || [],
                     rough: data.Rough || data.rough || [],
-                    mines: data.Mines || data.mines || []
+                    mines: data.Mines || data.mines || [],
+                    city: data.City || data.city || [],
+                    state: data.State || data.state || [],
+                    country: data.Country || data.country || []
                 });
             }
         } catch (e) {
@@ -2213,6 +2223,13 @@ const SolitaireItemMasterAdd = () => {
                                                     />
                                                 </FormGroup>
                                             </Col>
+
+                                            <LocationDropdownFields
+                                                form={form}
+                                                dropdowns={dropdowns}
+                                                onChange={handleTextChange}
+                                                t={t}
+                                            />
                                         </Row>
                                     </TabPane>
 
