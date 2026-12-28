@@ -90,3 +90,52 @@ export const resolveMasterValue = (raw, list, allowClassificationFuzzy = false) 
 
     return raw;
 };
+
+const getMasterItemLabel = (item) =>
+    String(item?.name ?? item?.Name ?? item?.textName ?? item?.text ?? item?.id ?? item?.ID ?? "").trim();
+
+/**
+ * Resolves a raw location/text master value to the canonical master Name casing when present,
+ * preserving legacy/unlisted values cleanly.
+ */
+export const resolveMasterNameValue = (raw, list) => {
+    const trimmed = String(raw ?? "").trim();
+    if (!trimmed || !Array.isArray(list) || list.length === 0) return trimmed || raw || "";
+
+    const target = trimmed.toLowerCase();
+    const match = list.find((item) => {
+        const label = getMasterItemLabel(item).toLowerCase();
+        const id = String(item?.id ?? item?.ID ?? "").trim().toLowerCase();
+        return (label && label === target) || (id && id === target);
+    });
+
+    if (match) {
+        return getMasterItemLabel(match) || trimmed;
+    }
+    return trimmed;
+};
+
+/**
+ * Builds deduplicated `{ value, label }` options keyed by master name, appending the current value
+ * if an edited legacy record holds a value not present in the master list.
+ */
+export const getNameDropdownOptions = (list, currentValue = "") => {
+    const options = [];
+    const seen = new Set();
+
+    (list || []).forEach((item) => {
+        const label = getMasterItemLabel(item);
+        if (!label) return;
+        const key = label.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        options.push({ value: label, label });
+    });
+
+    const trimmedCurrent = String(currentValue ?? "").trim();
+    if (trimmedCurrent && !seen.has(trimmedCurrent.toLowerCase())) {
+        options.push({ value: trimmedCurrent, label: trimmedCurrent });
+    }
+
+    return options;
+};

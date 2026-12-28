@@ -8,8 +8,9 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import { getSolitaireItemMasterDropdowns, checkSolitaireLotNoExists, getSolitaireItemMasterDetail, updateSolitaireItemMaster, previewSolitaireItem } from "../../../helpers/fakebackend_helper";
 import { toast, ToastContainer } from 'react-toastify';
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
-import { resolveMasterValue } from "../../../helpers/masterLookupHelper";
+import { resolveMasterValue, resolveMasterNameValue } from "../../../helpers/masterLookupHelper";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import LocationDropdownFields from "./LocationDropdownFields";
 
 const formatDateForInput = (dateVal) => {
     if (!dateVal) {
@@ -74,7 +75,10 @@ const SolitaireItemMasterEdit = () => {
         natts: [],
         shade: [],
         rough: [],
-        mines: []
+        mines: [],
+        city: [],
+        state: [],
+        country: []
     });
 
     const [form, setForm] = useState({
@@ -415,7 +419,10 @@ const SolitaireItemMasterEdit = () => {
                     natts: data.Natts || data.natts || [],
                     shade: data.Shade || data.shade || [],
                     rough: data.Rough || data.rough || [],
-                    mines: data.Mines || data.mines || []
+                    mines: data.Mines || data.mines || [],
+                    city: data.City || data.city || [],
+                    state: data.State || data.state || [],
+                    country: data.Country || data.country || []
                 });
             }
         } catch (e) {
@@ -473,6 +480,9 @@ const SolitaireItemMasterEdit = () => {
                 nattsId: resolveMasterValue(prev.nattsId, dropdowns.natts),
                 shadeId: resolveMasterValue(prev.shadeId, dropdowns.shade),
                 minesID: resolveMasterValue(prev.minesID, dropdowns.mines),
+                city: resolveMasterNameValue(prev.city, dropdowns.city),
+                state: resolveMasterNameValue(prev.state, dropdowns.state),
+                country: resolveMasterNameValue(prev.country, dropdowns.country),
             };
             const changed = Object.keys(next).some(k => next[k] !== prev[k]);
             return changed ? next : prev;
@@ -2453,43 +2463,12 @@ const SolitaireItemMasterEdit = () => {
                                                 </FormGroup>
                                             </Col>
 
-                                            <hr className="my-3 text-muted" />
-
-                                            <Col md={4}>
-                                                <FormGroup>
-                                                    <Label>{t("City")}</Label>
-                                                    <Input
-                                                        type="text"
-                                                        placeholder={t("Enter City")}
-                                                        value={form.city}
-                                                        onChange={(e) => handleTextChange("city", e.target.value)}
-                                                    />
-                                                </FormGroup>
-                                            </Col>
-
-                                            <Col md={4}>
-                                                <FormGroup>
-                                                    <Label>{t("State")}</Label>
-                                                    <Input
-                                                        type="text"
-                                                        placeholder={t("Enter State")}
-                                                        value={form.state}
-                                                        onChange={(e) => handleTextChange("state", e.target.value)}
-                                                    />
-                                                </FormGroup>
-                                            </Col>
-
-                                            <Col md={4}>
-                                                <FormGroup>
-                                                    <Label>{t("Country")}</Label>
-                                                    <Input
-                                                        type="text"
-                                                        placeholder={t("Enter Country")}
-                                                        value={form.country}
-                                                        onChange={(e) => handleTextChange("country", e.target.value)}
-                                                    />
-                                                </FormGroup>
-                                            </Col>
+                                            <LocationDropdownFields
+                                                form={form}
+                                                dropdowns={dropdowns}
+                                                onChange={handleTextChange}
+                                                t={t}
+                                            />
                                         </Row>
                                     </TabPane>
 
