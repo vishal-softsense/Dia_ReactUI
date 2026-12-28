@@ -856,8 +856,8 @@ const JewelleryMemooutReport = () => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  // MVC: ../jewMemo/edit-jew-Memo?Id=...&Mode=view
-                  if (code) window.open(`/jewMemo/edit-jew-Memo?Id=${code}&Mode=view`, "_blank");
+                  // MVC: ../mix-memo/edit-mixmemo?Id=...&Mode=view
+                  if (code) window.open(`/mix-memo/edit-mixmemo?Id=${code}&Mode=view`, "_blank");
                 }}
               >
                 <i className="bx bx-show-alt fs-18" />
@@ -883,7 +883,7 @@ const JewelleryMemooutReport = () => {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                if (itemCode) window.open(`/JewDnaReport/edit-jewellery-Mode?Id=${itemCode}&Mode=view`, "_blank");
+                if (itemCode) window.open(`/master/edit-Mounting-stock?id=${itemCode}&Mode=view`, "_blank");
               }}
             >
               <img
@@ -1086,7 +1086,7 @@ const JewelleryMemooutReport = () => {
       dashText(getRowVal(row, "IssUser", "issUser")),
       dashText(getRowVal(row, "Symbol", "symbol")),
       dashText(getRowVal(row, "CertId", "certId")),
-      dashText(getRowVal(row, "Invtype", "InvType")),
+      dashText(getRowVal(row, "invtype", "Invtype", "InvType")),
       dashText(getRowVal(row, "MemoTime", "memoTime")),
       dashText(getRowVal(row, "MemoReturnDate", "memoReturnDate")),
       dashText(getRowVal(row, "MemoReturnTime", "memoReturnTime"))
@@ -1459,7 +1459,7 @@ const JewelleryMemooutReport = () => {
                                     {code ? (
                                       <div className="report-action">
                                         <a
-                                          href={`/jewMemo/edit-jew-Memo?Id=${code}&Mode=view`}
+                                          href={`/mix-memo/edit-mixmemo?Id=${code}&Mode=view`}
                                           target="_blank"
                                           rel="noreferrer"
                                         >

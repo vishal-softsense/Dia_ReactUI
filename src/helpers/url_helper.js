@@ -500,6 +500,7 @@ export const SOLITAIRE_PURCHASE_ADD_SINGLE_LOT = "/api/SolitairePurchase/add-sin
 export const SOLITAIRE_PURCHASE_PRINT_VIEW = "/api/SolitairePurchase/print-view"; // append /{invNo}
 export const SOLITAIRE_PURCHASE_CURRENT_STATUS = "/api/SolitairePurchase/current-status"; // append /{invNo}
 export const SOLITAIRE_PURCHASE_GET_RAP_RATE = "/api/SolitairePurchase/get-rap-rate";
+export const SOLITAIRE_PURCHASE_CHECK_DUPLICATE_CERTS = "/api/SolitairePurchase/check-duplicate-certificates";
 
 // Mix Purchase (Parcel Transaction entry) — MVC: /MixPurchase/Mix-PurchaseList
 export const MIX_PURCHASE_LIST = "/api/MixPurchase/list";

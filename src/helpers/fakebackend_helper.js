@@ -636,6 +636,11 @@ export const getSolitairePurchasePrintView = (invNo) => api.get(`${url.SOLITAIRE
 export const getSolitairePurchaseCurrentStatus = (invNo) => api.get(`${url.SOLITAIRE_PURCHASE_CURRENT_STATUS}/${invNo}`);
 export const getSolitairePurchaseRapRate = (items) =>
   api.create(url.SOLITAIRE_PURCHASE_GET_RAP_RATE, { items: Array.isArray(items) ? items : [items] });
+export const checkSolitairePurchaseDuplicateCerts = (certificateNos, excludeInvCode = 0) =>
+  api.create(url.SOLITAIRE_PURCHASE_CHECK_DUPLICATE_CERTS, {
+    certificateNos: Array.isArray(certificateNos) ? certificateNos : [],
+    excludeInvCode: Number(excludeInvCode) || 0
+  });
 
 // Mix Purchase (Parcel Transaction)
 export const getMixPurchaseList = () => api.get(url.MIX_PURCHASE_LIST);

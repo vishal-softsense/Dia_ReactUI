@@ -1227,6 +1227,7 @@ const MixMemoOutReport = () => {
             "",
             "",
             "",
+            "",
             formatCarat(totalCarats, caratFormat),
             fmtFixed(totalPrice, 2),
             fmtFixed(totalAmount, 2),

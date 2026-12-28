@@ -968,7 +968,7 @@ const JewelleryConsignMentInReport = () => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  if (code) window.open(`/JewConsignmentIn/edit-Con?Id=${code}&Mode=view`, "_blank");
+                  if (code) window.open(`/MixConsignment/edit-MixConsignment?Id=${code}&Mode=view`, "_blank");
                 }}
               >
                 <i className="bx bx-show-alt fs-18" />
@@ -1214,7 +1214,7 @@ const JewelleryConsignMentInReport = () => {
       dashText(getRowVal(row, "IssUser", "issUser")),
       dashText(getRowVal(row, "Symbol", "symbol")),
       dashText(getRowVal(row, "CertId", "certId")),
-      dashText(getRowVal(row, "Invtype", "InvType")),
+      dashText(getRowVal(row, "invtype", "Invtype", "InvType")),
       dashText(getRowVal(row, "MemoTime", "memoTime")),
       dashText(getRowVal(row, "MemoReturnDate", "memoReturnDate")),
       dashText(getRowVal(row, "MemoReturnTime", "memoReturnTime"))
@@ -1635,7 +1635,7 @@ const JewelleryConsignMentInReport = () => {
                                     {code ? (
                                       <div className="report-action">
                                         <a
-                                          href={`/JewConsignmentIn/edit-Con?Id=${code}&Mode=view`}
+                                          href={`/MixConsignment/edit-MixConsignment?Id=${code}&Mode=view`}
                                           target="_blank"
                                           rel="noreferrer"
                                         >
