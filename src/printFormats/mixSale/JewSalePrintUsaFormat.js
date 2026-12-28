@@ -650,13 +650,13 @@ const JewSalePrintUsaFormat = ({
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>PCS</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>WT.</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>DESCRIPTION</th>
-                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Price/Carat</th>
+                  <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>Price/Pc</th>
                   <th style={{ ...thStyle, padding: showStatusColumns ? "5px 2px" : "5px 3px" }}>{amountHeader}</th>
                   {showStatusColumns && (
                     <>
                       <th style={{ ...thStyle, padding: "5px 2px" }}>Status</th>
-                      <th style={{ ...thStyle, padding: "5px 2px" }}>SpCts</th>
-                      <th style={{ ...thStyle, padding: "5px 2px" }}>RtnCts</th>
+                      <th style={{ ...thStyle, padding: "5px 2px" }}>Sold</th>
+                      <th style={{ ...thStyle, padding: "5px 2px" }}>Return</th>
                     </>
                   )}
                 </tr>
@@ -668,11 +668,7 @@ const JewSalePrintUsaFormat = ({
                   const rawTdcStr =
                     fmtWeight3(getVal(item, "TotalDiamondCarat", "totalDiamondCarat")) ||
                     fmtWeight3(getVal(item, "NetWeight", "netWeight"));
-                  const tdcStr =
-                    rawTdcStr ||
-                    (grossWtStr
-                      ? "0.000"
-                      : fmtWeight3(getVal(item, "Carats", "carats", "Weight", "weight")));
+                  const tdcStr = rawTdcStr || (grossWtStr ? "0.000" : "");
                   const rateVal = getVal(
                     item,
                     "FinalJewAmount",

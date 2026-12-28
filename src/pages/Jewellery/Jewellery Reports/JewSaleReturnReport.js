@@ -462,8 +462,8 @@ const JewSaleReturnReport = () => {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  // MVC: ../jewsalertn/edit-jew-salereturn?Id=...&Mode=view
-                  if (code) window.open(`/jewsalertn/edit-jew-salereturn?Id=${code}&Mode=view`, "_blank");
+                  // MVC: ../MixSaleReturn/edit-mixsalereturnParcel?Id=...&Mode=view
+                  if (code) window.open(`/MixSaleReturn/edit-mixsalereturnParcel?Id=${code}&Mode=view`, "_blank");
                 }}
               >
                 <i className="bx bx-show-alt fs-18" />

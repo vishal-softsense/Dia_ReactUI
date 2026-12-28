@@ -750,7 +750,7 @@ const JewelleryStockReportTable = ({ data, onStockClick, onStockCountChange }) =
                   <td rowSpan={maxRows} className="col-metalpurity">{jewellery?.jewPurity ?? jewellery?.JewPurity ?? ""}</td>
                   <td rowSpan={maxRows} className="col-grossweight text-end">{fmtNum(jewellery?.grossWeight ?? jewellery?.GrossWeight, 3)}</td>
                   <td rowSpan={maxRows} className="col-netweight text-end">{fmtNum(jewellery?.netWeight ?? jewellery?.NetWeight, 3)}</td>
-                  <td rowSpan={maxRows} className="col-goldrate text-end">{fmtNum(jewellery?.rate ?? jewellery?.Rate, 0)}</td>
+                  <td rowSpan={maxRows} className="col-goldrate text-end">{fmtNum(jewellery?.metalPriceGm ?? jewellery?.MetalPriceGm, 2)}</td>
                   <td rowSpan={maxRows} className="col-goldamount text-end">{fmtNum(jewellery?.totalMetalAmount ?? jewellery?.TotalMetalAmount, 3)}</td>
                 </>
               )}
