@@ -18,6 +18,7 @@ import {
 } from "reactstrap";
 import { ToastContainer, toast } from "react-toastify";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
+import { parseExcelFile } from "../../../helpers/excel_helper";
 import {
     deleteImportDeletedRecords,
     downloadImportGradingStockTemplate,
@@ -33,6 +34,7 @@ import {
     updateParcelItemData,
     updatePurchaseData,
     updateSolitaireItemData,
+    updateSolitaireStockLocation,
     uploadImportLogo,
     uploadJewelleryFull,
     uploadJewStockDiamondData,
@@ -263,6 +265,76 @@ const ImportGrading = () => {
         setFile(null);
     };
 
+    const syncSolitaireLocationsFromFile = async (excelFile) => {
+        const parsed = await parseExcelFile(excelFile);
+        if (!parsed?.success || !Array.isArray(parsed.rows) || parsed.rows.length < 2) {
+            return { updatedLots: 0, failedLots: 0 };
+        }
+
+        const headerRow = parsed.rows[0] || [];
+        const normalizedHeaders = headerRow.map((h) => String(h ?? "").trim().toLowerCase());
+        const findCol = (aliases, fallback) => {
+            for (const alias of aliases) {
+                const idx = normalizedHeaders.indexOf(alias);
+                if (idx !== -1) return idx;
+            }
+            return fallback;
+        };
+
+        const lotIdx = findCol(["lotno", "lot no", "item id/lotno"], 0);
+        const cityIdx = findCol(["city"], headerRow.length > 100 ? 100 : -1);
+        const stateIdx = findCol(["state"], headerRow.length > 101 ? 101 : -1);
+        const countryIdx = findCol(["country"], headerRow.length > 102 ? 102 : -1);
+
+        if (cityIdx === -1 && stateIdx === -1 && countryIdx === -1) {
+            return { updatedLots: 0, failedLots: 0 };
+        }
+
+        const groups = new Map();
+        for (let i = 1; i < parsed.rows.length; i++) {
+            const r = parsed.rows[i];
+            if (!Array.isArray(r)) continue;
+            const lotNo = String(r[lotIdx] ?? "").trim();
+            if (!lotNo) continue;
+
+            const city = cityIdx !== -1 ? String(r[cityIdx] ?? "").trim() : "";
+            const state = stateIdx !== -1 ? String(r[stateIdx] ?? "").trim() : "";
+            const country = countryIdx !== -1 ? String(r[countryIdx] ?? "").trim() : "";
+            if (!city && !state && !country) continue;
+
+            const key = `${city}\0${state}\0${country}`;
+            if (!groups.has(key)) {
+                groups.set(key, { city, state, country, lots: new Set() });
+            }
+            groups.get(key).lots.add(lotNo);
+        }
+
+        let updatedLots = 0;
+        let failedLots = 0;
+        for (const grp of groups.values()) {
+            const lotNumbers = Array.from(grp.lots);
+            if (lotNumbers.length === 0) continue;
+            try {
+                const locRes = await updateSolitaireStockLocation({
+                    city: grp.city,
+                    state: grp.state,
+                    country: grp.country,
+                    lotNumbers
+                });
+                if (locRes?.success || locRes?.Success) {
+                    updatedLots += lotNumbers.length;
+                } else {
+                    failedLots += lotNumbers.length;
+                }
+            } catch (err) {
+                console.error("Failed to update Solitaire location after import:", err);
+                failedLots += lotNumbers.length;
+            }
+        }
+
+        return { updatedLots, failedLots };
+    };
+
     const runAction = async () => {
         if (!currentAction) return;
         if (!file) {
@@ -275,8 +347,16 @@ const ImportGrading = () => {
             if (currentAction.sendReplace) payload.ChkReplace = chkReplace;
             const response = await currentAction.handler(payload);
             if (response?.success || response?.Success) {
+                let message = response?.Data || response?.data || t("Success");
+                if (currentAction.key === "solitaire") {
+                    const { failedLots } = await syncSolitaireLocationsFromFile(file);
+                    if (failedLots > 0) {
+                        message = `${message}\n${t("Location update failed for")} ${failedLots} ${t("lot(s).")}`;
+                        toast.warning(`${t("Location update failed for")} ${failedLots} ${t("lot(s).")}`);
+                    }
+                }
                 closeImportModal();
-                showResult(true, response?.Data || response?.data || t("Success"));
+                showResult(true, message);
             } else {
                 showResult(false, response?.Data || response?.data || response?.message || t("Operation failed."));
             }
