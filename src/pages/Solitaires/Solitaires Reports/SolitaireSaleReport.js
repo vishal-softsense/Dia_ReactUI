@@ -23,13 +23,15 @@ import { toast, ToastContainer } from "react-toastify";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import TableContainer from "../../../Components/Common/TableContainer";
 import ViewportScrollBox from "../../../Components/Common/ViewportScrollBox";
-import { exportToExcel } from "../../../helpers/excel_helper";
+import { exportToExcel, exportSolitaireSaleReportExcel } from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat, getCachedCaratFormat } from "../../../helpers/caratFormatDefaults";
 
 import {
+  getSolitaireSaleDetail,
   getSolitaireSaleDropdowns,
-  getSolitaireSaleReport
+  getSolitaireSaleReport,
+  getSolitaireStockSearchReport
 } from "../../../helpers/fakebackend_helper";
 import {
   getCachedReportCompany,
@@ -363,6 +365,7 @@ const SolitaireSaleReport = () => {
 
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exportingPrint, setExportingPrint] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [reportMode, setReportMode] = useState("standard");
 
@@ -1568,6 +1571,112 @@ const SolitaireSaleReport = () => {
     if (!res?.success) toast.error(t("Excel export failed."));
   };
 
+  const handleSolitaireSaleReportPrint = async () => {
+    if (!reportRows || reportRows.length === 0) {
+      toast.warning(t("No data available to export."));
+      return;
+    }
+
+    setExportingPrint(true);
+    try {
+      const stockByLot = new Map();
+      const uniqueLots = Array.from(
+        new Set(
+          reportRows
+            .map((row) => String(getRowVal(row, "Item", "item") || "").trim())
+            .filter(Boolean)
+        )
+      );
+
+      // Fetch stone grading/measurement fields in chunks via existing Stock Search API (read-only)
+      const LOT_CHUNK_SIZE = 200;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      for (let i = 0; i < uniqueLots.length; i += LOT_CHUNK_SIZE) {
+        const chunk = uniqueLots.slice(i, i + LOT_CHUNK_SIZE);
+        try {
+          const stockRes = await getSolitaireStockSearchReport({
+            Date: todayIso,
+            Show: "All",
+            HoldUnHold: "All",
+            StoneTypes: "All",
+            Status: "All",
+            HideLabWeightDiff: false,
+            Filters: "LotNo",
+            LotNo: chunk.join(",")
+          });
+          if (stockRes?.success || stockRes?.Success) {
+            const stockRows = stockRes.Data || stockRes.data || [];
+            stockRows.forEach((s) => {
+              const key = String(getRowVal(s, "LotNo", "lotNo") || "").trim().toLowerCase();
+              if (key && !stockByLot.has(key)) stockByLot.set(key, s);
+            });
+          }
+        } catch (err) {
+          console.error("Failed to fetch stock details for Solitaire Sale Report Print:", err);
+        }
+      }
+
+      // Fetch invoice header description via existing Solitaire Sale Detail API (skip for Purchase Return mode)
+      const descByCode = new Map();
+      if (!filters.purRtn) {
+        const uniqueCodes = Array.from(
+          new Set(
+            reportRows
+              .map((row) => String(getRowVal(row, "Code", "code") || "").trim())
+              .filter(Boolean)
+          )
+        );
+        const DETAIL_BATCH_SIZE = 10;
+        for (let i = 0; i < uniqueCodes.length; i += DETAIL_BATCH_SIZE) {
+          const batch = uniqueCodes.slice(i, i + DETAIL_BATCH_SIZE);
+          const results = await Promise.allSettled(
+            batch.map((code) => getSolitaireSaleDetail(code))
+          );
+          results.forEach((result, idx) => {
+            if (result.status !== "fulfilled") return;
+            const detailRes = result.value;
+            if (!(detailRes?.success || detailRes?.Success)) return;
+            const payload = detailRes.Data || detailRes.data || {};
+            const header = payload.Header || payload.header || {};
+            const desc = String(getRowVal(header, "Description", "description", "InvDisc", "invDisc") || "").trim();
+            if (desc) descByCode.set(batch[idx], desc);
+          });
+        }
+      }
+
+      const enrichedRows = reportRows.map((row) => {
+        const lotKey = String(getRowVal(row, "Item", "item") || "").trim().toLowerCase();
+        const codeKey = String(getRowVal(row, "Code", "code") || "").trim();
+        const stock = stockByLot.get(lotKey) || {};
+        const invDesc = descByCode.get(codeKey) || "";
+
+        const stockComments = getRowVal(stock, "Comments", "comments");
+        const stockDiam = getRowVal(stock, "Diam", "diam");
+        const stockTDep = getRowVal(stock, "TDep", "tDep");
+        const stockTabPer = getRowVal(stock, "TabPer", "tabPer");
+        const stockRemarks = getRowVal(stock, "Remarks", "remarks");
+
+        return {
+          ...row,
+          LABComments: getRowVal(row, "LABComments", "LabComments", "labComments") || stockComments || "",
+          Diam: getRowVal(row, "Diam", "diam") || stockDiam || "",
+          TotDepth:
+            getRowVal(row, "TotDepth", "totDepth") ||
+            (stockTDep !== "" && Number(stockTDep) !== 0 ? stockTDep : ""),
+          TablePer:
+            getRowVal(row, "TablePer", "tablePer") ||
+            (stockTabPer !== "" && Number(stockTabPer) !== 0 ? stockTabPer : ""),
+          Remarks: getRowVal(row, "Remarks", "remarks") || invDesc || stockRemarks || ""
+        };
+      });
+
+      const res = await exportSolitaireSaleReportExcel(enrichedRows, "SolitaireSaleReport");
+      if (!res?.success) toast.error(t("Excel export failed."));
+    } finally {
+      setExportingPrint(false);
+    }
+  };
+
   document.title = `${t("Sale Report")} | DiaJewSoft`;
 
   return (
@@ -1628,12 +1737,15 @@ const SolitaireSaleReport = () => {
                   )}
                   {reportMode !== "grouped" && (
                     <UncontrolledDropdown>
-                      <DropdownToggle color="success" className="btn-sm rounded-2 px-3 py-1" caret disabled={reportRows.length === 0}>
-                        {t("Excel")} / {t("Print")}
+                      <DropdownToggle color="success" className="btn-sm rounded-2 px-3 py-1" caret disabled={reportRows.length === 0 || exportingPrint}>
+                        {exportingPrint ? t("Loading...") : `${t("Excel")} / ${t("Print")}`}
                       </DropdownToggle>
                       <DropdownMenu>
                         <DropdownItem onClick={handleExcel}>{t("Direct Print")}</DropdownItem>
                         <DropdownItem onClick={handleExcel}>{t("Sale Report Print")}</DropdownItem>
+                        <DropdownItem onClick={handleSolitaireSaleReportPrint}>
+                          {t("Solitaire Sale Report Print")}
+                        </DropdownItem>
                       </DropdownMenu>
                     </UncontrolledDropdown>
                   )}
