@@ -149,14 +149,14 @@ const MixMemoOutPrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // Save as PDF: MixMemoCurrentStatus_* (MVC) or MixMemoOut_*
+  // Save as PDF: MemoCurrentStatus_* or MemoOut_*
   const pdfFileName = isCurrentStatus
     ? partyDisplay
-      ? `MixMemoCurrentStatus_${invDisplay}_${partyDisplay}`
-      : `MixMemoCurrentStatus_${invDisplay || "Print"}`
+      ? `MemoCurrentStatus_${invDisplay}_${partyDisplay}`
+      : `MemoCurrentStatus_${invDisplay || "Print"}`
     : partyDisplay
-      ? `MixMemoOut_${invDisplay}_${partyDisplay}`
-      : `MixMemoOut_${invDisplay || "Print"}`;
+      ? `MemoOut_${invDisplay}_${partyDisplay}`
+      : `MemoOut_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     const prevTitle = document.title;
@@ -212,14 +212,14 @@ const MixMemoOutPrintView = () => {
 
           <div
             id="mix-memo-out-print-area"
-            className={`mix-memo-out-print-sheet${isIndiaSingle ? " india-single-print-host" : ""}`}
+            className={`mix-memo-out-print-sheet${isIndiaSingle ? " india-single-print-host" : ""}${isDualFormat ? " mix-memo-dual-host" : ""}`}
             style={{
               background: isIndiaFormat ? "transparent" : "#fff",
               padding: isIndiaFormat ? 0 : 16,
               border: isIndiaFormat ? "none" : "1px solid #dee2e6",
               borderRadius: isIndiaFormat ? 0 : 8,
               width: "100%",
-              maxWidth: isLandscape ? 1100 : 960,
+              maxWidth: isLandscape ? 1100 : isDualFormat ? 830 : 960,
               margin: "0 auto"
             }}
           >
@@ -292,8 +292,8 @@ const MixMemoOutPrintView = () => {
             margin-top: 10px;
             padding-top: 0;
           }
-          .mix-memo-out-print-sheet,
-          .mix-memo-out-print-sheet * {
+          .mix-memo-out-print-sheet:not(.mix-memo-dual-host),
+          .mix-memo-out-print-sheet:not(.mix-memo-dual-host) * {
             font-family: Verdana, Arial, sans-serif !important;
           }
           .mix-memo-out-print-sheet {
@@ -359,12 +359,12 @@ const MixMemoOutPrintView = () => {
               background: #fff !important;
               color: #000 !important;
               box-sizing: border-box !important;
-              font-family: Verdana, Arial, sans-serif !important;
+              font-family: ${isDualFormat ? '"Segoe UI", "Helvetica Neue", Arial, sans-serif' : "Verdana, Arial, sans-serif"} !important;
               font-size: 13px !important;
               ${isStellaFormat ? "zoom: 0.94;" : isUsaFormat ? (isCurrentStatus ? "zoom: 0.88;" : "zoom: 0.92;") : ""}
             }
-            #mix-memo-out-print-area,
-            #mix-memo-out-print-area * {
+            #mix-memo-out-print-area:not(.mix-memo-dual-host),
+            #mix-memo-out-print-area:not(.mix-memo-dual-host) * {
               font-family: Verdana, Arial, sans-serif !important;
             }
             #mix-memo-out-print-area .mix-memo-title {
@@ -529,8 +529,8 @@ const MixMemoOutPrintView = () => {
             }
             /* Do NOT force signature/footer to next page — that creates blank sheets */
             #mix-memo-out-print-area .mix-memo-dual-addr {
-              font-size: 9.5px !important;
-              line-height: 1.25 !important;
+              font-size: 8px !important;
+              line-height: 1.35 !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-page {
               page-break-inside: avoid !important;
@@ -538,16 +538,16 @@ const MixMemoOutPrintView = () => {
               display: flex !important;
               flex-direction: column !important;
               justify-content: space-between !important;
-              height: 276mm !important;
-              min-height: 276mm !important;
-              max-height: 276mm !important;
+              height: 274mm !important;
+              min-height: 274mm !important;
+              max-height: 274mm !important;
               box-sizing: border-box !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-logo {
-              width: 106px !important;
+              width: 96px !important;
               max-width: 100% !important;
               height: auto !important;
-              max-height: 86px !important;
+              max-height: 78px !important;
               object-fit: contain !important;
               display: block !important;
             }
@@ -555,29 +555,31 @@ const MixMemoOutPrintView = () => {
               height: 46px !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-copy-title {
-              font-size: 20px !important;
+              font-size: 17px !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-main th,
             #mix-memo-out-print-area .mix-memo-dual-main td {
-              padding-top: 1px !important;
-              padding-bottom: 1px !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
             }
             #mix-memo-out-print-area .mix-memo-dual-item-row td {
+              height: 17px !important;
+              max-height: 17px !important;
+              line-height: 13px !important;
+              padding-top: 2px !important;
+              padding-bottom: 2px !important;
+            }
+            #mix-memo-out-print-area .mix-memo-dual-empty-row td {
               height: 17px !important;
               max-height: 17px !important;
               line-height: 17px !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
             }
-            #mix-memo-out-print-area .mix-memo-dual-empty-row td {
-              height: 18px !important;
-              max-height: 18px !important;
-              line-height: 18px !important;
-              padding-top: 0 !important;
-              padding-bottom: 0 !important;
+            #mix-memo-out-print-area:not(.mix-memo-dual-host) th {
+              background-color: #BFBFBF !important;
             }
             #mix-memo-out-print-area th {
-              background-color: #BFBFBF !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }

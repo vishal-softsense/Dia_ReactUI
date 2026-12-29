@@ -105,10 +105,10 @@ const MixSalePrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // Save as PDF: MixSale_{InvNo}_{Party}.pdf
+  // Save as PDF: Sale_{InvNo}_{Party}.pdf
   const pdfFileName = partyDisplay
-    ? `MixSale_${invDisplay}_${partyDisplay}`
-    : `MixSale_${invDisplay || "Print"}`;
+    ? `Sale_${invDisplay}_${partyDisplay}`
+    : `Sale_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     const prevTitle = document.title;
@@ -155,7 +155,7 @@ const MixSalePrintView = () => {
               border: "1px solid #dee2e6",
               borderRadius: 8,
               width: "100%",
-              maxWidth: 960,
+              maxWidth: FormatComponent === ResolvedFormat && !isPureJewellery && saleFormat === "Mix Sale InvoiceUSA_Format" ? 830 : 960,
               margin: "0 auto"
             }}
           >
@@ -216,8 +216,13 @@ const MixSalePrintView = () => {
               color: #000 !important;
               box-sizing: border-box !important;
             }
-            #mix-sale-print-area th {
+            #mix-sale-print-area:not(:has(.ps-usa-root)) th {
               background-color: #BFBFBF !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #mix-sale-print-area .ps-usa-root th {
+              background-color: #cccccc !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }

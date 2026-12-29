@@ -12,20 +12,34 @@ import deltaQr from "../../assets/images/print/deltaqr.png";
 import deltaInstaQr from "../../assets/images/print/delta.png";
 
 const PAGE_SIZE = 10;
-const border = "1px solid #A2A1A1";
-const thGray = {
-  background: "#ccc",
+const borderColor = "#444";
+const border = `1px solid ${borderColor}`;
+const SANS_FONT = 'Arial, "Helvetica Neue", "Segoe UI", sans-serif';
+const headerBg = "#cccccc";
+const metaThStyle = {
+  background: headerBg,
   border,
-  padding: "1px 2px",
+  padding: "2px 4px",
   textAlign: "center",
   fontWeight: "bold",
-  fontFamily: "Verdana, Arial, sans-serif",
-  fontSize: 9,
-  lineHeight: 1.15
+  fontFamily: SANS_FONT,
+  lineHeight: 1.25
+};
+const mainThStyle = {
+  background: headerBg,
+  border,
+  padding: "3px 4px",
+  textAlign: "center",
+  fontWeight: "bold",
+  fontFamily: SANS_FONT,
+  fontSize: 8.5,
+  lineHeight: 1.2,
+  whiteSpace: "nowrap",
+  overflow: "hidden"
 };
 
 /**
- * MVC MixMemoDualPrint — OFFICE + CUSTOMER on one Letter page.
+ * MVC MixMemoDualPrint — OFFICE + CUSTOMER on one Letter/A4 page.
  * 10 records per page (both copies share the same 10 lines).
  */
 const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentStatus }) => {
@@ -43,38 +57,33 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
     let srNo = pageIdx * PAGE_SIZE;
     return (
       <div className="mix-memo-dual-copy">
-        <table style={{ width: "100%", marginBottom: 4, borderCollapse: "collapse" }}>
+        <table style={{ width: "100%", marginBottom: 6, borderCollapse: "collapse", tableLayout: "fixed" }}>
           <tbody>
             <tr>
-              <td style={{ width: "15%", verticalAlign: "top", paddingRight: 0 }}>
+              <td style={{ width: "14%", verticalAlign: "top", padding: 0 }}>
                 {logoUrl ? (
                   <img
                     src={logoUrl}
                     alt="Logo"
                     className="mix-memo-dual-logo"
-                    style={{ width: 106, maxWidth: "100%", height: "auto", maxHeight: 86, objectFit: "contain", display: "block" }}
+                    style={{ width: 96, maxWidth: "100%", height: "auto", maxHeight: 78, objectFit: "contain", display: "block" }}
                   />
                 ) : null}
               </td>
               <td
                 style={{
-                  width: "43%",
+                  width: "47%",
                   verticalAlign: "top",
-                  fontSize: 10.5,
-                  letterSpacing: 0.4,
-                  paddingLeft: 6,
-                  lineHeight: 1.25
+                  fontFamily: SANS_FONT,
+                  fontSize: 10,
+                  fontWeight: "normal",
+                  letterSpacing: 0,
+                  paddingLeft: 8,
+                  lineHeight: 1.32,
+                  color: "#111"
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: "bold",
-                    fontSize: 13,
-                    fontFamily: "Verdana, Arial, sans-serif",
-                    letterSpacing: 0,
-                    lineHeight: 1.25
-                  }}
-                >
+                <div style={{ fontWeight: "normal", fontSize: 10, lineHeight: 1.32 }}>
                   {company.companyName}
                 </div>
                 <div>{company.companyAddress}</div>
@@ -83,34 +92,51 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                 <div>{company.companyPhone}</div>
                 <div>{company.companyEmail}</div>
               </td>
-              <td style={{ width: "42%", verticalAlign: "top", textAlign: "right" }}>
+              <td style={{ width: "39%", verticalAlign: "top", textAlign: "right", padding: 0 }}>
                 <div
                   className="mix-memo-dual-copy-title"
                   style={{
                     fontWeight: "bold",
-                    fontSize: 20,
-                    fontFamily: "Verdana, Arial, sans-serif",
+                    fontSize: 17,
+                    fontFamily: SANS_FONT,
                     marginTop: 2,
-                    marginBottom: 0,
+                    marginBottom: 4,
                     textAlign: "right",
-                    lineHeight: 1.15
+                    lineHeight: 1.1,
+                    letterSpacing: 0.2
                   }}
                 >
                   {copyTitle}
                 </div>
-                <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 3 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
-                    <tr style={{ height: 16 }}>
-                      <th style={{ ...thGray, width: "50%" }}>Date</th>
-                      <th style={{ ...thGray, width: "50%" }}>Memo #</th>
+                    <tr style={{ height: 19 }}>
+                      <th style={{ ...metaThStyle, width: "50%", fontSize: 10 }}>Date</th>
+                      <th style={{ ...metaThStyle, width: "50%", fontSize: 10 }}>Memo#</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td style={{ border, padding: "1px 2px", textAlign: "center", fontSize: 10 }}>
+                    <tr style={{ height: 21 }}>
+                      <td
+                        style={{
+                          border,
+                          padding: "2px 4px",
+                          textAlign: "center",
+                          fontFamily: SANS_FONT,
+                          fontSize: 10
+                        }}
+                      >
                         {fmtDate(getVal(data, "TrnDate", "trnDate"))}
                       </td>
-                      <td style={{ border, padding: "1px 2px", textAlign: "center", fontSize: 10 }}>
+                      <td
+                        style={{
+                          border,
+                          padding: "2px 4px",
+                          textAlign: "center",
+                          fontFamily: SANS_FONT,
+                          fontSize: 10
+                        }}
+                      >
                         {getVal(data, "InvNo", "invNo")}
                       </td>
                     </tr>
@@ -125,44 +151,45 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
           style={{
             width: "100%",
             marginTop: 2,
-            marginBottom: 4,
+            marginBottom: 8,
             borderCollapse: "collapse",
-            fontFamily: "Verdana, Arial, sans-serif"
+            tableLayout: "fixed",
+            fontFamily: SANS_FONT
           }}
         >
           <tbody>
             <tr>
-              <td style={{ width: "50%", verticalAlign: "top" }}>
+              <td style={{ width: "43%", verticalAlign: "top", padding: 0 }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", border }}>
                   <thead>
-                    <tr>
-                      <th
-                        style={{
-                          background: "#c0c0c0",
-                          border,
-                          padding: "4px 6px",
-                          fontWeight: "bold",
-                          textAlign: "center",
-                          fontSize: 11
-                        }}
-                      >
+                    <tr style={{ height: 20 }}>
+                      <th style={{ ...metaThStyle, padding: "3px 6px", fontSize: 11 }}>
                         Memo To
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ border, padding: "6px 8px", textAlign: "left", lineHeight: 1.3 }}>
-                        <div style={{ fontSize: 12, fontWeight: "bold", letterSpacing: 0.5 }}>
+                      <td
+                        style={{
+                          border,
+                          padding: "4px 6px 12px 6px",
+                          textAlign: "left",
+                          lineHeight: 1.35,
+                          verticalAlign: "top",
+                          minHeight: 52
+                        }}
+                      >
+                        <div style={{ fontSize: 11.5, fontWeight: "bold", letterSpacing: 0.2, marginBottom: 2 }}>
                           {getVal(data, "PartyName", "partyName")}
                         </div>
-                        <div className="mix-memo-dual-addr" style={{ fontSize: 9.5 }}>
+                        <div className="mix-memo-dual-addr" style={{ fontSize: 8, lineHeight: 1.35 }}>
                           {getVal(data, "AddressLine1", "addressLine1")}
                         </div>
-                        <div className="mix-memo-dual-addr" style={{ fontSize: 9.5 }}>
+                        <div className="mix-memo-dual-addr" style={{ fontSize: 8, lineHeight: 1.35 }}>
                           {getVal(data, "AddressLine2", "addressLine2")}
                         </div>
-                        <div className="mix-memo-dual-addr" style={{ fontSize: 9.5 }}>
+                        <div className="mix-memo-dual-addr" style={{ fontSize: 8, lineHeight: 1.35 }}>
                           {getVal(data, "AddressLine3", "addressLine3")}
                         </div>
                       </td>
@@ -170,21 +197,37 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   </tbody>
                 </table>
               </td>
-              <td style={{ width: "8%" }} />
-              <td style={{ width: "42%", verticalAlign: "top", textAlign: "center" }}>
+              <td style={{ width: "18%", padding: 0 }} />
+              <td style={{ width: "39%", verticalAlign: "top", textAlign: "center", padding: 0 }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
-                    <tr>
-                      <th style={{ ...thGray, width: "50%" }}>Ship Via</th>
-                      <th style={{ ...thGray, width: "50%" }}>Tracking No</th>
+                    <tr style={{ height: 18 }}>
+                      <th style={{ ...metaThStyle, width: "50%", fontSize: 9.5 }}>Ship Via</th>
+                      <th style={{ ...metaThStyle, width: "50%", fontSize: 9.5 }}>Tracking No</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr style={{ height: 16 }}>
-                      <td style={{ border, padding: "1px 2px", textAlign: "center", fontSize: 10 }}>
+                    <tr style={{ height: 18 }}>
+                      <td
+                        style={{
+                          border,
+                          padding: "2px 4px",
+                          textAlign: "center",
+                          fontFamily: SANS_FONT,
+                          fontSize: 9.5
+                        }}
+                      >
                         {getVal(data, "ShipVia", "shipVia")}
                       </td>
-                      <td style={{ border, padding: "1px 2px", textAlign: "center", fontSize: 10 }}>
+                      <td
+                        style={{
+                          border,
+                          padding: "2px 4px",
+                          textAlign: "center",
+                          fontFamily: SANS_FONT,
+                          fontSize: 9.5
+                        }}
+                      >
                         {getVal(data, "Tracking", "tracking")}
                       </td>
                     </tr>
@@ -200,35 +243,35 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
           style={{
             width: "100%",
             borderCollapse: "collapse",
-            fontSize: 8,
+            fontSize: 8.5,
             tableLayout: "fixed",
-            fontFamily: "Verdana, Arial, sans-serif",
-            marginTop: 1
+            fontFamily: SANS_FONT,
+            marginTop: 2
           }}
         >
           <colgroup>
-            <col style={{ width: "5%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "8%" }} />
-            <col style={{ width: "12%" }} />
+            <col style={{ width: "6%" }} />
+            <col style={{ width: "29%" }} />
+            <col style={{ width: "7%" }} />
             <col style={{ width: "10%" }} />
+            <col style={{ width: "11%" }} />
             <col style={{ width: "10%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "20%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "18%" }} />
           </colgroup>
           <thead>
-            <tr style={{ background: "#c0c0c0", height: 15 }}>
+            <tr style={{ background: headerBg, height: 19 }}>
               {[
                 "Sr No",
-                "DESCRIPTION",
+                "Description",
                 "Pcs",
-                "Carat / Qty.",
-                "Price / Carat",
+                "Carats/Qty",
+                "Price/Carat",
                 "Return Cts",
                 "Kept Cts",
                 amountHeader
               ].map((h) => (
-                <th key={h} style={{ ...thGray, background: "#c0c0c0", whiteSpace: "nowrap" }}>
+                <th key={h} style={mainThStyle}>
                   {h}
                 </th>
               ))}
@@ -267,10 +310,11 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                 border,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
-                padding: "0 3px",
+                padding: "2px 4px",
                 height: 17,
-                lineHeight: "17px",
-                fontSize: 9.5
+                lineHeight: "13px",
+                fontSize: 8.5,
+                fontFamily: SANS_FONT
               };
               return (
                 <tr key={idx} className="mix-memo-dual-item-row" style={{ height: 17 }}>
@@ -280,10 +324,10 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                     {pcs === "" || pcs == null ? "" : pcs}
                   </td>
                   <td style={{ ...cell, textAlign: "right", paddingRight: 6 }}>{fmtCarat(carats)}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{fmtNum(rate, 2)}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{ret > 0 ? fmtCarat(ret) : ""}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{showKept ? fmtCarat(kept) : ""}</td>
-                  <td style={{ ...cell, textAlign: "right" }}>{fmtNum(amount, 2)}</td>
+                  <td style={{ ...cell, textAlign: "right", paddingRight: 5 }}>{fmtNum(rate, 2)}</td>
+                  <td style={{ ...cell, textAlign: "right", paddingRight: 4 }}>{ret > 0 ? fmtCarat(ret) : ""}</td>
+                  <td style={{ ...cell, textAlign: "right", paddingRight: 4 }}>{showKept ? fmtCarat(kept) : ""}</td>
+                  <td style={{ ...cell, textAlign: "right", paddingRight: 5 }}>{fmtNum(amount, 2)}</td>
                 </tr>
               );
             })}
@@ -292,51 +336,81 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
               <tr
                 key={`e-${i}`}
                 className="mix-memo-dual-empty-row"
-                style={{ height: 18, borderLeft: border, borderRight: border }}
+                style={{ height: 17, borderLeft: border, borderRight: border }}
               >
-                <td style={{ border: "none", borderLeft: border, height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", height: 18, padding: 0 }} />
-                <td style={{ border: "none", borderLeft: border, borderRight: border, height: 18, padding: 0 }} />
+                <td style={{ border: "none", borderLeft: border, height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", height: 17, padding: 0 }} />
+                <td style={{ border: "none", borderLeft: border, borderRight: border, height: 17, padding: 0 }} />
               </tr>
             ))}
 
             {isLastPage && (
               <>
-                <tr style={{ fontWeight: "bold", height: 22, fontSize: 10 }}>
-                  <td colSpan={3} style={{ border: "1px solid #999", textAlign: "left", paddingLeft: 18 }}>
+                <tr style={{ fontWeight: "bold", height: 20, fontSize: 9, borderTop: "1.5px solid #000" }}>
+                  <td
+                    colSpan={3}
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "center",
+                      padding: "2px 6px"
+                    }}
+                  >
                     Total Carats :
                   </td>
-                  <td style={{ border: "1px solid #999", textAlign: "right", paddingRight: 5 }}>
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 6px"
+                    }}
+                  >
                     {fmtCarat(totals.wt)}
                   </td>
-                  <td colSpan={3} style={{ border: "1px solid #999", textAlign: "right", paddingRight: 10 }}>
+                  <td
+                    colSpan={3}
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 8px"
+                    }}
+                  >
                     {summaryCurrencyLabel}
                   </td>
-                  <td style={{ border: "1px solid #999", textAlign: "right", paddingRight: 4 }}>
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 5px"
+                    }}
+                  >
                     {fmtNum(subTotal, 2)}
                   </td>
                 </tr>
-                <tr style={{ height: 21 }}>
+                <tr style={{ height: 19 }}>
                   <td colSpan={7} style={{ border: "none", padding: 0 }} />
-                  <td style={{ border: "1px solid #999", padding: "2px 4px", fontSize: 9.5 }}>
-                    <div style={{ overflow: "hidden" }}>
+                  <td style={{ border, padding: "2px 5px", fontSize: 7.5 }}>
+                    <div style={{ overflow: "hidden", lineHeight: "14px" }}>
                       <span style={{ float: "left" }}>Round Off</span>
-                      <span style={{ float: "right", fontWeight: "bold" }}>{fmtNum(roundOffVal, 2)}</span>
+                      <span style={{ float: "right", fontWeight: "bold", fontSize: 9 }}>{fmtNum(roundOffVal, 2)}</span>
                     </div>
                   </td>
                 </tr>
-                <tr style={{ height: 22, fontSize: 10, fontWeight: "bold" }}>
+                <tr style={{ height: 21, fontSize: 9.5, fontWeight: "bold" }}>
                   <td colSpan={7} style={{ border: "none", padding: 0 }} />
                   <td
                     style={{
-                      border: "1px solid #999",
+                      border,
                       textAlign: "right",
-                      paddingRight: 4
+                      padding: "2px 5px"
                     }}
                   >
                     {fmtNum(grandTotal, 2)}
@@ -347,20 +421,22 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
           </tbody>
         </table>
 
-        <table style={{ width: "100%", marginTop: isOffice ? 6 : 8 }}>
+        <table style={{ width: "100%", marginTop: isOffice ? 6 : 6, borderCollapse: "collapse" }}>
           <tbody>
             <tr>
-              <td style={{ width: "35%", verticalAlign: "bottom", textAlign: "left" }}>
-                <img src={deltaQr} alt="QR" className="mix-memo-dual-qr" style={{ height: 46, marginRight: 5 }} />
+              <td style={{ width: "35%", verticalAlign: "bottom", textAlign: "left", paddingLeft: 14 }}>
+                <img src={deltaQr} alt="QR" className="mix-memo-dual-qr" style={{ height: 46, marginRight: 4 }} />
                 <img src={deltaInstaQr} alt="Insta QR" className="mix-memo-dual-qr" style={{ height: 46 }} />
               </td>
               <td
                 style={{
                   width: "30%",
                   textAlign: "center",
-                  color: "gray",
-                  fontSize: 9,
-                  verticalAlign: "middle"
+                  color: "#888",
+                  fontSize: 7.5,
+                  fontFamily: SANS_FONT,
+                  verticalAlign: "bottom",
+                  paddingBottom: 6
                 }}
               >
                 {renderCompanyFooter(company.companyFooter)}
@@ -370,13 +446,24 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   width: "35%",
                   textAlign: "right",
                   fontWeight: "bold",
-                  fontSize: 13,
-                  verticalAlign: "middle",
+                  fontSize: 11,
+                  verticalAlign: "bottom",
+                  paddingBottom: 4,
+                  paddingRight: 16,
                   whiteSpace: "nowrap",
-                  fontFamily: "Verdana, Arial, sans-serif"
+                  fontFamily: SANS_FONT
                 }}
               >
-                Signature &nbsp;&nbsp;&nbsp; ______________________
+                <span>Signature</span>
+                <span
+                  style={{
+                    display: "inline-block",
+                    width: 125,
+                    borderBottom: "1.5px solid #000",
+                    marginLeft: 14,
+                    verticalAlign: "baseline"
+                  }}
+                />
               </td>
             </tr>
           </tbody>
@@ -388,7 +475,14 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
   return (
     <div
       className="mix-memo-dual-root"
-      style={{ fontFamily: '"Segoe UI", Arial, sans-serif', fontSize: 11, color: "#000" }}
+      style={{
+        fontFamily: SANS_FONT,
+        fontSize: 10,
+        color: "#000",
+        width: "100%",
+        maxWidth: 794,
+        margin: "0 auto"
+      }}
     >
       {pages.map((pageItems, pageIdx) => {
         const isLastPage = pageIdx === pages.length - 1;

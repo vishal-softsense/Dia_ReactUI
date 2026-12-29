@@ -750,7 +750,7 @@ const MixSaleReturnForm = ({ mode = "add" }) => {
     if (!editId) return;
     const res = await getMixSaleReturnDetail(editId);
     if (!(res?.success || res?.Success)) {
-      toast.error(res?.Data || res?.data || t("Mix Sale Return not found."));
+      toast.error(res?.Data || res?.data || t("Sale Return not found."));
       return;
     }
     const data = res.Data || res.data || {};
@@ -1747,12 +1747,12 @@ const MixSaleReturnForm = ({ mode = "add" }) => {
     }
   };
 
-  const pageTitle = t("Mix Sale Return");
+  const pageTitle = t("Sale Return");
   const title = isView
-    ? t("View Mix Sale Return")
+    ? t("View Sale Return")
     : isEdit
-      ? t("Edit Mix Sale Return")
-      : t("Add Mix Sale Return");
+      ? t("Edit Sale Return")
+      : t("Add Sale Return");
   document.title = `${title} | DiaJewSoft`;
 
   if (loading) {

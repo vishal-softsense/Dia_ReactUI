@@ -396,7 +396,7 @@ const MixConsignmentReturn = () => {
       };
       const res = await returnMixConsignmentReturn(payload);
       if (res?.success || res?.Success) {
-        toast.success(res?.Data || res?.data || t("MixConsigmentReturn Sucessfull"));
+        toast.success(res?.Data || res?.data || t("Consignment Return Successful"));
         setShowTable(false);
         setRows([]);
         setInvNo("");
