@@ -111,14 +111,14 @@ const MixConsignmentPrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // MVC Crystal PDF: MixMemoIn_{InvNo}_{Party}.pdf
+  // Save as PDF: MemoIn_{InvNo}_{Party}.pdf
   const pdfFileName = isCurrentStatus
     ? partyDisplay
-      ? `MixMemoInCurrentStatus_${invDisplay}_${partyDisplay}`
-      : `MixMemoInCurrentStatus_${invDisplay || "Print"}`
+      ? `MemoInCurrentStatus_${invDisplay}_${partyDisplay}`
+      : `MemoInCurrentStatus_${invDisplay || "Print"}`
     : partyDisplay
-      ? `MixMemoIn_${invDisplay}_${partyDisplay}`
-      : `MixMemoIn_${invDisplay || "Print"}`;
+      ? `MemoIn_${invDisplay}_${partyDisplay}`
+      : `MemoIn_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     // Keep title as PDF name for Chrome "Save as PDF" (do not restore early)
@@ -216,7 +216,7 @@ const MixConsignmentPrintView = () => {
                 totals={totals}
                 company={company}
                 logoUrl={logoUrl}
-                heading="GENERAL MEMO IN"
+                heading="MEMO IN"
                 variant="consignment"
               />
             )}
@@ -237,9 +237,36 @@ const MixConsignmentPrintView = () => {
           .mix-cons-print-sheet * {
             font-family: Verdana, Arial, sans-serif !important;
           }
+          .mix-cons-print-sheet .mix-pur-meta-table,
+          .mix-cons-print-sheet .mix-pur-meta-table * {
+            font-family: Calibri, Verdana, Arial, sans-serif !important;
+          }
           .mix-cons-print-sheet {
             font-size: 13px;
             color: #000;
+          }
+          .mix-cons-print-sheet .mix-pur-meta-table,
+          .mix-cons-print-sheet .mix-pur-item-table {
+            table-layout: fixed !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            box-sizing: border-box !important;
+          }
+          .mix-cons-print-sheet .mix-pur-item-table {
+            border-left: 1px solid #000 !important;
+            border-right: 1px solid #000 !important;
+            border-bottom: 1px solid #000 !important;
+          }
+          .mix-cons-print-sheet .mix-pur-item-row td {
+            height: 21px;
+            min-height: 21px;
+            vertical-align: middle;
+            box-sizing: border-box !important;
+          }
+          .mix-cons-print-sheet .mix-pur-empty-row td {
+            height: 21px;
+            vertical-align: middle;
+            box-sizing: border-box !important;
           }
           #mix-cons-print-area .mix-memo-footer.footer-section {
             margin-bottom: 16px;
@@ -300,7 +327,7 @@ const MixConsignmentPrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              ${hasAnyJewellery ? "" : (isCurrentStatus ? "zoom: 0.86;" : "zoom: 0.92;")}
+              ${hasAnyJewellery ? "" : (isCurrentStatus ? "zoom: 0.86;" : "")}
             }
             /* Allow natural multi-page flow for GENERAL MEMO IN */
             #mix-cons-print-area .mix-pur-print-page-block {
@@ -329,16 +356,94 @@ const MixConsignmentPrintView = () => {
               margin: 0 !important;
               padding: 0 !important;
             }
-            #mix-cons-print-area .mix-pur-item-row td {
+            #mix-cons-print-area .mix-pur-title {
+              font-size: 22px !important;
+            }
+            #mix-cons-print-area .mix-memo-title {
+              font-size: 24px !important;
+            }
+            #mix-cons-print-area .mix-pur-company-name {
+              font-size: 11px !important;
+            }
+            #mix-cons-print-area .mix-memo-company-name {
+              font-size: 14px !important;
+            }
+            #mix-cons-print-area .mix-pur-party-name {
+              font-size: 11.5px !important;
+              letter-spacing: 0.6px !important;
+            }
+            #mix-cons-print-area .mix-pur-company-detail,
+            #mix-cons-print-area .mix-pur-addr-line {
+              font-size: 9.5px !important;
+            }
+            #mix-cons-print-area .mix-pur-address-box {
+              min-height: 106px !important;
               height: auto !important;
-              min-height: 18px !important;
-              max-height: none !important;
+              border: 1px solid #000 !important;
+              border-radius: 10px !important;
+              padding: 8px 14px 10px 10px !important;
+              box-sizing: border-box !important;
+            }
+            #mix-cons-print-area .mix-pur-address-box legend {
+              float: none !important;
+              font-weight: bold !important;
+              font-size: 11px !important;
+              line-height: 1.2 !important;
+              padding: 0 10px !important;
+              width: auto !important;
+              margin-left: 10px !important;
+              margin-bottom: 2px !important;
+              background: #fff !important;
+              border: none !important;
+            }
+            #mix-cons-print-area .mix-pur-address-box div {
+              font-size: 9.5px !important;
+              line-height: 1.5 !important;
+              margin-bottom: 4px !important;
+            }
+            #mix-cons-print-area .mix-pur-meta-table,
+            #mix-cons-print-area .mix-pur-meta-table * {
+              font-family: Calibri, Verdana, Arial, sans-serif !important;
+            }
+            #mix-cons-print-area .mix-pur-meta-table th,
+            #mix-cons-print-area .mix-pur-meta-table td {
+              font-size: 11px !important;
+              height: auto !important;
+              min-height: 20px !important;
               line-height: 1.25 !important;
+              padding: 3px 6px !important;
+              border: 1px solid #000 !important;
+              box-sizing: border-box !important;
+            }
+            #mix-cons-print-area .mix-pur-item-table thead th {
+              font-size: 10.5px !important;
+              padding: 4px 2px !important;
+              border: 1px solid #000 !important;
+              background-color: #c0c0c0 !important;
+              box-sizing: border-box !important;
+            }
+            #mix-cons-print-area .mix-pur-item-row td {
+              height: 21px !important;
+              min-height: 21px !important;
+              max-height: none !important;
+              line-height: 1.2 !important;
               padding-top: 2px !important;
               padding-bottom: 2px !important;
+              padding-left: 6px !important;
+              padding-right: 6px !important;
+              border-left: 1px solid #000 !important;
+              border-right: 1px solid #000 !important;
+              border-top: none !important;
+              border-bottom: none !important;
+              box-sizing: border-box !important;
+            }
+            #mix-cons-print-area .mix-pur-item-row td.mix-pur-stock-cell,
+            #mix-cons-print-area .mix-pur-item-row td.mix-pur-desc-cell {
+              padding-left: 4px !important;
+              padding-right: 4px !important;
             }
             #mix-cons-print-area .mix-pur-item-row td:not(.mix-pur-stock-cell) {
-              font-size: 12px !important;
+              font-size: 10px !important;
             }
             #mix-cons-print-area .mix-pur-item-row td.mix-pur-desc-cell,
             #mix-cons-print-area .mix-pur-item-row td.mix-pur-stock-cell {
@@ -349,22 +454,32 @@ const MixConsignmentPrintView = () => {
               text-overflow: clip !important;
             }
             #mix-cons-print-area .mix-pur-empty-row td {
-              height: 18px !important;
+              height: 21px !important;
               line-height: 1.2 !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
-              font-size: 12px !important;
+              padding-left: 6px !important;
+              padding-right: 6px !important;
+              font-size: 10px !important;
+              border-left: 1px solid #000 !important;
+              border-right: 1px solid #000 !important;
+              border-top: none !important;
+              border-bottom: none !important;
+              box-sizing: border-box !important;
             }
+            #mix-cons-print-area .mix-pur-total-row td {
+              border-top: 1px solid #000 !important;
+              border-bottom: 1px solid #000 !important;
+              border-left: 1px solid #000 !important;
+              border-right: 1px solid #000 !important;
+              box-sizing: border-box !important;
+            }
+            #mix-cons-print-area .mix-pur-signature,
             #mix-cons-print-area .mix-pur-footer {
-              margin-top: 12px !important;
-            }
-            #mix-cons-print-area .mix-pur-title,
-            #mix-cons-print-area .mix-memo-title {
-              font-size: 24px !important;
-            }
-            #mix-cons-print-area .mix-pur-company-name,
-            #mix-cons-print-area .mix-memo-company-name {
-              font-size: 14px !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+              page-break-before: avoid !important;
+              break-before: avoid !important;
             }
             #mix-cons-print-area .mix-memo-usa-page {
               page-break-inside: avoid !important;

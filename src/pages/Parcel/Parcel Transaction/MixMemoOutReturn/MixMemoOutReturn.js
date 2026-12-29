@@ -386,7 +386,7 @@ const MixMemoOutReturn = () => {
             };
             const res = await returnMixMemoOutReturn(payload);
             if (res?.success || res?.Success) {
-                toast.success(res?.Data || res?.data || t("MixMemoReturn Sucessfull"));
+                toast.success(res?.Data || res?.data || t("Memo Return Successful"));
                 setShowTable(false);
                 setRows([]);
                 setInvNo("");

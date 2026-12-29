@@ -342,7 +342,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
             </td>
             <td style={{ width: "32%", verticalAlign: "top" }}>
               <div style={{ textAlign: "left", fontWeight: "bold", fontSize: 24, paddingTop: 2, whiteSpace: "nowrap" }}>
-                GENERAL INVOICE
+                INVOICE
               </div>
               <table style={{ width: "100%", fontSize: 13, marginTop: isFullGridPage ? 8 : 6 }}>
                 <tbody>

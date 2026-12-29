@@ -2331,7 +2331,7 @@ const MixSaleForm = ({ mode = "add" }) => {
     window.open(`/MixSale/MixSalePrintInv?${qs}`, "_blank");
   };
 
-  const title = isView ? t("View Mix Sale") : isEdit ? t("Edit Mix Sale") : t("Add Mix Sale");
+  const title = isView ? t("View Sale") : isEdit ? t("Edit Sale") : t("Add Sale");
   document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
@@ -2348,7 +2348,7 @@ const MixSaleForm = ({ mode = "add" }) => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={title} pageTitle={t("Mix Sale")} />
+          <BreadCrumb title={title} pageTitle={t("Sale")} />
 
           {/* TOP SECTION: Left (Header Fields Form Card) + Right (Summary Card) */}
           <Row className="g-3 mb-3">
@@ -2775,7 +2775,7 @@ const MixSaleForm = ({ mode = "add" }) => {
                       </Col>
                       <Col xs={12} sm={6} md={4} lg={2}>
                         <Button color="primary" outline size="sm" style={fieldH} className="btn-outline-primary px-3 text-nowrap w-100 w-sm-auto mb-0" onClick={viewMixMemo}>
-                          {t("View Mix Memo")}
+                          {t("View Memo")}
                         </Button>
                       </Col>
                     </Row>
@@ -3390,7 +3390,7 @@ const MixSaleForm = ({ mode = "add" }) => {
         </Modal>
 
         <Modal isOpen={consignOpen} toggle={() => setConsignOpen(false)} size="xl" centered>
-          <ModalHeader toggle={() => setConsignOpen(false)}>{t("MixMemo To MixSale")}</ModalHeader>
+          <ModalHeader toggle={() => setConsignOpen(false)}>{t("Memo To Sale")}</ModalHeader>
           <ModalBody>
             <Row className="g-3">
               <Col md={10}>
@@ -3531,7 +3531,7 @@ const MixSaleForm = ({ mode = "add" }) => {
               {t("Close")}
             </Button>
             <Button color="primary" size="sm" onClick={consignToPurchase}>
-              {t("MMemo To MSale")}
+              {t("Memo To Sale")}
             </Button>
           </ModalFooter>
         </Modal>

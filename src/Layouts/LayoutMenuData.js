@@ -162,7 +162,9 @@ const Navdata = () => {
             if (trimmed.toLowerCase() === "jewelleryquotationreport" || trimmed.toLowerCase() === "jewelleryquotation report") {
                 return "Jewellery Quotation Report";
             }
-            return trimmed;
+            return trimmed
+                .replace(/^mix\s+(?=[a-z])/i, "")
+                .replace(/^general\s+(?=(purchase|sale|memo|consignment|pur|invoice))/i, "");
         };
 
         rootItems.forEach(root => {

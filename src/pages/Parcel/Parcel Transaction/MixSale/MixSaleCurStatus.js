@@ -152,7 +152,7 @@ const MixSaleCurStatus = () => {
   const companyFooter = company?.companyFooter || "Powered by SoftOnCloud";
   const printedOn = fmtDate(new Date());
 
-  document.title = `MixSaleCurStatus_${invNo || getVal(data, "InvNo", "invNo") || "Print"}`;
+  document.title = `SaleCurStatus_${invNo || getVal(data, "InvNo", "invNo") || "Print"}`;
 
   if (loading || !company) {
     return (

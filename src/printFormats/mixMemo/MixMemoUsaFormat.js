@@ -59,7 +59,7 @@ const MixMemoUsaFormat = ({
   company,
   logoUrl,
   isCurrentStatus,
-  title = "GENERAL MEMO",
+  title = "MEMO",
   curStatusPageSize = CUR_STATUS_PAGE_SIZE_DEFAULT
 }) => {
   // Current Status page size (Mix Memo In Cur Status = 25; Mix Memo Out = 20)
