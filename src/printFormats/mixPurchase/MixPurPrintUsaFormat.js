@@ -122,7 +122,7 @@ const FS_TITLE_NOTE = 18; // MVC MixPurchasePrint_USA "GENERAL PURCHASE NOTE"
 const FS_TITLE_RETURN = 24; // MVC MixPurRtnPrint_USA "GENERAL PUR RETURN"
 const FS_ADDR = 12; // MVC .address-box div / company address lines
 const FS_TOTALS = 13; // MVC totals row
-const ROW_H = 21; // 21px row height matches MVC full-page fill with 29 full / 27 last rows
+const ROW_H = 20; // 20px row height keeps 29 full / 27 totals + signature + footer cleanly on 1 Letter page
 
 const th = {
   background: "#c0c0c0",
@@ -264,7 +264,7 @@ const MixPurPrintUsaFormat = ({
     if (useNoteMeta) {
       const metaFont = { fontSize: 11, fontFamily: "Calibri, Verdana, Arial, sans-serif" };
       return (
-        <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: "12px 0" }}>
+        <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: "8px 0" }}>
           <table
             className="mix-pur-meta-table"
             style={{
@@ -316,7 +316,7 @@ const MixPurPrintUsaFormat = ({
       : { fontSize: FS, fontFamily: FONT_BODY };
 
     return (
-      <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: "12px 0" }}>
+      <div className="mix-pur-table-wrap mix-pur-meta-table-wrap" style={{ margin: isCompactUsa ? "8px 0" : "12px 0" }}>
         <table
           className="mix-pur-meta-table"
           style={{
@@ -366,7 +366,7 @@ const MixPurPrintUsaFormat = ({
       borderBottom: "1px solid #000",
       fontFamily: FONT_BODY,
       fontSize: totalCellSize,
-      padding: "4px 6px"
+      padding: isCompactUsa ? "3px 6px" : "4px 6px"
     };
     const finalDisplayAmt = Number(getVal(data, "FinalAmount", "finalAmount")) || totals.amount || 0;
 
@@ -398,14 +398,14 @@ const MixPurPrintUsaFormat = ({
             verticalAlign: "top"
           }}
         >
-          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: 1.3 }}>Sub Total</div>
-          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: 1.3 }}>Charges</div>
-          <div style={{ fontWeight: "bold", fontSize: totalCellSize, fontFamily: FONT_BODY, marginTop: 10, lineHeight: 1.3 }}>TOTAL</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>Sub Total</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>Charges</div>
+          <div style={{ fontWeight: "bold", fontSize: totalCellSize, fontFamily: FONT_BODY, marginTop: isCompactUsa ? 6 : 10, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>TOTAL</div>
         </td>
         <td style={{ ...totalCell, width: colWidths[6], textAlign: "right", verticalAlign: "top", paddingRight: 6 }}>
-          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: 1.3 }}>{fmtNum(totals.amount, 2)}</div>
-          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: 1.3 }}>&nbsp;</div>
-          <div style={{ fontWeight: isCompactUsa ? "normal" : "bold", fontSize: totalCellSize, fontFamily: FONT_BODY, marginTop: 10, lineHeight: 1.3 }}>
+          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>{fmtNum(totals.amount, 2)}</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: totalCellSize, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>&nbsp;</div>
+          <div style={{ fontWeight: isCompactUsa ? "normal" : "bold", fontSize: totalCellSize, fontFamily: FONT_BODY, marginTop: isCompactUsa ? 6 : 10, lineHeight: isCompactUsa ? 1.25 : 1.3 }}>
             {fmtNum(finalDisplayAmt, 2)}
           </div>
         </td>
@@ -415,7 +415,7 @@ const MixPurPrintUsaFormat = ({
 
   const renderHeader = () => (
     <>
-      <table className="mix-pur-header-table" style={{ width: "100%", paddingBottom: 6, fontFamily: FONT_BODY, fontSize: FS }}>
+      <table className="mix-pur-header-table" style={{ width: "100%", paddingBottom: isCompactUsa ? 4 : 6, fontFamily: FONT_BODY, fontSize: FS }}>
         <tbody>
           <tr>
             <td className="mix-pur-logo-cell" style={{ width: "13%", verticalAlign: "top", paddingRight: 8 }}>
@@ -423,7 +423,7 @@ const MixPurPrintUsaFormat = ({
                 <img
                   src={logoUrl}
                   alt="Logo"
-                  style={{ width: 90, maxWidth: "100%", height: "auto", objectFit: "contain", display: "block" }}
+                  style={{ width: isCompactUsa ? 82 : 90, maxWidth: "100%", maxHeight: isCompactUsa ? 80 : "none", height: "auto", objectFit: "contain", display: "block" }}
                 />
               ) : null}
             </td>
@@ -522,7 +522,7 @@ const MixPurPrintUsaFormat = ({
         </tbody>
       </table>
 
-      <table className="mix-pur-address-table" style={{ width: "100%", marginTop: 6, fontFamily: FONT_BODY, fontSize: FS }}>
+      <table className="mix-pur-address-table" style={{ width: "100%", marginTop: isCompactUsa ? 4 : 6, fontFamily: FONT_BODY, fontSize: FS }}>
         <tbody>
           <tr>
             <td className="mix-pur-address-cell" style={{ width: "50%", paddingRight: 20 }}>
@@ -531,8 +531,8 @@ const MixPurPrintUsaFormat = ({
                 style={{
                   border: "1px solid #000",
                   borderRadius: 10,
-                  padding: "8px 14px 10px 10px",
-                  minHeight: isCompactUsa ? 108 : 125,
+                  padding: isCompactUsa ? "6px 14px 6px 10px" : "8px 14px 10px 10px",
+                  minHeight: isCompactUsa ? 92 : 125,
                   height: "auto",
                   boxSizing: "border-box",
                   margin: 0,
@@ -562,19 +562,19 @@ const MixPurPrintUsaFormat = ({
                   style={{
                     fontSize: isCompactUsa ? 11.5 : FS,
                     letterSpacing: "0.6px",
-                    marginBottom: 5,
+                    marginBottom: isCompactUsa ? 3 : 5,
                     fontFamily: FONT_BODY
                   }}
                 >
                   {getVal(data, "PartyName", "partyName")}
                 </div>
-                <div className="mix-pur-addr-line" style={{ lineHeight: 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+                <div className="mix-pur-addr-line" style={{ lineHeight: isCompactUsa ? 1.35 : 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: isCompactUsa ? 2 : 4, fontFamily: FONT_BODY }}>
                   {getVal(data, "AddressLine1", "addressLine1")}
                 </div>
-                <div className="mix-pur-addr-line" style={{ lineHeight: 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+                <div className="mix-pur-addr-line" style={{ lineHeight: isCompactUsa ? 1.35 : 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: isCompactUsa ? 2 : 4, fontFamily: FONT_BODY }}>
                   {getVal(data, "AddressLine2", "addressLine2")}
                 </div>
-                <div className="mix-pur-addr-line" style={{ lineHeight: 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: 4, fontFamily: FONT_BODY }}>
+                <div className="mix-pur-addr-line" style={{ lineHeight: isCompactUsa ? 1.35 : 1.5, fontSize: isCompactUsa ? 9.5 : FS_ADDR, marginBottom: isCompactUsa ? 2 : 4, fontFamily: FONT_BODY }}>
                   {getVal(data, "AddressLine3", "addressLine3")}
                 </div>
               </fieldset>
@@ -660,7 +660,7 @@ const MixPurPrintUsaFormat = ({
             overflow: visible !important;
           }
           .mix-pur-format-root .mix-pur-meta-table-wrap {
-            margin: 10px 0 !important;
+            margin: 8px 0 !important;
           }
           .mix-pur-format-root .mix-pur-meta-table,
           .mix-pur-format-root .mix-pur-item-table {
@@ -670,18 +670,18 @@ const MixPurPrintUsaFormat = ({
           .mix-pur-format-root .mix-pur-meta-table th,
           .mix-pur-format-root .mix-pur-meta-table td {
             height: auto !important;
-            min-height: 22px !important;
-            padding: 3px 6px !important;
-            line-height: 1.25 !important;
+            min-height: 18px !important;
+            padding: 2px 6px !important;
+            line-height: 1.2 !important;
             border: 1px solid #000 !important;
           }
           .mix-pur-format-root .mix-pur-item-row td.mix-pur-desc-cell,
           .mix-pur-format-root .mix-pur-item-row td.mix-pur-stock-cell {
             height: ${ROW_H}px !important;
             max-height: none !important;
-            line-height: 1.2 !important;
-            padding-top: 2px !important;
-            padding-bottom: 2px !important;
+            line-height: 1.15 !important;
+            padding-top: 1.5px !important;
+            padding-bottom: 1.5px !important;
             white-space: normal !important;
             overflow-wrap: anywhere !important;
             word-break: normal !important;
@@ -851,7 +851,7 @@ const MixPurPrintUsaFormat = ({
               </table>
             </div>
 
-            <div className="mix-pur-signature" style={{ marginTop: 14, fontFamily: FONT_BODY }}>
+            <div className="mix-pur-signature" style={{ marginTop: isCompactUsa ? 10 : 14, fontFamily: FONT_BODY }}>
               <span style={{ fontSize: isCompactUsa ? 10.5 : FS, fontFamily: FONT_BODY }}>Signature:</span>
               <span
                 style={{
@@ -869,7 +869,7 @@ const MixPurPrintUsaFormat = ({
               className="mix-pur-footer"
               style={{
                 width: "100%",
-                marginTop: isCompactUsa ? 24 : 28,
+                marginTop: isCompactUsa ? 18 : 28,
                 fontFamily: FONT_BODY,
                 fontSize: isCompactUsa ? 10 : FS
               }}
