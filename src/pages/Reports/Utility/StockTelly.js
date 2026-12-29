@@ -43,13 +43,22 @@ const TABLE_COLUMNS = [
 
 const EXPORT_COLUMNS = TABLE_COLUMNS.filter(col => col.key !== "ItemCode");
 
-const MvcSwalResult = ({ open, type, title, text, confirmText, onClose }) => {
+const MvcSwalResult = ({ open, type, title, text, skippedLots = [], confirmText, onClose }) => {
     const isSuccess = type === "success";
-    const iconColor = isSuccess ? "#0ab39c" : "#f06548";
-    const iconBorder = isSuccess ? "rgba(10, 179, 156, 0.3)" : "#f06548";
+    const isWarning = type === "warning";
+    const hasSkipped = Array.isArray(skippedLots) && skippedLots.length > 0;
+    const iconColor = isSuccess ? "#0ab39c" : isWarning ? "#f7b84b" : "#f06548";
+    const iconBorder = isSuccess ? "rgba(10, 179, 156, 0.3)" : isWarning ? "rgba(247, 184, 75, 0.45)" : "#f06548";
 
     return (
-        <Modal isOpen={open} toggle={onClose} centered className="modal-dialog-centered" contentClassName="border-0 shadow" style={{ maxWidth: 440 }}>
+        <Modal
+            isOpen={open}
+            toggle={onClose}
+            centered
+            className="modal-dialog-centered"
+            contentClassName="border-0 shadow"
+            style={{ maxWidth: hasSkipped ? 580 : 440 }}
+        >
             <ModalBody className="p-4 text-center">
                 <div
                     className="mx-auto mb-3 d-flex align-items-center justify-content-center"
@@ -68,7 +77,31 @@ const MvcSwalResult = ({ open, type, title, text, confirmText, onClose }) => {
                     {isSuccess ? "✓" : "!"}
                 </div>
                 <h2 className="fw-semibold mb-2" style={{ fontSize: 22, color: "#495057" }}>{title}</h2>
-                {text ? <p className="text-muted mb-4 fs-16" style={{ whiteSpace: "pre-line" }}>{text}</p> : <div className="mb-4" />}
+                {text ? <p className="text-muted mb-3 fs-16" style={{ whiteSpace: "pre-line" }}>{text}</p> : <div className="mb-3" />}
+                {hasSkipped ? (
+                    <div
+                        className="alert alert-warning text-start mb-4 p-3"
+                        style={{ maxHeight: 240, overflowY: "auto", fontSize: 13 }}
+                    >
+                        <div className="fw-semibold mb-2">
+                            Not Imported Lots ({skippedLots.length}):
+                        </div>
+                        <ul className="mb-0 ps-3">
+                            {skippedLots.map((item, idx) => {
+                                const rowNo = item.RowNo ?? item.rowNo;
+                                const lotNo = item.LotNo ?? item.lotNo ?? "";
+                                const reason = item.Reason ?? item.reason ?? "";
+                                return (
+                                    <li key={`${rowNo}-${lotNo}-${idx}`} className="mb-1">
+                                        {rowNo ? <span className="fw-semibold">Row {rowNo}: </span> : null}
+                                        <span className="fw-semibold">{lotNo}</span>
+                                        {reason ? <span className="text-muted"> — {reason}</span> : null}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                ) : null}
                 <button type="button" className="btn btn-success" onClick={onClose}>{confirmText}</button>
             </ModalBody>
         </Modal>
@@ -261,7 +294,7 @@ const StockTelly = () => {
     const [importFilters, setImportFilters] = useState({});
     const [importModalOpen, setImportModalOpen] = useState(false);
     const [file, setFile] = useState(null);
-    const [resultModal, setResultModal] = useState({ open: false, type: "success", title: "", text: "", reloadOnClose: false });
+    const [resultModal, setResultModal] = useState({ open: false, type: "success", title: "", text: "", skippedLots: [], reloadOnClose: false });
 
     const selectStyles = {
         control: (provided, state) => ({
@@ -421,6 +454,7 @@ const StockTelly = () => {
             });
             if (response?.success === true || response?.Success === true) {
                 const importedList = response?.Data || response?.data || [];
+                const skippedLots = response?.SkippedLots || response?.skippedLots || [];
                 setImportRows(importedList);
                 setAppliedLotFilter({ filters: activeFilters, lotNo: activeLotNo });
                 setImportFilters({});
@@ -428,16 +462,21 @@ const StockTelly = () => {
                 setFile(null);
                 setResultModal({
                     open: true,
-                    type: "success",
-                    title: t("Excel Import Success!"),
-                    text: `${importedList.length} ${importedList.length === 1 ? t("record") : t("records")} ${t("imported successfully.")}`
+                    type: skippedLots.length > 0 ? "warning" : "success",
+                    title: skippedLots.length > 0 ? t("Excel Import Completed with Alert") : t("Excel Import Success!"),
+                    text:
+                        skippedLots.length > 0
+                            ? `${importedList.length} ${importedList.length === 1 ? t("record") : t("records")} ${t("imported successfully.")}\n${skippedLots.length} ${skippedLots.length === 1 ? t("lot was") : t("lots were")} ${t("not imported.")}`
+                            : `${importedList.length} ${importedList.length === 1 ? t("record") : t("records")} ${t("imported successfully.")}`,
+                    skippedLots
                 });
             } else {
                 setResultModal({
                     open: true,
                     type: "error",
                     title: t("Warning"),
-                    text: extractErrorMessage(response, t("Import failed."))
+                    text: extractErrorMessage(response, t("Import failed.")),
+                    skippedLots: []
                 });
             }
         } catch (err) {
@@ -445,7 +484,8 @@ const StockTelly = () => {
                 open: true,
                 type: "error",
                 title: t("Warning"),
-                text: extractErrorMessage(err, t("Import failed."))
+                text: extractErrorMessage(err, t("Import failed.")),
+                skippedLots: []
             });
         } finally {
             setBusy(false);
@@ -804,10 +844,11 @@ const StockTelly = () => {
                 type={resultModal.type}
                 title={resultModal.title}
                 text={resultModal.text}
+                skippedLots={resultModal.skippedLots}
                 confirmText={t("OK")}
                 onClose={() => {
                     const shouldReload = resultModal.reloadOnClose;
-                    setResultModal({ open: false, type: "success", title: "", text: "", reloadOnClose: false });
+                    setResultModal({ open: false, type: "success", title: "", text: "", skippedLots: [], reloadOnClose: false });
                     if (shouldReload) {
                         setStockRows([]);
                         setImportRows([]);
