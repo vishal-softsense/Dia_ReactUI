@@ -12,6 +12,7 @@ import {
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import PaymentStatusBadge, { resolvePaymentSummary } from "../../../../Components/Common/PaymentStatusBadge";
 import TableContainer from "../../../../Components/Common/TableContainer";
 import { exportToExcel } from "../../../../helpers/excel_helper";
 import {
@@ -180,27 +181,10 @@ const SolitaireSaleReturnList = () => {
     if (!result?.success) toast.error(t("Failed to generate Excel file."));
   };
 
-  const statusBadge = (status, per) => {
-    const s = String(status || "").trim().toUpperCase();
-    if (s === "PAID") return <span className="badge bg-success-subtle text-success">{t("Fully Paid")}</span>;
-    if (s === "UNPAID") return <span className="badge bg-danger-subtle text-danger">{t("UNPAID")}</span>;
-    const pct = Math.floor(Number(per) || 0);
-    return (
-      <div>
-        <span className="badge bg-warning-subtle text-warning">
-          {t("Partially Paid")} ({pct}%)
-        </span>
-        <div className="progress progress-sm mt-1" style={{ height: 4 }}>
-          <div className="progress-bar bg-info" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-    );
-  };
-
   const invBadge = (row) => {
     const inv = getInvNo(row);
     const code = getVal(row, "code");
-    const s = String(getVal(row, "Status") || "").trim().toUpperCase();
+    const s = resolvePaymentSummary(row).statusUpper;
     const cls =
       s === "PAID"
         ? "bg-success-subtle text-success"
@@ -346,13 +330,19 @@ const SolitaireSaleReturnList = () => {
       {
         header: t("Payment Status"),
         accessorKey: "Status",
-        accessorFn: (row) => getVal(row, "Status"),
+        accessorFn: (row) => resolvePaymentSummary(row).statusUpper,
         enableColumnFilter: true,
         filterFn: customStringFilterFn,
-        cell: ({ row }) => statusBadge(getVal(row.original, "Status"), getVal(row.original, "per"))
+        cell: ({ row }) => (
+          <PaymentStatusBadge
+            row={row.original}
+            currencySymbol={masterSymbol}
+            showPartialReturnStatuses={false}
+          />
+        )
       }
     ],
-    [t, masterAmtHeader, stockAmtHeader, formatCarat, navigate]
+    [t, masterAmtHeader, stockAmtHeader, masterSymbol, formatCarat, navigate]
   );
 
   document.title = `${t("Sale Return List")} | DiaJewSoft`;
