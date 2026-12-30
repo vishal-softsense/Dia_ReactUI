@@ -219,7 +219,7 @@ const PaymentStatusBadge = ({
     };
   }, [open]);
 
-  const renderBadgeContent = () => {
+  const renderBadgeContent = (hidePartialPaid = false) => {
     const s = summary.statusUpper;
     if (s === "PAID") {
       return <span className="badge bg-success-subtle text-success">{t("Fully Paid")}</span>;
@@ -238,6 +238,13 @@ const PaymentStatusBadge = ({
     }
     if (s === "UNPAID") {
       return <span className="badge bg-danger-subtle text-danger">{t("UNPAID")}</span>;
+    }
+
+    if (hidePartialPaid) {
+      if (showPartialReturnStatuses && s === "PARTIALPAID_PARTIALRETURN") {
+        return <span className="badge bg-warning-subtle text-warning">{t("Partial Return")}</span>;
+      }
+      return null;
     }
 
     const pct = summary.effectivePct;
@@ -282,6 +289,7 @@ const PaymentStatusBadge = ({
 
   const hasReturnBreakdown =
     summary.returnedAmt > 0 || summary.statusUpper.includes("RETURN");
+  const popupBadge = renderBadgeContent(true);
 
   return (
     <div
@@ -340,7 +348,7 @@ const PaymentStatusBadge = ({
                   </div>
                 )}
               </div>
-              <div className="flex-shrink-0">{renderBadgeContent()}</div>
+              {popupBadge && <div className="flex-shrink-0">{popupBadge}</div>}
             </div>
 
             <div className="d-flex flex-column gap-1">
