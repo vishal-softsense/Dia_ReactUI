@@ -15,6 +15,7 @@ import {
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import PaymentStatusBadge, { resolvePaymentSummary } from "../../../../Components/Common/PaymentStatusBadge";
 import TableContainer from "../../../../Components/Common/TableContainer";
 import { exportToExcel } from "../../../../helpers/excel_helper";
 import {
@@ -152,25 +153,28 @@ const MixPurchaseList = () => {
   // Pre-format display fields once per fetch so React Table doesn't recompute on every render/sort/filter
   const tableRows = useMemo(
     () =>
-      rows.map((r) => ({
-        _raw: r,
-        _code: getVal(r, "code"),
-        _invNo: getInvNo(r),
-        _billNo: getVal(r, "BillNo"),
-        _date: fmtDate(getVal(r, "Date")),
-        _invType: getVal(r, "InvType"),
-        _subType: getVal(r, "Subtype"),
-        _category: getVal(r, "Category"),
-        _party: getVal(r, "Party"),
-        _carats: formatCarat(getVal(r, "Carats")),
-        _amount: fmtNum(getVal(r, "Amount")),
-        _symbol: getVal(r, "Symbol"),
-        _masterAmt: fmtNum(getVal(r, "MasterCurrencyAmount")),
-        _stockAmt: fmtNum(getVal(r, "StockCurrencyAmount")),
-        _dueDate: fmtDate(getVal(r, "DueDate")),
-        _status: getVal(r, "Status"),
-        _per: getVal(r, "per")
-      })),
+      rows.map((r) => {
+        const norm = resolvePaymentSummary(r);
+        return {
+          _raw: r,
+          _code: getVal(r, "code"),
+          _invNo: getInvNo(r),
+          _billNo: getVal(r, "BillNo"),
+          _date: fmtDate(getVal(r, "Date")),
+          _invType: getVal(r, "InvType"),
+          _subType: getVal(r, "Subtype"),
+          _category: getVal(r, "Category"),
+          _party: getVal(r, "Party"),
+          _carats: formatCarat(getVal(r, "Carats")),
+          _amount: fmtNum(getVal(r, "Amount")),
+          _symbol: getVal(r, "Symbol"),
+          _masterAmt: fmtNum(getVal(r, "MasterCurrencyAmount")),
+          _stockAmt: fmtNum(getVal(r, "StockCurrencyAmount")),
+          _dueDate: fmtDate(getVal(r, "DueDate")),
+          _status: norm.statusUpper,
+          _per: norm.perDisplay
+        };
+      }),
     [rows, formatCarat]
   );
 
@@ -228,39 +232,16 @@ const MixPurchaseList = () => {
       fmtNum(getVal(r, "MasterCurrencyAmount")),
       fmtNum(getVal(r, "StockCurrencyAmount")),
       fmtDate(getVal(r, "DueDate")),
-      getVal(r, "Status")
+      resolvePaymentSummary(r).statusUpper
     ]);
     const result = await exportToExcel(headers, excelRows, "MixPurchaseList", "MixPurchaseList");
     if (!result?.success) toast.error(t("Failed to generate Excel file."));
   };
 
-  const statusBadge = (status, per) => {
-    const s = String(status || "").trim().toUpperCase();
-    if (s === "PAID") return <span className="badge bg-success-subtle text-success">{t("Fully Paid")}</span>;
-    if (s === "PAID_PARTIALRETURN") return <span className="badge bg-success-subtle text-success">{t("Paid & Partial Return")}</span>;
-    if (s === "RETURNED") return <span className="badge bg-secondary-subtle text-secondary">{t("Fully Returned")}</span>;
-    if (s === "RETURNED_PAID") return <span className="badge bg-primary-subtle text-primary">{t("Returned (Refund Due)")}</span>;
-    if (s === "PARTIALRETURN") return <span className="badge bg-warning-subtle text-warning">{t("Partial Return")}</span>;
-    if (s === "UNPAID") return <span className="badge bg-danger-subtle text-danger">{t("UNPAID")}</span>;
-    const pct = Math.floor(Number(per) || 0);
-    const label =
-      s === "PARTIALPAID_PARTIALRETURN"
-        ? `${t("Partial Paid")} (${pct}%) & ${t("Partial Return")}`
-        : `${t("Partially Paid")} (${pct}%)`;
-    return (
-      <div>
-        <span className="badge bg-warning-subtle text-warning">{label}</span>
-        <div className="progress progress-sm mt-1" style={{ height: 4 }}>
-          <div className="progress-bar bg-info" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-    );
-  };
-
   const invBadge = (row) => {
     const inv = getInvNo(row);
     const code = getVal(row, "code");
-    const s = String(getVal(row, "Status") || "").trim().toUpperCase();
+    const s = resolvePaymentSummary(row).statusUpper;
     const cls =
       s === "PAID" || s === "PAID_PARTIALRETURN"
         ? "bg-success-subtle text-success"
@@ -460,10 +441,17 @@ const MixPurchaseList = () => {
         filterFn: customStringFilterFn,
         className: "text-center",
         minWidth: "140px",
-        cell: ({ row }) => statusBadge(row.original._status, row.original._per)
+        cell: ({ row }) => (
+          <PaymentStatusBadge
+            row={row.original._raw}
+            status={row.original._status}
+            per={row.original._per}
+            currencySymbol={masterSymbol}
+          />
+        )
       }
     ],
-    [t, masterAmtHeader, stockAmtHeader, navigate]
+    [t, masterAmtHeader, stockAmtHeader, masterSymbol, navigate]
   );
 
   document.title = `${t("Purchase List")} | DiaJewSoft`;
