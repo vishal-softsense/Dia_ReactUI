@@ -1655,17 +1655,41 @@ const SolitaireSaleReport = () => {
         const stockTDep = getRowVal(stock, "TDep", "tDep");
         const stockTabPer = getRowVal(stock, "TabPer", "tabPer");
         const stockRemarks = getRowVal(stock, "Remarks", "remarks");
+        const stockKapan = getRowVal(stock, "Kapan", "kapan");
+        const stockPacket = getRowVal(stock, "Packet", "packet");
+        const cleanRef = (val) => {
+          const s = String(val ?? "").trim();
+          return !s || s === "0" ? "" : s;
+        };
+        const rawRowDiam = getRowVal(row, "Diam", "diam");
+        const cleanDiam = (val) => {
+          const s = String(val ?? "").trim();
+          return !s || s === "0" ? "" : s;
+        };
+        const posNum = (val) => {
+          const n = Number(val);
+          return Number.isFinite(n) && n > 0 ? n : "";
+        };
 
         return {
           ...row,
+          MfgSeriesID:
+            cleanRef(getRowVal(row, "MfgSeriesID", "mfgSeriesID")) ||
+            cleanRef(stockKapan) ||
+            cleanRef(getRowVal(row, "MfgPacketID", "mfgPacketID")) ||
+            cleanRef(stockPacket) ||
+            cleanRef(getRowVal(row, "Item", "item", "LotNo", "lotNo")),
           LABComments: getRowVal(row, "LABComments", "LabComments", "labComments") || stockComments || "",
-          Diam: getRowVal(row, "Diam", "diam") || stockDiam || "",
+          L: posNum(getRowVal(row, "L", "l", "Length", "length")) || posNum(getRowVal(stock, "L", "l", "Length", "length")),
+          W: posNum(getRowVal(row, "W", "w", "Width", "width")) || posNum(getRowVal(stock, "W", "w", "Width", "width")),
+          D: posNum(getRowVal(row, "D", "d", "Depth", "depth")) || posNum(getRowVal(stock, "D", "d", "Depth", "depth")),
+          Diam: cleanDiam(rawRowDiam) || cleanDiam(stockDiam),
           TotDepth:
-            getRowVal(row, "TotDepth", "totDepth") ||
-            (stockTDep !== "" && Number(stockTDep) !== 0 ? stockTDep : ""),
+            posNum(getRowVal(row, "TotDepth", "totDepth")) ||
+            posNum(stockTDep),
           TablePer:
-            getRowVal(row, "TablePer", "tablePer") ||
-            (stockTabPer !== "" && Number(stockTabPer) !== 0 ? stockTabPer : ""),
+            posNum(getRowVal(row, "TablePer", "tablePer")) ||
+            posNum(stockTabPer),
           Remarks: getRowVal(row, "Remarks", "remarks") || invDesc || stockRemarks || ""
         };
       });

@@ -1262,7 +1262,7 @@ const SolitairePurchaseReport = () => {
                           {t("PurchaseReport Print")}
                         </DropdownItem>
                         <DropdownItem onClick={handleSolitairePurchaseReportPrint}>
-                          {t("Solitaire Purchase Report Print")}
+                          {t("Solitaire Stock Purchase Report Print")}
                         </DropdownItem>
                         <DropdownItem onClick={handleExportReportExcel}>
                           {t("Solitaire Purchase Export Report Print")}

@@ -76,26 +76,60 @@ const getItemNum = (item, ...keys) => {
     return null;
 };
 
+const pickNonZeroText = (val) => {
+    if (val === null || val === undefined) return "";
+    const text = String(val).trim();
+    if (!text || text === "0") return "";
+    return text;
+};
+
+const pickDimVal = (primary, parsed) => {
+    const n = toNumOrNull(primary);
+    if (n !== null && n > 0) return n;
+    const pn = toNumOrNull(parsed);
+    if (pn !== null && pn > 0) return pn;
+    return pickNonZeroText(primary) || pickNonZeroText(parsed);
+};
+
 const parseCvdDiam = (diam) => {
     let lVal = "";
     let wVal = "";
     let dVal = "";
-    if (!diam || !String(diam).trim()) return { lVal, wVal, dVal };
+    const raw = pickNonZeroText(diam);
+    if (!raw) return { lVal, wVal, dVal };
     try {
-        const depthSplit = String(diam).split(/[*xX]/);
+        const cleanDim = (s) => {
+            const t = String(s || "").trim();
+            const n = toNumOrNull(t);
+            if (n !== null && n <= 0) return "";
+            return t;
+        };
+
+        const depthSplit = raw.split(/[*xX×/]/);
         if (depthSplit.length === 2) {
-            dVal = depthSplit[1].trim();
-            const lwSplit = depthSplit[0].split("-");
+            const lwSplit = depthSplit[0].split("-").filter((p) => p.trim() !== "");
             if (lwSplit.length === 2) {
-                lVal = lwSplit[0].trim();
-                wVal = lwSplit[1].trim();
-            } else if (lwSplit.length === 1) {
-                lVal = lwSplit[0].trim();
+                lVal = cleanDim(lwSplit[0]);
+                wVal = cleanDim(lwSplit[1]);
+                dVal = cleanDim(depthSplit[1]);
+            } else {
+                lVal = cleanDim(depthSplit[0]);
+                wVal = cleanDim(depthSplit[1]);
             }
-        } else if (depthSplit.length === 3) {
-            lVal = depthSplit[0].trim();
-            wVal = depthSplit[1].trim();
-            dVal = depthSplit[2].trim();
+        } else if (depthSplit.length >= 3) {
+            lVal = cleanDim(depthSplit[0]);
+            wVal = cleanDim(depthSplit[1]);
+            dVal = cleanDim(depthSplit[2]);
+        } else {
+            const dashParts = raw.split("-").filter((p) => p.trim() !== "");
+            if (dashParts.length >= 3) {
+                lVal = cleanDim(dashParts[0]);
+                wVal = cleanDim(dashParts[1]);
+                dVal = cleanDim(dashParts[2]);
+            } else if (dashParts.length === 2) {
+                lVal = cleanDim(dashParts[0]);
+                wVal = cleanDim(dashParts[1]);
+            }
         }
     } catch {
         /* ignore parse errors — match MVC */
@@ -373,7 +407,10 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
             excelRow.font = { name: "Arial", size: 10 };
 
             excelRow.getCell(1).value = getCol(row, "CertificateNo", "CertNo", "ReportNo");
-            excelRow.getCell(2).value = getCol(row, "MfgSeriesID", "ClientRef");
+            excelRow.getCell(2).value =
+                pickNonZeroText(getCol(row, "MfgSeriesID", "ClientRef", "Kapan", "kapan")) ||
+                pickNonZeroText(getCol(row, "MfgPacketID", "Packet", "packet")) ||
+                pickNonZeroText(getCol(row, "Lotno", "LotNo", "Item", "item"));
             excelRow.getCell(3).value = getCol(row, "ShapeId", "Shapeid", "Shape","shp");
             // Size = SizeId (size grade from report row)
             excelRow.getCell(4).value = getCol(row, "SizeId", "sizeId", "Sizeid", "SizeID");
@@ -389,10 +426,11 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
             excelRow.getCell(12).value = extractGrowthAbbrev(
                 getCol(row, "LABComments", "LabComments", "labComments", "RoughId")
             );
-            excelRow.getCell(13).value = getCol(row, "Length", "L", "Dia");
-            excelRow.getCell(14).value = getCol(row, "Width", "W");
+            const diamParsed = parseCvdDiam(getCol(row, "Diam", "diam"));
+            setNumCell(excelRow.getCell(13), pickDimVal(getCol(row, "Length", "L", "Dia"), diamParsed.lVal), 2);
+            setNumCell(excelRow.getCell(14), pickDimVal(getCol(row, "Width", "W"), diamParsed.wVal), 2);
 
-            setNumCell(excelRow.getCell(15), getCol(row, "Depth", "D", "TotDepth"), 2);
+            setNumCell(excelRow.getCell(15), pickDimVal(getCol(row, "Depth", "D"), diamParsed.dVal), 2);
             setNumCell(excelRow.getCell(16), getCol(row, "TotDepth", "TotalDepthPer", "T.Dep.", "DepthPer", "Depth%"), 2);
             excelRow.getCell(17).value = getCol(row, "TablePer", "Tab.", "Table");
 
@@ -438,7 +476,11 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
 
-        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        const hasClientRef = items.some((r) => Boolean(
+            pickNonZeroText(getCol(r, "MfgSeriesID", "ClientRef", "Kapan", "kapan")) ||
+            pickNonZeroText(getCol(r, "MfgPacketID", "Packet", "packet")) ||
+            pickNonZeroText(getCol(r, "Lotno", "LotNo", "Item", "item"))
+        ));
         total.getCell(1).value = {
             formula: hasClientRef
                 ? `"Total: " & COUNTA(B2:B${lastDataRow})`
@@ -551,7 +593,10 @@ export const exportSolitaireSaleReportExcel = async (
             excelRow.font = { name: "Arial", size: 10 };
 
             excelRow.getCell(1).value = getCol(row, "CertificateNo", "CertNo", "ReportNo");
-            excelRow.getCell(2).value = getCol(row, "MfgSeriesID", "ClientRef");
+            excelRow.getCell(2).value =
+                pickNonZeroText(getCol(row, "MfgSeriesID", "ClientRef", "Kapan", "kapan")) ||
+                pickNonZeroText(getCol(row, "MfgPacketID", "Packet", "packet")) ||
+                pickNonZeroText(getCol(row, "Lotno", "LotNo", "Item", "item"));
             excelRow.getCell(3).value = getCol(row, "ShapeId", "Shapeid", "Shape", "shp");
             // Size = SizeId (size grade from report row)
             excelRow.getCell(4).value = getCol(row, "SizeId", "sizeId", "Sizeid", "SizeID");
@@ -567,10 +612,10 @@ export const exportSolitaireSaleReportExcel = async (
                 getCol(row, "LABComments", "LabComments", "labComments", "Comments", "comments", "RoughId")
             );
             const diamParsed = parseCvdDiam(getCol(row, "Diam", "diam"));
-            excelRow.getCell(13).value = getCol(row, "Length", "L") || diamParsed.lVal || getCol(row, "Dia");
-            excelRow.getCell(14).value = getCol(row, "Width", "W") || diamParsed.wVal;
+            setNumCell(excelRow.getCell(13), pickDimVal(getCol(row, "Length", "L", "Dia"), diamParsed.lVal), 2);
+            setNumCell(excelRow.getCell(14), pickDimVal(getCol(row, "Width", "W"), diamParsed.wVal), 2);
 
-            setNumCell(excelRow.getCell(15), getCol(row, "Depth", "D") || diamParsed.dVal, 2);
+            setNumCell(excelRow.getCell(15), pickDimVal(getCol(row, "Depth", "D"), diamParsed.dVal), 2);
             setNumCell(excelRow.getCell(16), getCol(row, "TotDepth", "TotalDepthPer", "T.Dep.", "DepthPer", "Depth%", "TDep", "tDep"), 2);
             excelRow.getCell(17).value = getCol(row, "TablePer", "Tab.", "Table", "TabPer", "tabPer");
 
@@ -616,7 +661,11 @@ export const exportSolitaireSaleReportExcel = async (
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
 
-        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        const hasClientRef = items.some((r) => Boolean(
+            pickNonZeroText(getCol(r, "MfgSeriesID", "ClientRef", "Kapan", "kapan")) ||
+            pickNonZeroText(getCol(r, "MfgPacketID", "Packet", "packet")) ||
+            pickNonZeroText(getCol(r, "Lotno", "LotNo", "Item", "item"))
+        ));
         total.getCell(1).value = {
             formula: hasClientRef
                 ? `"Total: " & COUNTA(B2:B${lastDataRow})`
@@ -867,7 +916,11 @@ export const exportPurchaseReportPrintExcel = async (items = [], fileName = "Pur
         const totalRowNum = items.length + 2;
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
-        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        const hasClientRef = items.some((r) => Boolean(
+            pickNonZeroText(getCol(r, "MfgSeriesID", "ClientRef", "Kapan", "kapan")) ||
+            pickNonZeroText(getCol(r, "MfgPacketID", "Packet", "packet")) ||
+            pickNonZeroText(getCol(r, "Lotno", "LotNo", "Item", "item"))
+        ));
         total.getCell(1).value = {
             formula: hasClientRef
                 ? `"Total: " & COUNTA(B2:B${lastDataRow})`
