@@ -88,10 +88,10 @@ const MixPurchasePrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // Save as PDF: MixPur_{InvNo}_{Party}.pdf
+  // Save as PDF: Purchase_{InvNo}_{Party}.pdf
   const pdfFileName = partyDisplay
-    ? `MixPur_${invDisplay}_${partyDisplay}`
-    : `MixPur_${invDisplay || "Print"}`;
+    ? `Purchase_${invDisplay}_${partyDisplay}`
+    : `Purchase_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     const prevTitle = document.title;
@@ -154,7 +154,7 @@ const MixPurchasePrintView = () => {
               border: "1px solid #dee2e6",
               borderRadius: 8,
               width: "100%",
-              maxWidth: 860,
+              maxWidth: 800,
               margin: "0 auto",
               boxShadow: "0 2px 8px rgba(0,0,0,0.06)"
             }}
@@ -178,7 +178,7 @@ const MixPurchasePrintView = () => {
                 totals={totals}
                 company={company}
                 logoUrl={logoUrl}
-                heading="GENERAL PURCHASE NOTE"
+                heading="PURCHASE NOTE"
                 variant="note"
               />
             )}
@@ -234,7 +234,7 @@ const MixPurchasePrintView = () => {
             border-right: 1px solid #000 !important;
           }
           .mix-pur-print-sheet .mix-pur-item-row td {
-            height: auto;
+            height: 20px;
             min-height: 20px;
             vertical-align: middle;
             border-left: 1px solid #000 !important;
@@ -262,7 +262,7 @@ const MixPurchasePrintView = () => {
           @media print {
             @page {
               size: ${hasAnyJewellery ? "A4 portrait" : "Letter portrait"};
-              margin: ${hasAnyJewellery ? "0" : "8mm"};
+              margin: ${hasAnyJewellery ? "0" : "7mm 8mm"};
             }
             html, body {
               background: #fff !important;
@@ -313,7 +313,6 @@ const MixPurchasePrintView = () => {
               box-sizing: border-box !important;
               font-family: Verdana, Arial, sans-serif !important;
               font-size: 13px !important;
-              ${hasAnyJewellery ? "" : "zoom: 0.92 !important;"}
               overflow: visible !important;
             }
             .mix-pur-print-page-block {
@@ -351,17 +350,19 @@ const MixPurchasePrintView = () => {
               border-top: none !important;
             }
             #mix-pur-print-area .mix-pur-title {
-              font-size: 18px !important;
+              font-size: 22px !important;
             }
-            #mix-pur-print-area .mix-pur-company-name,
+            #mix-pur-print-area .mix-pur-company-name {
+              font-size: 11px !important;
+            }
             #mix-pur-print-area .mix-pur-party-name {
-              font-size: 14px !important;
+              font-size: 11.5px !important;
             }
             #mix-pur-print-area .mix-pur-company-detail,
             #mix-pur-print-area .mix-pur-addr-line {
-              font-size: 12px !important;
+              font-size: 9.5px !important;
             }
-            /* MVC meta table: Calibri 16px */
+            /* MVC parcelpurchaseINV meta table: Calibri 11px */
             #mix-pur-print-area .mix-pur-meta-table {
               table-layout: fixed !important;
               width: 100% !important;
@@ -369,16 +370,16 @@ const MixPurchasePrintView = () => {
               border: 1px solid #000 !important;
               box-sizing: border-box !important;
               font-family: Calibri, Verdana, Arial, sans-serif !important;
-              font-size: 16px !important;
+              font-size: 11px !important;
             }
             #mix-pur-print-area .mix-pur-meta-table th,
             #mix-pur-print-area .mix-pur-meta-table td {
               font-family: Calibri, Verdana, Arial, sans-serif !important;
-              font-size: 16px !important;
+              font-size: 11px !important;
               height: auto !important;
-              min-height: 22px !important;
-              line-height: 1.25 !important;
-              padding: 3px 6px !important;
+              min-height: 18px !important;
+              line-height: 1.2 !important;
+              padding: 2px 6px !important;
               border: 1px solid #000 !important;
               box-sizing: border-box !important;
             }
@@ -386,11 +387,11 @@ const MixPurchasePrintView = () => {
             #mix-pur-print-area .mix-pur-meta-table td:last-child {
               border-right: 1px solid #000 !important;
             }
-            /* MVC item thead 13px / tbody 12px */
+            /* MVC item thead 10.5px / tbody 10px */
             #mix-pur-print-area .mix-pur-item-table thead th {
               font-family: Verdana, Arial, sans-serif !important;
-              font-size: 13px !important;
-              padding: 4px 2px !important;
+              font-size: 10.5px !important;
+              padding: 3px 2px !important;
               border: 1px solid #000 !important;
               background-color: #c0c0c0 !important;
               box-sizing: border-box !important;
@@ -400,12 +401,12 @@ const MixPurchasePrintView = () => {
             }
             #mix-pur-print-area .mix-pur-item-row td {
               font-family: Verdana, Arial, sans-serif !important;
-              height: auto !important;
-              min-height: 18px !important;
+              height: 20px !important;
+              min-height: 20px !important;
               max-height: none !important;
-              line-height: 1.25 !important;
-              padding-top: 2px !important;
-              padding-bottom: 2px !important;
+              line-height: 1.15 !important;
+              padding-top: 1.5px !important;
+              padding-bottom: 1.5px !important;
               padding-left: 6px !important;
               padding-right: 6px !important;
               border-left: 1px solid #000 !important;
@@ -414,8 +415,13 @@ const MixPurchasePrintView = () => {
               border-bottom: none !important;
               box-sizing: border-box !important;
             }
+            #mix-pur-print-area .mix-pur-item-row td.mix-pur-stock-cell,
+            #mix-pur-print-area .mix-pur-item-row td.mix-pur-desc-cell {
+              padding-left: 4px !important;
+              padding-right: 4px !important;
+            }
             #mix-pur-print-area .mix-pur-item-row td:not(.mix-pur-stock-cell) {
-              font-size: 12px !important;
+              font-size: 10px !important;
             }
             #mix-pur-print-area .mix-pur-item-row td.mix-pur-desc-cell,
             #mix-pur-print-area .mix-pur-item-row td.mix-pur-stock-cell {
@@ -427,9 +433,9 @@ const MixPurchasePrintView = () => {
             }
             #mix-pur-print-area .mix-pur-empty-row td {
               font-family: Verdana, Arial, sans-serif !important;
-              font-size: 12px !important;
-              height: 18px !important;
-              line-height: 1.2 !important;
+              font-size: 10px !important;
+              height: 20px !important;
+              line-height: 1.15 !important;
               padding-top: 0 !important;
               padding-bottom: 0 !important;
               padding-left: 6px !important;
@@ -484,18 +490,18 @@ const MixPurchasePrintView = () => {
             /* MVC address-box styling */
             #mix-pur-print-area .mix-pur-address-box,
             .mix-pur-print-sheet .mix-pur-address-box {
-              min-height: 125px !important;
+              min-height: 92px !important;
               height: auto !important;
               border: 1px solid #000 !important;
-              border-radius: 12px !important;
-              padding: 8px 15px 12px 10px !important;
+              border-radius: 10px !important;
+              padding: 6px 14px 6px 10px !important;
               box-sizing: border-box !important;
             }
             #mix-pur-print-area .mix-pur-address-box legend,
             .mix-pur-print-sheet .mix-pur-address-box legend {
               float: none !important;
               font-weight: bold !important;
-              font-size: 13px !important;
+              font-size: 11px !important;
               line-height: 1.2 !important;
               padding: 0 10px !important;
               width: auto !important;
@@ -506,14 +512,14 @@ const MixPurchasePrintView = () => {
             }
             #mix-pur-print-area .mix-pur-address-box div,
             .mix-pur-print-sheet .mix-pur-address-box div {
-              font-size: 12px !important;
-              line-height: 1.6 !important;
-              margin-bottom: 5px !important;
+              font-size: 9.5px !important;
+              line-height: 1.35 !important;
+              margin-bottom: 2px !important;
             }
             #mix-pur-print-area .mix-pur-party-name,
             .mix-pur-print-sheet .mix-pur-party-name {
-              font-size: 14px !important;
-              letter-spacing: 0.9px !important;
+              font-size: 11.5px !important;
+              letter-spacing: 0.6px !important;
             }
             #mix-pur-print-area .mix-pur-signature,
             #mix-pur-print-area .mix-pur-footer {

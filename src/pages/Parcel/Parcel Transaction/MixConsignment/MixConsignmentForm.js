@@ -1817,7 +1817,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
 
   const viewConsignment = async () => {
     // MixPurchase-only: consignment-to-purchase fill is not used on MixConsignment entry.
-    toast.info(t("Consignment fill is not available on Mix Consignment."));
+    toast.info(t("Consignment fill is not available on Consignment."));
   };
 
   /** MVC CtsCal: BalCts = Cts - Purchase (min 0); warn if Purchase > Cts */
@@ -2107,7 +2107,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
     }
   };
 
-  const title = isView ? t("View Mix Consignment") : isEdit ? t("Edit Mix Consignment") : t("Add Mix Consignment");
+  const title = isView ? t("View Consignment") : isEdit ? t("Edit Consignment") : t("Add Consignment");
   document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
@@ -2124,7 +2124,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={title} pageTitle={t("Mix Consignment")} />
+          <BreadCrumb title={title} pageTitle={t("Consignment")} />
 
           {/* TOP SECTION: Left (Header Fields Form Card) + Right (Summary Card) */}
           <Row className="g-3 mb-3">
@@ -2174,7 +2174,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
                           }
                         >
                           <i className="ri-printer-line me-1" />
-                          {t("Print Mix Memo In")}
+                          {t("Print Memo In")}
                         </Button>
                         <Button
                           color="primary"
@@ -3162,7 +3162,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
         </Modal>
 
         <Modal isOpen={consignOpen} toggle={() => setConsignOpen(false)} size="xl" centered>
-          <ModalHeader toggle={() => setConsignOpen(false)}>{t("MixConsignment To MixConsignment")}</ModalHeader>
+          <ModalHeader toggle={() => setConsignOpen(false)}>{t("Consignment To Consignment")}</ModalHeader>
           <ModalBody>
             <Row className="g-3">
               <Col md={10}>
@@ -3294,7 +3294,7 @@ const MixConsignmentForm = ({ mode = "add" }) => {
               {t("Close")}
             </Button>
             <Button color="primary" size="sm" onClick={consignToPurchase}>
-              {t("MixConsignment To MixConsignment")}
+              {t("Consignment To Consignment")}
             </Button>
           </ModalFooter>
         </Modal>

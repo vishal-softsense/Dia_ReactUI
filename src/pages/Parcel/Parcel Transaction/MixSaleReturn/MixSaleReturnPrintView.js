@@ -89,10 +89,10 @@ const MixSaleReturnPrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // Save as PDF: MixSaleRtn_{InvNo}_{Party}.pdf
+  // Save as PDF: SaleRtn_{InvNo}_{Party}.pdf
   const pdfFileName = partyDisplay
-    ? `MixSaleRtn_${invDisplay}_${partyDisplay}`
-    : `MixSaleRtn_${invDisplay || "Print"}`;
+    ? `SaleRtn_${invDisplay}_${partyDisplay}`
+    : `SaleRtn_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     const prevTitle = document.title;

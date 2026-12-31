@@ -90,10 +90,10 @@ const MixPurchaseReturnPrintView = () => {
     .replace(/ /g, "_")
     .replace(/\//g, "")
     .replace(/\\/g, "");
-  // Save as PDF: MixPurRtn_{InvNo}_{Party}.pdf
+  // Save as PDF: PurchaseReturn_{InvNo}_{Party}.pdf
   const pdfFileName = partyDisplay
-    ? `MixPurRtn_${invDisplay}_${partyDisplay}`
-    : `MixPurRtn_${invDisplay || "Print"}`;
+    ? `PurchaseReturn_${invDisplay}_${partyDisplay}`
+    : `PurchaseReturn_${invDisplay || "Print"}`;
 
   const handlePrint = async () => {
     const prevTitle = document.title;
@@ -179,7 +179,7 @@ const MixPurchaseReturnPrintView = () => {
                 totals={totals}
                 company={company}
                 logoUrl={logoUrl}
-                heading="GENERAL PURCHASE RETURN"
+                heading="PURCHASE RETURN"
                 variant="usa"
               />
             )}

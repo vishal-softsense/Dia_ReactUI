@@ -2593,7 +2593,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     }
   };
 
-  const title = isView ? t("View MixPurchase") : isEdit ? t("Edit MixPurchase") : t("Add Mix Purchase");
+  const title = isView ? t("View Purchase") : isEdit ? t("Edit Purchase") : t("Add Purchase");
   document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
@@ -2610,7 +2610,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={title} pageTitle={t("Mix Purchases")} />
+          <BreadCrumb title={title} pageTitle={t("Purchases")} />
 
           {/* TOP SECTION: Left (Header Fields Form Card) + Right (Summary Card) */}
           <Row className="g-3 mb-3">
@@ -3697,7 +3697,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
         </Modal>
 
         <Modal isOpen={consignOpen} toggle={() => setConsignOpen(false)} size="xl" centered>
-          <ModalHeader toggle={() => setConsignOpen(false)}>{t("MixConsignment To MixPurchase")}</ModalHeader>
+          <ModalHeader toggle={() => setConsignOpen(false)}>{t("Consignment To Purchase")}</ModalHeader>
           <ModalBody>
             <Row className="g-3">
               <Col md={10}>
@@ -3829,7 +3829,7 @@ const MixPurchaseForm = ({ mode = "add" }) => {
               {t("Close")}
             </Button>
             <Button color="primary" size="sm" onClick={consignToPurchase}>
-              {t("MixConsignment To MixPurchase")}
+              {t("Consignment To Purchase")}
             </Button>
           </ModalFooter>
         </Modal>

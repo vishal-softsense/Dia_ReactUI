@@ -1567,7 +1567,7 @@ const MixConsignmentReport = () => {
                                                             onChange={(e) => setFilters((p) => ({ ...p, clear: e.target.checked }))}
                                                         />
                                                         <Label htmlFor="clearMixConsCheckbox" className="mb-0 small">
-                                                            {t("Show Clear Mix Consignment")}
+                                                            {t("Show Clear Consignment")}
                                                         </Label>
                                                     </div>
                                                 </FormGroup>

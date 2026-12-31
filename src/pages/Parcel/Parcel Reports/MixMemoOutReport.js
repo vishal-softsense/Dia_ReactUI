@@ -1509,7 +1509,7 @@ const MixMemoOutReport = () => {
                                                             onChange={(e) => setFilters((p) => ({ ...p, clear: e.target.checked }))}
                                                         />
                                                         <Label htmlFor="clearMixMemoCheckbox" className="mb-0 small">
-                                                            {t("Show Clear Mix Memo")}
+                                                            {t("Show Clear Memo")}
                                                         </Label>
                                                     </div>
                                                 </FormGroup>

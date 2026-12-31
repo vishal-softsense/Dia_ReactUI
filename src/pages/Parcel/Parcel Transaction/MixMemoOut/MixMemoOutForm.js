@@ -932,7 +932,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     if (!editId) return;
     const res = await getMixMemoOutDetail(editId);
     if (!(res?.success || res?.Success)) {
-      toast.error(res?.Data || res?.data || t("Mix Memo Out not found."));
+      toast.error(res?.Data || res?.data || t("Memo Out not found."));
       return;
     }
     const data = res.Data || res.data || {};
@@ -1496,7 +1496,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     window.open(`/mixmemoform/parcelmixprintinvcurrent?${qs}`, "_blank");
   };
 
-  const title = isView ? t("View Mix Memo Out") : isEdit ? t("Edit Mix Memo Out") : t("Add Mix Memo Out");
+  const title = isView ? t("View Memo Out") : isEdit ? t("Edit Memo Out") : t("Add Memo Out");
   document.title = `${title} | DiaJewSoft`;
 
   if (loading) {
@@ -1513,7 +1513,7 @@ const MixMemoOutForm = ({ mode = "add" }) => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title={title} pageTitle={t("Mix Memo")} />
+          <BreadCrumb title={title} pageTitle={t("Memo")} />
 
           <Row className="align-items-start g-3 mb-3">
             <Col xs={12}>
@@ -1530,11 +1530,11 @@ const MixMemoOutForm = ({ mode = "add" }) => {
                     {isEdit && (
                       <>
                         <Link to="/mixmemoform/add-mixmemo" className="btn btn-primary btn-sm" target="_blank">
-                          {t("Create Mix Memo")}
+                          {t("Create Memo")}
                         </Link>
                         <PrintFormatDropdownButton
                           moduleKey="mixMemo"
-                          label={t("Print Mix Memo")}
+                          label={t("Print Memo")}
                           color="primary"
                           size="sm"
                           beforeOpen={handleCheckPrintMemo}

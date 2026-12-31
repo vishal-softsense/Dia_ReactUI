@@ -236,7 +236,7 @@ const MixMemoStellaFormat = ({ data, items, totals, company, logoUrl, isCurrentS
                         whiteSpace: "nowrap"
                       }}
                     >
-                      GENERAL MEMO
+                      MEMO
                     </div>
                     {isCurrentStatus ? (
                       <div style={{ fontWeight: "bold", fontSize: FS, color: "#555", marginTop: 2 }}>CURRENT STATUS</div>
