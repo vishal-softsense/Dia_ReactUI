@@ -10,6 +10,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
 import { resolveMasterValue, resolveMasterNameValue } from "../../../helpers/masterLookupHelper";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import { useItemNameFormat } from "../../../Components/Hooks/useItemNameFormat";
 import LocationDropdownFields from "./LocationDropdownFields";
 
 const formatDateForInput = (dateVal) => {
@@ -41,6 +42,7 @@ const formatDateForInput = (dateVal) => {
 const SolitaireItemMasterEdit = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat("solitaire");
+    const { isCustomFormat: isCustomItemNameFormat, formatItemName: formatDynamicItemName } = useItemNameFormat();
     const navigate = useNavigate();
 
     const query = new URLSearchParams(window.location.search);
@@ -1020,6 +1022,12 @@ const SolitaireItemMasterEdit = () => {
                                                         value={form.itemName}
                                                         onChange={(e) => handleTextChange("itemName", e.target.value)}
                                                     />
+                                                    {isCustomItemNameFormat && (
+                                                        <div className="form-text text-info">
+                                                            {t("Forms & Invoices Display:")}{" "}
+                                                            <strong>{formatDynamicItemName(form.itemName, form)}</strong>
+                                                        </div>
+                                                    )}
                                                 </FormGroup>
                                             </Col>
 

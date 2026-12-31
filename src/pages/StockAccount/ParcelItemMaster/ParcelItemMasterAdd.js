@@ -8,10 +8,12 @@ import { toast, ToastContainer } from 'react-toastify';
 import Select from "react-select";
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import { useItemNameFormat } from "../../../Components/Hooks/useItemNameFormat";
 
 const ParcelItemMasterAdd = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat();
+    const { isCustomFormat: isCustomItemNameFormat, formatItemName: formatDynamicItemName } = useItemNameFormat();
     const navigate = useNavigate();
     const [dropdowns, setDropdowns] = useState({
         shape: [],
@@ -370,6 +372,12 @@ const ParcelItemMasterAdd = () => {
                                                 value={form.itemName}
                                                 onChange={(e) => handleTextChange("itemName", e.target.value)}
                                             />
+                                            {isCustomItemNameFormat && (
+                                                <div className="form-text text-info">
+                                                    {t("Forms & Invoices Display:")}{" "}
+                                                    <strong>{formatDynamicItemName(form.itemName, form)}</strong>
+                                                </div>
+                                            )}
                                         </FormGroup>
                                     </Col>
                                     <Col md={3}>

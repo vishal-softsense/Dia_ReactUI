@@ -9,10 +9,12 @@ import Select from "react-select";
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
 import { resolveMasterValue } from "../../../helpers/masterLookupHelper";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import { useItemNameFormat } from "../../../Components/Hooks/useItemNameFormat";
 
 const ParcelItemMasterEdit = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat();
+    const { isCustomFormat: isCustomItemNameFormat, formatItemName: formatDynamicItemName } = useItemNameFormat();
     const navigate = useNavigate();
     
     // Retrieve ID from Query Parameter
@@ -460,6 +462,12 @@ const ParcelItemMasterEdit = () => {
                                                     value={form.itemName}
                                                     onChange={(e) => handleTextChange("itemName", e.target.value)}
                                                 />
+                                                {isCustomItemNameFormat && (
+                                                    <div className="form-text text-info">
+                                                        {t("Forms & Invoices Display:")}{" "}
+                                                        <strong>{formatDynamicItemName(form.itemName, form)}</strong>
+                                                    </div>
+                                                )}
                                             </FormGroup>
                                         </Col>
                                         <Col md={3}>
