@@ -23,13 +23,19 @@ import { toast, ToastContainer } from "react-toastify";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import TableContainer from "../../../Components/Common/TableContainer";
 import ViewportScrollBox from "../../../Components/Common/ViewportScrollBox";
-import { exportToExcel, loadExcelJS } from "../../../helpers/excel_helper";
+import {
+  exportToExcel,
+  exportSolitaireMemoReportExcel,
+  loadExcelJS
+} from "../../../helpers/excel_helper";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
 import { formatCarat, getCachedCaratFormat } from "../../../helpers/caratFormatDefaults";
 
 import {
+  getSolitaireMemoOutDetail,
   getSolitaireMemoOutDropdowns,
-  getSolitaireMemoOutReport
+  getSolitaireMemoOutReport,
+  getSolitaireStockSearchReport
 } from "../../../helpers/fakebackend_helper";
 import {
   getCachedReportCompany,
@@ -350,6 +356,7 @@ const SolitaireMemoOutReport = () => {
 
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exportingPrint, setExportingPrint] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [viewType, setViewType] = useState("table");
 
@@ -1173,6 +1180,150 @@ const SolitaireMemoOutReport = () => {
     }
   };
 
+  /** 40-column Solitaire Memo Report Print — matches SolitaireSaleReport's "Solitaire Sale Report Print" layout. */
+  const handleSolitaireMemoReportPrint = async () => {
+    if (!reportRows || reportRows.length === 0) {
+      toast.warning(t("No data available to export."));
+      return;
+    }
+
+    setExportingPrint(true);
+    try {
+      const stockByLot = new Map();
+      const uniqueLots = Array.from(
+        new Set(
+          reportRows
+            .map((row) => String(getRowVal(row, "Lotno", "LotNo", "lotno", "Item", "item") || "").trim())
+            .filter(Boolean)
+        )
+      );
+
+      // Fetch stone grading/measurement fields in chunks via existing Stock Search API (read-only)
+      const LOT_CHUNK_SIZE = 200;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      for (let i = 0; i < uniqueLots.length; i += LOT_CHUNK_SIZE) {
+        const chunk = uniqueLots.slice(i, i + LOT_CHUNK_SIZE);
+        try {
+          const stockRes = await getSolitaireStockSearchReport({
+            Date: todayIso,
+            Show: "All",
+            HoldUnHold: "All",
+            StoneTypes: "All",
+            Status: "All",
+            HideLabWeightDiff: false,
+            Filters: "LotNo",
+            LotNo: chunk.join(",")
+          });
+          if (stockRes?.success || stockRes?.Success) {
+            const stockRows = stockRes.Data || stockRes.data || [];
+            stockRows.forEach((s) => {
+              const key = String(getRowVal(s, "LotNo", "lotNo") || "").trim().toLowerCase();
+              if (key && !stockByLot.has(key)) stockByLot.set(key, s);
+            });
+          }
+        } catch (err) {
+          console.error("Failed to fetch stock details for Solitaire Memo Report Print:", err);
+        }
+      }
+
+      // Fetch memo header (rates, terms, description) & item Less2 via existing Solitaire Memo Out Detail API
+      const detailByCode = new Map();
+      const uniqueCodes = Array.from(
+        new Set(
+          reportRows
+            .map((row) => String(getRowVal(row, "Code", "code") || "").trim())
+            .filter((code) => code && code !== "0")
+        )
+      );
+      const DETAIL_BATCH_SIZE = 10;
+      for (let i = 0; i < uniqueCodes.length; i += DETAIL_BATCH_SIZE) {
+        const batch = uniqueCodes.slice(i, i + DETAIL_BATCH_SIZE);
+        const results = await Promise.allSettled(
+          batch.map((code) => getSolitaireMemoOutDetail(code))
+        );
+        results.forEach((result, idx) => {
+          if (result.status !== "fulfilled") return;
+          const detailRes = result.value;
+          if (!(detailRes?.success || detailRes?.Success)) return;
+          const payload = detailRes.Data || detailRes.data || {};
+          const header = payload.Header || payload.header || {};
+          const items = payload.Items || payload.items || [];
+          const itemByLot = new Map();
+          items.forEach((it) => {
+            const lk = String(getRowVal(it, "LotNo", "lotNo") || "").trim().toLowerCase();
+            if (lk && !itemByLot.has(lk)) itemByLot.set(lk, it);
+          });
+          detailByCode.set(batch[idx], { header, itemByLot });
+        });
+      }
+
+      const enrichedRows = reportRows.map((row) => {
+        const lotKey = String(getRowVal(row, "Lotno", "LotNo", "lotno", "Item", "item") || "").trim().toLowerCase();
+        const codeKey = String(getRowVal(row, "Code", "code") || "").trim();
+        const stock = stockByLot.get(lotKey) || {};
+        const detail = detailByCode.get(codeKey) || {};
+        const header = detail.header || {};
+        const detailItem = detail.itemByLot?.get(lotKey) || {};
+
+        const stockSize = getRowVal(stock, "Size", "size");
+        const stockLab = getRowVal(stock, "LAB", "lab", "Lab");
+        const stockComments = getRowVal(stock, "Comments", "comments");
+        const stockDiam = getRowVal(stock, "Diam", "diam");
+        const stockTDep = getRowVal(stock, "TDep", "tDep");
+        const stockTabPer = getRowVal(stock, "TabPer", "tabPer");
+        const stockRemarks = getRowVal(stock, "Remarks", "remarks");
+
+        const invDesc = String(getRowVal(header, "Description", "description", "InvDisc", "invDisc") || "").trim();
+        const dueDays = getRowVal(header, "DueDays", "dueDays", "Term", "term");
+        const txRate = Number(getRowVal(row, "Price", "price", "Rate", "rate")) || 0;
+        const txAmt = Number(getRowVal(row, "Amount", "amount")) || 0;
+
+        const mRate = Number(getRowVal(header, "MasterCurrencyRate", "masterCurrencyRate", "BaseRate", "baseRate")) || 0;
+        const sRate = Number(getRowVal(header, "StockCurrencyRate", "stockCurrencyRate", "SBaseRate", "sBaseRate")) || 0;
+        const netAmt = Number(getRowVal(header, "NetAmount", "netAmount")) || 0;
+        const netMAmt = Number(getRowVal(header, "NetMAmount", "netMAmount")) || 0;
+        const masterFactor = netAmt > 0 && netMAmt > 0 ? netMAmt / netAmt : mRate > 0 ? mRate : 1;
+        const computedMasterAmt = txAmt * masterFactor;
+        const computedStockAmt =
+          sRate > 1 && Math.abs(masterFactor - 1) < 0.01
+            ? txAmt / sRate
+            : sRate > 0 && sRate < 1
+              ? txAmt * sRate
+              : txAmt;
+
+        return {
+          ...row,
+          SizeId: getRowVal(row, "SizeId", "sizeId") || stockSize || "",
+          Cert: getRowVal(row, "Cert", "cert", "CertId", "certId") || stockLab || "",
+          LABComments: getRowVal(row, "LABComments", "LabComments", "labComments") || stockComments || "",
+          Diam: getRowVal(row, "Diam", "diam") || stockDiam || "",
+          TotDepth:
+            getRowVal(row, "TotDepth", "totDepth") ||
+            (stockTDep !== "" && Number(stockTDep) !== 0 ? stockTDep : ""),
+          TablePer:
+            getRowVal(row, "TablePer", "tablePer") ||
+            (stockTabPer !== "" && Number(stockTabPer) !== 0 ? stockTabPer : ""),
+          Remarks: getRowVal(row, "Remarks", "remarks") || invDesc || stockRemarks || "",
+          Due: dueDays !== "" ? dueDays : getRowVal(row, "Due", "due", "DateDiff", "dateDiff"),
+          Less2: getRowVal(detailItem, "Less2", "less2") !== "" ? getRowVal(detailItem, "Less2", "less2") : getRowVal(row, "Less2", "less2"),
+          rate: txRate,
+          Amount: txAmt,
+          DRate: mRate || getRowVal(row, "DRate", "dRate"),
+          MasterCurrencyRate: mRate || getRowVal(row, "MasterCurrencyRate", "masterCurrencyRate"),
+          MasterCurrencyAmount: computedMasterAmt,
+          StockCurrencyRate: sRate || getRowVal(row, "StockCurrencyRate", "stockCurrencyRate"),
+          StockCurrencyAmount: computedStockAmt,
+          InvNo: getRowVal(row, "InvNo", "invNo", "MemoNo", "memoNo")
+        };
+      });
+
+      const res = await exportSolitaireMemoReportExcel(enrichedRows, "SolitaireMemoReport");
+      if (!res?.success) toast.error(t("Excel export failed."));
+    } finally {
+      setExportingPrint(false);
+    }
+  };
+
   document.title = `${t("Memo Report")} | DiaJewSoft`;
 
   const typeOptions = [
@@ -1259,10 +1410,10 @@ const SolitaireMemoOutReport = () => {
                         color="success"
                         className="btn-sm rounded-2 px-3 py-1"
                         caret
-                        disabled={reportRows.length === 0}
+                        disabled={reportRows.length === 0 || exportingPrint}
                       >
                         <i className="ri-file-excel-2-line align-middle me-1" />
-                        {t("Excel")} / {t("Print")}
+                        {exportingPrint ? t("Loading...") : `${t("Excel")} / ${t("Print")}`}
                       </DropdownToggle>
                       <DropdownMenu style={{ minWidth: "180px", zIndex: 1050 }}>
                         <DropdownItem onClick={handleExcel}>
@@ -1270,6 +1421,9 @@ const SolitaireMemoOutReport = () => {
                         </DropdownItem>
                         <DropdownItem onClick={handleMemoReportPrintExcel}>
                           {t("MemoReport Print")}
+                        </DropdownItem>
+                        <DropdownItem onClick={handleSolitaireMemoReportPrint}>
+                          {t("Solitaire Memo Stock Report Print")}
                         </DropdownItem>
                       </DropdownMenu>
                     </UncontrolledDropdown>
