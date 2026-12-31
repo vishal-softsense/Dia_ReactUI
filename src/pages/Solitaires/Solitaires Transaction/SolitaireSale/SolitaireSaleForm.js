@@ -21,6 +21,7 @@ import {
 import Select from "react-select";
 import CreatableSelect from "react-select/creatable";
 import { toast, ToastContainer } from "react-toastify";
+import Swal from "sweetalert2";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
 import DocumentEmailModal from "../../../../Components/Common/DocumentEmailModal";
@@ -131,6 +132,10 @@ const emptyItem = () => ({
   weight: "",
   // Available / purchase (on-hand) weight from lot detail — used to validate sale weight
   availableWeight: "",
+  hasClosingStock: false,
+  partyHoldCarats: 0,
+  partyHoldParties: "",
+  partyHoldInvNos: "",
   pcs: "",
   mrp: "",
   back: "",
@@ -147,11 +152,37 @@ const emptyItem = () => ({
 
 const roundCts = (v, fmtStr) => truncateCaratNumber(v, fmtStr || getCachedCaratFormat("solitaire"));
 
+const getLotHasClosingStock = (lot) =>
+  Boolean(lot?.hasClosingStock || lot?.HasClosingStock || getNumVal(lot, "PartyHoldCarats", "partyHoldCarats") > 0);
+
+const getExactNumField = (row, ...keys) => {
+  if (!row) return null;
+  for (const key of keys) {
+    if (row[key] !== undefined && row[key] !== null && row[key] !== "") {
+      const n = parseFloat(row[key]);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return null;
+};
+
 /** Prefer closing-stock on-hand / purchase carats over item-master Weight. */
-const getLotAvailableWeight = (lot) =>
-  roundCts(
+const getLotAvailableWeight = (lot) => {
+  if (!lot) return 0;
+  const hasClosing = getLotHasClosingStock(lot);
+  if (hasClosing) {
+    const onHand = getExactNumField(lot, "onHandCarats3Dec", "OnHandCarats3Dec");
+    const balance = getExactNumField(lot, "balanceCarats3Dec", "BalanceCarats3Dec");
+    const o = roundCts(onHand ?? 0);
+    const b = roundCts(balance ?? 0);
+    if (o > 0) return o;
+    if (b > 0) return b;
+    return 0;
+  }
+  return roundCts(
     getNumVal(lot, "OnHandCarats3Dec", "onHandCarats3Dec", "BalanceCarats3Dec", "balanceCarats3Dec", "Weight", "Carats")
   );
+};
 
 /** Sale weight must not exceed the lot's purchase/on-hand weight. */
 const isSaleWeightInvalid = (saleWeight, availableWeight) => {
@@ -384,6 +415,8 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     onCancel: null
   });
   const overStockConfirmedRef = useRef("");
+  const partyHoldConfirmedRef = useRef(null);
+  const partyHoldPromptOpenRef = useRef(false);
   const showWarning = useCallback(
     (message) =>
       setWarningModal({ open: true, message, isConfirm: false, onConfirm: null, onCancel: null }),
@@ -744,9 +777,86 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     });
   };
 
+  const buildPartyHoldMessage = useCallback(
+    ({ lotNo, availableWeight, saleWeight, partyHoldCarats, partyHoldParties, partyHoldInvNos, isLotSelect = false }) => {
+      const fmtHold = formatCarat(partyHoldCarats, caratFormat);
+      const fmtAvail = formatCarat(Math.max(availableWeight, 0), caratFormat);
+      const fmtSale = formatCarat(saleWeight, caratFormat);
+      const metaParts = [];
+      if (partyHoldParties) metaParts.push(`${t("Party")}: ${partyHoldParties}`);
+      if (partyHoldInvNos) metaParts.push(`${t("Hold Inv")}: ${partyHoldInvNos}`);
+      const details = metaParts.length ? ` (${metaParts.join(" | ")})` : "";
+
+      if (availableWeight <= 0) {
+        if (isLotSelect) {
+          return t(
+            `There is no available stock for lot ${lotNo}. ${fmtHold} ct(s) are currently on Party Hold${details}. Do you still want to sell the hold stock?`
+          );
+        }
+        if (saleWeight > roundCts(partyHoldCarats)) {
+          return t(
+            `There is no available stock for lot ${lotNo}. Only ${fmtHold} ct(s) are on Party Hold${details} and you entered ${fmtSale} ct(s). Do you still want to sell the hold stock?`
+          );
+        }
+        return t(
+          `There is no available stock for lot ${lotNo}. ${fmtHold} ct(s) are currently on Party Hold${details}. Do you still want to sell the hold stock?`
+        );
+      }
+
+      const totalWithHold = roundCts(availableWeight + partyHoldCarats);
+      if (saleWeight > totalWithHold) {
+        const fmtTotal = formatCarat(totalWithHold, caratFormat);
+        return t(
+          `Lot ${lotNo} has ${fmtAvail} ct(s) available and ${fmtHold} ct(s) on Party Hold${details} (total ${fmtTotal} ct(s)). You entered ${fmtSale} ct(s). Do you still want to proceed?`
+        );
+      }
+
+      return t(
+        `Lot ${lotNo} has only ${fmtAvail} ct(s) available for sale and ${fmtHold} ct(s) are on Party Hold${details}. You entered ${fmtSale} ct(s). Do you still want to sell the hold stock?`
+      );
+    },
+    [caratFormat, t]
+  );
+
+  const confirmPartyHoldSale = useCallback(
+    async (message) => {
+      if (partyHoldPromptOpenRef.current) return null;
+      partyHoldPromptOpenRef.current = true;
+      try {
+        const result = await Swal.fire({
+          title: t("Warning! Stock on Party Hold"),
+          text: message,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: t("Yes"),
+          cancelButtonText: t("No"),
+          confirmButtonColor: "#13d17c",
+          cancelButtonColor: "#f27474",
+          focusCancel: true,
+          allowOutsideClick: false,
+          allowEscapeKey: true
+        });
+        return !!result.isConfirmed;
+      } finally {
+        partyHoldPromptOpenRef.current = false;
+      }
+    },
+    [t]
+  );
+
+  const isPartyHoldConfirmed = (lotNo, weightRounded, availableWeight, partyHoldCarats) => {
+    if (partyHoldCarats <= 0) return false;
+    const confirmed = partyHoldConfirmedRef.current;
+    if (!confirmed) return false;
+    if (confirmed.lotNo !== String(lotNo || "").trim().toLowerCase()) return false;
+    const maxAllowed = roundCts(Math.max(availableWeight, 0) + partyHoldCarats);
+    return weightRounded <= maxAllowed && weightRounded <= roundCts(confirmed.maxWeight);
+  };
+
   const fillFromLot = async (lotNo) => {
     if (!lotNo) return;
     overStockConfirmedRef.current = "";
+    partyHoldConfirmedRef.current = null;
     try {
       const res = await getSolitaireSaleLotDetail({ lotNo, curCode: toNum(header.curCode), sBaseRate: toNum(header.sBaseRate, 1) || 1 });
       if (!(res?.success || res?.Success)) {
@@ -755,20 +865,60 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
       }
       const lot = (Array.isArray(res.Data || res.data) ? (res.Data || res.data)[0] : res.Data || res.data) || null;
       if (!lot) return;
+
+      const resolvedLotNo = getStrVal(lot, "LotNo") || lotNo;
+      const hasClosingStock = getLotHasClosingStock(lot);
       const availableWeight = getLotAvailableWeight(lot);
-      const weight = availableWeight > 0 ? availableWeight : getNumVal(lot, "Weight", "Carats");
+      const partyHoldCarats = roundCts(getNumVal(lot, "PartyHoldCarats", "partyHoldCarats"));
+      const partyHoldParties = getStrVal(lot, "PartyHoldParties", "partyHoldParties");
+      const partyHoldInvNos = getStrVal(lot, "PartyHoldInvNos", "partyHoldInvNos");
+
+      let weight = availableWeight > 0 ? availableWeight : (hasClosingStock ? 0 : getNumVal(lot, "Weight", "Carats"));
       const mrp = getNumVal(lot, "MRP");
       const back = getNumVal(lot, "Back");
       const pcs = getNumVal(lot, "Pcs") || 0;
       let rate = getNumVal(lot, "Rate");
       if (rate === 0 && mrp !== 0) rate = Math.round(((100 + back) * mrp) / 100 * 10000) / 10000;
-      if (availableWeight <= 0) showWarning(t("Not enough stock in hand to make sale or memo."));
+
+      if (availableWeight <= 0) {
+        if (partyHoldCarats > 0) {
+          const confirmed = await confirmPartyHoldSale(
+            buildPartyHoldMessage({
+              lotNo: resolvedLotNo,
+              availableWeight: 0,
+              saleWeight: partyHoldCarats,
+              partyHoldCarats,
+              partyHoldParties,
+              partyHoldInvNos,
+              isLotSelect: true
+            })
+          );
+          if (!confirmed) {
+            setLotSel(null);
+            setEntry(emptyItem());
+            return;
+          }
+          weight = truncateCaratNumber(partyHoldCarats, caratFormat);
+          partyHoldConfirmedRef.current = {
+            lotNo: resolvedLotNo.trim().toLowerCase(),
+            maxWeight: partyHoldCarats
+          };
+          overStockConfirmedRef.current = `${resolvedLotNo}|${roundCts(weight)}`;
+        } else {
+          showWarning(t("Not enough stock in hand to make sale or memo."));
+        }
+      }
+
       setEntry((prev) => recalcEntryAmount({
         ...prev,
-        lotNo: getStrVal(lot, "LotNo") || lotNo,
+        lotNo: resolvedLotNo,
         itemName: getStrVal(lot, "ItemName"),
         weight,
         availableWeight,
+        hasClosingStock,
+        partyHoldCarats,
+        partyHoldParties,
+        partyHoldInvNos,
         pcs,
         mrp,
         back,
@@ -783,51 +933,107 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     }
   };
 
-  const fetchLotOnHand = async (lotNo) => {
+  const fetchLotStockInfo = async (lotNo) => {
     const res = await getSolitaireSaleLotDetail({
       lotNo,
       curCode: toNum(header.curCode),
       sBaseRate: toNum(header.sBaseRate, 1) || 1
     });
-    if (!(res?.success || res?.Success)) return 0;
+    if (!(res?.success || res?.Success)) return null;
     const lot = (Array.isArray(res.Data || res.data) ? (res.Data || res.data)[0] : res.Data || res.data) || null;
-    return getLotAvailableWeight(lot);
+    if (!lot) return null;
+    return {
+      availableWeight: getLotAvailableWeight(lot),
+      hasClosingStock: getLotHasClosingStock(lot),
+      partyHoldCarats: roundCts(getNumVal(lot, "PartyHoldCarats", "partyHoldCarats")),
+      partyHoldParties: getStrVal(lot, "PartyHoldParties", "partyHoldParties"),
+      partyHoldInvNos: getStrVal(lot, "PartyHoldInvNos", "partyHoldInvNos")
+    };
   };
 
-  const resolveAvailableWeight = async (lotNo, fallback, rowWeight = 0) => {
-    let onHand = toNum(fallback);
+  const resolveLotStockInfo = async (lotNo, fallbackEntry, rowWeight = 0) => {
+    let info = {
+      availableWeight: toNum(fallbackEntry?.availableWeight),
+      hasClosingStock: !!fallbackEntry?.hasClosingStock,
+      partyHoldCarats: roundCts(toNum(fallbackEntry?.partyHoldCarats)),
+      partyHoldParties: fallbackEntry?.partyHoldParties || "",
+      partyHoldInvNos: fallbackEntry?.partyHoldInvNos || ""
+    };
     try {
-      const live = await fetchLotOnHand(lotNo);
-      if (live > 0) onHand = live;
+      const live = await fetchLotStockInfo(lotNo);
+      if (live) {
+        info = live;
+      }
     } catch (err) {
       console.error(err);
     }
     // Saved invoice edit: on-hand already excludes this line — add it back.
-    if (isEdit && editIndex >= 0) {
-      return roundCts(onHand + toNum(rowWeight));
-    }
-    return roundCts(onHand);
+    const availableWeight =
+      isEdit && editIndex >= 0
+        ? roundCts(info.availableWeight + toNum(rowWeight))
+        : roundCts(info.availableWeight);
+    return { ...info, availableWeight };
   };
 
   const resetWeightToAvailable = (availableWeight) => {
     overStockConfirmedRef.current = "";
+    partyHoldConfirmedRef.current = null;
     const nextW = availableWeight > 0 ? truncateCaratNumber(availableWeight, caratFormat) : "";
     setEntry((prev) => recalcEntryAmount({ ...prev, weight: nextW, availableWeight }));
   };
 
   const handleWeightBlur = async () => {
-    if (readOnly || toNum(entry.memoTransCode) !== 0) return;
+    if (readOnly || toNum(entry.memoTransCode) !== 0 || partyHoldPromptOpenRef.current) return;
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
     const weight = roundCts(toNum(entry.weight));
     if (!lotNo || weight <= 0) return;
-    const availableWeight = await resolveAvailableWeight(
+    const stockInfo = await resolveLotStockInfo(
       lotNo,
-      entry.availableWeight,
+      entry,
       editIndex >= 0 ? items[editIndex]?.weight : 0
     );
-    setEntry((prev) => ({ ...prev, availableWeight }));
+    const { availableWeight, partyHoldCarats, partyHoldParties, partyHoldInvNos, hasClosingStock } = stockInfo;
+    setEntry((prev) => ({
+      ...prev,
+      availableWeight,
+      hasClosingStock,
+      partyHoldCarats,
+      partyHoldParties,
+      partyHoldInvNos
+    }));
     const confirmKey = `${lotNo}|${weight}`;
-    if ((availableWeight <= 0 || isSaleWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+    const alreadyConfirmed =
+      overStockConfirmedRef.current === confirmKey ||
+      isPartyHoldConfirmed(lotNo, weight, availableWeight, partyHoldCarats);
+
+    if ((availableWeight <= 0 || isSaleWeightInvalid(weight, availableWeight)) && !alreadyConfirmed) {
+      if (partyHoldCarats > 0) {
+        const confirmed = await confirmPartyHoldSale(
+          buildPartyHoldMessage({
+            lotNo,
+            availableWeight,
+            saleWeight: weight,
+            partyHoldCarats,
+            partyHoldParties,
+            partyHoldInvNos
+          })
+        );
+        if (confirmed === null) return;
+        if (confirmed) {
+          overStockConfirmedRef.current = confirmKey;
+          const maxHoldAllowed = roundCts(Math.max(availableWeight, 0) + partyHoldCarats);
+          if (weight <= maxHoldAllowed) {
+            partyHoldConfirmedRef.current = {
+              lotNo: lotNo.toLowerCase(),
+              maxWeight: maxHoldAllowed
+            };
+          }
+        } else {
+          resetWeightToAvailable(availableWeight);
+        }
+        return;
+      }
+
       showStockConfirm(
         saleExceedsStockMessage(weight, Math.max(availableWeight, 0), lotNo),
         () => {
@@ -844,6 +1050,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
 
   const commitAddItem = (row, lotNo) => {
     overStockConfirmedRef.current = "";
+    partyHoldConfirmedRef.current = null;
     setItems((prev) => {
       if (editIndex >= 0 && editIndex < prev.length) {
         const copy = [...prev];
@@ -862,6 +1069,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
   };
 
   const handleAddItem = async () => {
+    if (partyHoldPromptOpenRef.current) return;
     const lotNo = (lotSel?.value || entry.lotNo || "").toString().trim();
     const weight = toNum(entry.weight);
     const rate = toNum(entry.rate);
@@ -871,14 +1079,21 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     if (weight <= 0) return showWarning(t("Carat or Rate can not be 0"));
     if (mrp === 0 && rate === 0) return showWarning(t("Carat or Rate can not be 0"));
 
-    let availableWeight = toNum(entry.availableWeight);
+    let stockInfo = {
+      availableWeight: toNum(entry.availableWeight),
+      hasClosingStock: !!entry.hasClosingStock,
+      partyHoldCarats: roundCts(toNum(entry.partyHoldCarats)),
+      partyHoldParties: entry.partyHoldParties || "",
+      partyHoldInvNos: entry.partyHoldInvNos || ""
+    };
     if (toNum(entry.memoTransCode) === 0) {
-      availableWeight = await resolveAvailableWeight(
+      stockInfo = await resolveLotStockInfo(
         lotNo,
-        entry.availableWeight,
+        entry,
         editIndex >= 0 ? items[editIndex]?.weight : 0
       );
     }
+    const { availableWeight, partyHoldCarats, partyHoldParties, partyHoldInvNos, hasClosingStock } = stockInfo;
 
     let purchaseBack = back;
     if (rate !== 0 && mrp !== 0) purchaseBack = (rate * 100) / mrp - 100;
@@ -888,6 +1103,10 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
       itemName: entry.itemName || lotSel?.label || "",
       weight: truncateCaratNumber(weight, caratFormat),
       availableWeight: availableWeight > 0 ? truncateCaratNumber(availableWeight, caratFormat) : availableWeight,
+      hasClosingStock,
+      partyHoldCarats,
+      partyHoldParties,
+      partyHoldInvNos,
       pcs: toNum(entry.pcs, 0),
       mrp,
       back: Math.round(purchaseBack * 100) / 100,
@@ -906,7 +1125,39 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     if (toNum(entry.memoTransCode) === 0) {
       const weightRounded = roundCts(weight);
       const confirmKey = `${lotNo}|${weightRounded}`;
-      if ((availableWeight <= 0 || isSaleWeightInvalid(weight, availableWeight)) && overStockConfirmedRef.current !== confirmKey) {
+      const alreadyConfirmed =
+        overStockConfirmedRef.current === confirmKey ||
+        isPartyHoldConfirmed(lotNo, weightRounded, availableWeight, partyHoldCarats);
+
+      if ((availableWeight <= 0 || isSaleWeightInvalid(weight, availableWeight)) && !alreadyConfirmed) {
+        if (partyHoldCarats > 0) {
+          const confirmed = await confirmPartyHoldSale(
+            buildPartyHoldMessage({
+              lotNo,
+              availableWeight,
+              saleWeight: weightRounded,
+              partyHoldCarats,
+              partyHoldParties,
+              partyHoldInvNos
+            })
+          );
+          if (confirmed === null) return;
+          if (confirmed) {
+            overStockConfirmedRef.current = confirmKey;
+            const maxHoldAllowed = roundCts(Math.max(availableWeight, 0) + partyHoldCarats);
+            if (weightRounded <= maxHoldAllowed) {
+              partyHoldConfirmedRef.current = {
+                lotNo: lotNo.toLowerCase(),
+                maxWeight: maxHoldAllowed
+              };
+            }
+            commitAddItem(row, lotNo);
+          } else {
+            resetWeightToAvailable(availableWeight);
+          }
+          return;
+        }
+
         showStockConfirm(
           saleExceedsStockMessage(weightRounded, Math.max(availableWeight, 0), lotNo),
           () => {
@@ -930,23 +1181,42 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
     const r = items[idx];
     if (!r) return;
     overStockConfirmedRef.current = "";
+    partyHoldConfirmedRef.current = null;
     setEditIndex(idx);
     setLotSel({ value: r.lotNo, label: r.lotNo });
-    let availableWeight = toNum(r.availableWeight);
+    let nextStock = {
+      availableWeight: toNum(r.availableWeight),
+      hasClosingStock: !!r.hasClosingStock,
+      partyHoldCarats: roundCts(toNum(r.partyHoldCarats)),
+      partyHoldParties: r.partyHoldParties || "",
+      partyHoldInvNos: r.partyHoldInvNos || ""
+    };
     if (r.lotNo && toNum(r.memoTransCode) === 0) {
       try {
-        const onHand = await fetchLotOnHand(r.lotNo);
-        availableWeight = isEdit ? roundCts(onHand + toNum(r.weight)) : onHand;
+        const live = await fetchLotStockInfo(r.lotNo);
+        if (live) {
+          nextStock = {
+            ...live,
+            availableWeight: isEdit ? roundCts(live.availableWeight + toNum(r.weight)) : live.availableWeight
+          };
+        }
       } catch (err) {
         console.error(err);
       }
     }
-    setEntry({ ...emptyItem(), ...r, availableWeight: availableWeight || r.availableWeight || "" });
+    setEntry({
+      ...emptyItem(),
+      ...r,
+      ...nextStock,
+      availableWeight: nextStock.hasClosingStock ? nextStock.availableWeight : (nextStock.availableWeight || r.availableWeight || "")
+    });
   };
 
   const handleDeleteRow = (idx) => {
     setItems((prev) => prev.filter((_, i) => i !== idx));
     if (editIndex === idx) {
+      overStockConfirmedRef.current = "";
+      partyHoldConfirmedRef.current = null;
       setEditIndex(-1);
       setEntry(emptyItem());
       setLotSel(null);
@@ -1614,7 +1884,7 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
                           {t("Lot Number")}
                           <Link to="/masters/add-solitaire-item-master" className="ms-1 border border-primary text-primary px-1 rounded" style={{ fontSize: "10px", textDecoration: "none", display: "inline-block", lineHeight: "14px", verticalAlign: "middle" }} target="_blank">{t("ADD ITEM")}</Link>
                         </Label>
-                        <CreatableSelect styles={customStyles} options={lotOpts} value={lotSel} onChange={(o) => { setLotSel(o); onEntryChange("lotNo", o?.value || ""); if (o?.value) fillFromLot(o.value); }} onInputChange={(v, meta) => { if (meta.action === "input-change") setLotInput(v); else if (meta.action === "input-blur" || meta.action === "menu-close") { setLotInput(""); setLotOpts([]); } }} isLoading={lotLoading} placeholder={t("Lot...")} isClearable />
+                        <CreatableSelect styles={customStyles} options={lotOpts} value={lotSel} onChange={(o) => { setLotSel(o); onEntryChange("lotNo", o?.value || ""); if (o?.value) fillFromLot(o.value); else { overStockConfirmedRef.current = ""; partyHoldConfirmedRef.current = null; setEntry(emptyItem()); } }} onInputChange={(v, meta) => { if (meta.action === "input-change") setLotInput(v); else if (meta.action === "input-blur" || meta.action === "menu-close") { setLotInput(""); setLotOpts([]); } }} isLoading={lotLoading} placeholder={t("Lot...")} isClearable />
                       </div>
                       <div className="txn-item-field txn-item-field--wide">
                         <Label className="form-label mb-1">{t("Item Name")}</Label>
@@ -1629,7 +1899,21 @@ const SolitaireSaleForm = ({ mode = "add" }) => {
                         <Input className="form-control-sm custom-readonly-input" style={fieldH} value={entry.memoTransCode} readOnly />
                       </div>
                       <div className="txn-item-field">
-                        <Label className="form-label mb-1">{t("Weight")}</Label>
+                        <Label
+                          className="form-label mb-1"
+                          title={
+                            toNum(entry.partyHoldCarats) > 0
+                              ? `${t("Available")}: ${formatCarat(Math.max(toNum(entry.availableWeight), 0), caratFormat)} | ${t("Party Hold")}: ${formatCarat(entry.partyHoldCarats, caratFormat)}${entry.partyHoldParties ? ` (${entry.partyHoldParties})` : ""}`
+                              : undefined
+                          }
+                        >
+                          {t("Weight")}
+                          {toNum(entry.partyHoldCarats) > 0 && (
+                            <span className="text-warning ms-1" style={{ fontSize: "10px", fontWeight: 600 }}>
+                              ({t("Hold")}: {formatCarat(entry.partyHoldCarats, caratFormat)})
+                            </span>
+                          )}
+                        </Label>
                         <Input type="text" inputMode="decimal" className="form-control-sm" style={fieldH} value={entry.weight} onChange={(e) => onEntryChange("weight", e.target.value)} onBlur={handleWeightBlur} />
                       </div>
                       <div className="txn-item-field">
