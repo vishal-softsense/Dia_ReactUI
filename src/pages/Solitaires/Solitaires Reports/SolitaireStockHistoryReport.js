@@ -21,7 +21,8 @@ import { exportToExcel } from "../../../helpers/excel_helper";
 import {
   getSolitaireStockHistoryReport,
   getSolitaireStockSearchDropdowns,
-  getSolitaireAdminLots
+  getSolitaireAdminLots,
+  getSolitaireItemMasters
 } from "../../../helpers/fakebackend_helper";
 import { useSettingReportDates } from "../../../Components/Hooks/useSettingReportDates";
 import useCaratFormat from "../../../Components/Hooks/useCaratFormat";
@@ -499,6 +500,7 @@ const SolitaireStockHistoryReport = () => {
     const columns = [
       "Trn Date",
       "Trn Type",
+      "Inv No",
       "Particulars",
       "Stock In",
       "Stock In Price",
@@ -532,13 +534,15 @@ const SolitaireStockHistoryReport = () => {
 
       const subtotal = { InCts: 0, InRate: 0, InAmount: 0, OutCts: 0, OutRate: 0, OutAmount: 0 };
 
-      rows.push([`Stock ID: ${stockId}`, "", "", "", "", "", "", "", "", "", "", ""]);
+      rows.push([`Stock ID: ${stockId}`, "", "", "", "", "", "", "", "", "", "", "", ""]);
 
       items.forEach((item) => {
         const trnDate = item.trntype === "OpStk" ? opStkDate : item.trnDate;
+        const invNoVal = item.trntype === "OpStk" ? "" : (item.invNo ?? item.invno ?? item.InvNo ?? item.docNo ?? item.DocNo ?? "");
         rows.push([
           trnDate || "",
           item.trntype || "",
+          invNoVal === "-" ? "" : invNoVal,
           item.perticulors || "",
           formatCarat(item.inCts, caratFormat),
           fmtFixed(item.inRate, priceDecimals),
@@ -577,6 +581,7 @@ const SolitaireStockHistoryReport = () => {
         "Total:",
         "",
         "",
+        "",
         formatCarat(subtotal.InCts, caratFormat),
         (subtotal.InRate).toFixed(priceDecimals),
         (subtotal.InAmount).toFixed(amtDecimals),
@@ -591,6 +596,7 @@ const SolitaireStockHistoryReport = () => {
 
     rows.push([
       "Grand Total:",
+      "",
       "",
       "",
       formatCarat(grandTotals.InCts, caratFormat),
@@ -621,12 +627,42 @@ const SolitaireStockHistoryReport = () => {
     return { groupOrder, grouped };
   }, [reportRows]);
 
+  const handleOpenItemMaster = async (stockId, items) => {
+    const directItemCode = items
+      .map((it) => it?.itemCode ?? it?.ItemCode ?? it?.itemcode ?? it?.Itemcode)
+      .find((v) => v !== null && v !== undefined && Number(v) > 0);
+
+    if (directItemCode) {
+      window.open(`/masters/edit-solitaire-item-master?id=${encodeURIComponent(directItemCode)}`, "_blank");
+      return;
+    }
+
+    if (!stockId) return;
+    try {
+      const res = await getSolitaireItemMasters(stockId);
+      const list = res?.data || res?.Data || [];
+      const exact = Array.isArray(list)
+        ? list.find((x) => String(x?.lotNo ?? x?.LotNo ?? "").trim().toLowerCase() === String(stockId).trim().toLowerCase()) || list[0]
+        : null;
+      const foundId = exact?.itemCode ?? exact?.ItemCode ?? exact?.id ?? exact?.ID;
+      if (foundId) {
+        window.open(`/masters/edit-solitaire-item-master?id=${encodeURIComponent(foundId)}`, "_blank");
+      } else {
+        toast.warning(t("Item master record not found for this Lot No."));
+      }
+    } catch (err) {
+      console.error("Failed to open item master:", err);
+      toast.error(t("Failed to open item master."));
+    }
+  };
+
   const renderTable = () => {
     if (!reportRows || reportRows.length === 0) return null;
 
     const columns = [
       { header: "Trn Date", key: "trnDate", numeric: false },
       { header: "Trn Type", key: "trntype", numeric: false },
+      { header: "Inv No", key: "invNo", numeric: false },
       { header: "Particulars", key: "perticulors", numeric: false },
 
       { header: "Stock In", key: "inCts", numeric: true },
@@ -702,7 +738,14 @@ const SolitaireStockHistoryReport = () => {
                 <React.Fragment key={stockId}>
                   <tr className="group-header">
                     <td colSpan={columns.length} style={{ fontWeight: 700, fontSize: 15, padding: 10, borderTop: "2px solid #b3b3b3", borderBottom: "2px solid #b3b3b3", color: "var(--vz-body-color, #000)", textAlign: "left" }}>
-                      <strong>Stock ID:</strong> {stockId}
+                      <strong>Stock ID:</strong>{" "}
+                      <span
+                        className="text-primary text-decoration-underline"
+                        style={{ cursor: "pointer" }}
+                        onClick={() => handleOpenItemMaster(stockId, items)}
+                      >
+                        {stockId}
+                      </span>
                     </td>
                   </tr>
 
@@ -714,6 +757,9 @@ const SolitaireStockHistoryReport = () => {
 
                           if (col.key === "trnDate" && item.trntype === "OpStk") {
                             val = opStkDate;
+                          } else if (col.key === "invNo") {
+                            const rawInv = item.trntype === "OpStk" ? "" : (item.invNo ?? item.invno ?? item.InvNo ?? item.docNo ?? item.DocNo ?? "");
+                            val = rawInv === "-" ? "" : rawInv;
                           }
 
                           if (col.key === "inCts" || col.key === "outCts" || col.key === "balCts") {
@@ -727,7 +773,32 @@ const SolitaireStockHistoryReport = () => {
                           if (col.key === "trntype") {
                             const trnType = val || "";
                             const invcode = item.invcode;
-                            const clickable = trnType !== "OpStk" && invcode;
+                            const lower = String(trnType).toLowerCase();
+                            const resolveTrnUrl = () => {
+                              if (trnType === "OpStk" || !invcode) return "";
+                              const id = encodeURIComponent(invcode);
+                              switch (lower) {
+                                case "pur":
+                                  return `/purchase/edit-purchase?Id=${id}&Mode=view`;
+                                case "sale":
+                                  return `/sale/edit-sale?Id=${id}&Mode=view`;
+                                case "memoin":
+                                  return `/consignment/edit-consignment?Id=${id}&Mode=view`;
+                                case "memoout":
+                                  return `/memo/edit-memo?Id=${id}&Mode=view`;
+                                case "purrtn":
+                                  return `/purchasereturn/edit-purchasereturn?Id=${id}&Mode=view`;
+                                case "salertn":
+                                  return `/salereturn/edit-salereturn?Id=${id}&Mode=view`;
+                                case "partyhold":
+                                case "partyholdrtn":
+                                  return `/PartyHold/edit-PartyHold?Id=${id}&Mode=view`;
+                                default:
+                                  return "";
+                              }
+                            };
+                            const trnUrl = resolveTrnUrl();
+                            const clickable = Boolean(trnUrl);
 
                             return (
                               <td
@@ -739,30 +810,7 @@ const SolitaireStockHistoryReport = () => {
                                   color: clickable ? "#007bff" : "var(--vz-body-color, inherit)"
                                 }}
                                 onClick={() => {
-                                  if (!clickable) return;
-                                  const lower = String(trnType).toLowerCase();
-                                  let url = "";
-                                  switch (lower) {
-                                    case "pur":
-                                      url = `../purchase/edit-purchase?Id=${invcode}&Mode=view`;
-                                      break;
-                                    case "sale":
-                                      url = `../sale/edit-sale?Id=${invcode}&Mode=view`;
-                                      break;
-                                    case "memoin":
-                                      url = `../consignment/edit-consignment?Id=${invcode}&Mode=view`;
-                                      break;
-                                    case "memoout":
-                                      url = `../memo/edit-memo?Id=${invcode}&Mode=view`;
-                                      break;
-                                    case "purrtn":
-                                      url = `../purchasereturn/edit-purchasereturn?Id=${invcode}&Mode=view`;
-                                      break;
-                                    case "salertn":
-                                      url = `../salereturn/edit-salereturn?Id=${invcode}&Mode=view`;
-                                      break;
-                                  }
-                                  if (url) window.open(url, "_blank");
+                                  if (clickable) window.open(trnUrl, "_blank");
                                 }}
                               >
                                 {trnType}
@@ -781,7 +829,7 @@ const SolitaireStockHistoryReport = () => {
                   })}
 
                   <tr className="subtotal">
-                    <td colSpan={3} style={{ textAlign: "left", fontWeight: "bold", padding: "10px 12px" }}>
+                    <td colSpan={4} style={{ textAlign: "left", fontWeight: "bold", padding: "10px 12px" }}>
                       Total:
                     </td>
                     <td style={{ textAlign: "right", fontWeight: "bold" }}>{formatCarat(subtotal.InCts, caratFormat)}</td>
@@ -799,7 +847,7 @@ const SolitaireStockHistoryReport = () => {
             })}
 
             <tr className="grand-total">
-              <td colSpan={3} style={{ textAlign: "left", fontWeight: "bold", padding: "10px 12px" }}>
+              <td colSpan={4} style={{ textAlign: "left", fontWeight: "bold", padding: "10px 12px" }}>
                 Grand Total:
               </td>
               <td style={{ textAlign: "right", fontWeight: "bold" }}>{formatCarat(grandTotals.InCts, caratFormat)}</td>

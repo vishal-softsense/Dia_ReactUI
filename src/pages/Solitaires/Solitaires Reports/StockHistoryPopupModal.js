@@ -8,7 +8,8 @@ import {
   getSolitaireStockHistoryReport,
   getParcelStockHistoryReport,
   getSolitaireStockSearchHistory,
-  getJewelleryStockHistoryReport
+  getJewelleryStockHistoryReport,
+  getSolitaireItemMasters
 } from "../../../helpers/fakebackend_helper";
 import { useSettingReportDates } from "../../../Components/Hooks/useSettingReportDates";
 import { formatCarat } from "../../../helpers/caratFormatDefaults";
@@ -65,7 +66,8 @@ const hasRowField = (rows, key) =>
 
 const getInvNoVal = (row, trnType) => {
   if (trnType === "OpStk" || trnType === "JewTrn") return "";
-  return getRowVal(row, "invNo", "invno", "Invno", "InvNo");
+  const val = getRowVal(row, "invNo", "invno", "Invno", "InvNo", "docNo", "DocNo");
+  return val === "-" ? "" : val;
 };
 
 const getNumVal = (row, ...keys) => {
@@ -129,6 +131,9 @@ const resolveTransactionUrl = (trnType, invcode) => {
       return `/JewConsignmentIn/edit-Con?Id=${id}&Mode=view`;
     case "jmemoout":
       return `/jewMemo/edit-jew-Memo?Id=${id}&Mode=view`;
+    case "partyhold":
+    case "partyholdrtn":
+      return `/PartyHold/edit-PartyHold?Id=${id}&Mode=view`;
     case "jewtrn":
       return `/master/edit-Mounting-stock?ID=${id}&Mode=view`;
     default:
@@ -296,7 +301,7 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
   }, [isOpen, stockId, isParcel, stockType, t, getDates]);
 
   const showInvNo = useMemo(() => {
-    if (historySource === "parcel" || historySource === "jewellery") return true;
+    if (historySource === "parcel" || historySource === "jewellery" || historySource === "solitaire") return true;
     return hasRowField(rows, "invno");
   }, [historySource, rows]);
 
@@ -412,6 +417,34 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
   };
 
   const labelColSpan = showInvNo ? 3 : 2;
+  const canOpenItemMaster =
+    !isParcel && String(stockType || "").trim().toLowerCase() !== "jewellery" && historySource === "solitaire";
+
+  const handleOpenItemMaster = async () => {
+    if (!canOpenItemMaster || !stockId) return;
+    const directItemCode = rows
+      .map((r) => getRowVal(r, "itemCode", "ItemCode", "itemcode", "Itemcode"))
+      .find((v) => v !== "" && Number(v) > 0);
+    if (directItemCode) {
+      window.open(`/masters/edit-solitaire-item-master?id=${encodeURIComponent(directItemCode)}`, "_blank");
+      return;
+    }
+    try {
+      const res = await getSolitaireItemMasters(stockId);
+      const list = res?.data || res?.Data || [];
+      const exact = Array.isArray(list)
+        ? list.find((x) => String(x?.lotNo ?? x?.LotNo ?? "").trim().toLowerCase() === String(stockId).trim().toLowerCase()) || list[0]
+        : null;
+      const foundId = exact?.itemCode ?? exact?.ItemCode ?? exact?.id ?? exact?.ID;
+      if (foundId) {
+        window.open(`/masters/edit-solitaire-item-master?id=${encodeURIComponent(foundId)}`, "_blank");
+      } else {
+        toast.warning(t("Item master record not found for this Lot No."));
+      }
+    } catch {
+      toast.error(t("Failed to open item master."));
+    }
+  };
 
   return (
     <Modal isOpen={isOpen} toggle={toggle} centered size="xl" backdrop="static" style={{ maxWidth: "1320px", width: "95%" }}>
@@ -419,7 +452,18 @@ const StockHistoryPopupModal = ({ isOpen, toggle, stockId, isParcel = false, sto
         <div className="d-flex align-items-center justify-content-between w-100 pe-4">
           <span className="fw-semibold">{t("Stock History")}</span>
           <span className="fw-bold text-primary mx-3">
-            {t("Stock ID")}: {stockId}
+            {t("Stock ID")}:{" "}
+            {canOpenItemMaster ? (
+              <span
+                className="text-decoration-underline"
+                style={{ cursor: "pointer" }}
+                onClick={handleOpenItemMaster}
+              >
+                {stockId}
+              </span>
+            ) : (
+              stockId
+            )}
           </span>
           <Button
             color="success"
