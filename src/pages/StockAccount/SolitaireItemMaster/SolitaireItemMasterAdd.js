@@ -9,11 +9,13 @@ import { getSolitaireItemMasterDropdowns, checkSolitaireLotNoExists, addSolitair
 import { toast, ToastContainer } from 'react-toastify';
 import { sanitizeCaratInput } from "../../../helpers/caratFormatDefaults";
 import { useCaratFormat } from "../../../Components/Hooks/useCaratFormat";
+import { useItemNameFormat } from "../../../Components/Hooks/useItemNameFormat";
 import LocationDropdownFields from "./LocationDropdownFields";
 
 const SolitaireItemMasterAdd = () => {
     const { t } = useTranslation();
     const { caratFormat } = useCaratFormat("solitaire");
+    const { isCustomFormat: isCustomItemNameFormat, formatItemName: formatDynamicItemName } = useItemNameFormat();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState("1");
     const [submitting, setSubmitting] = useState(false);
@@ -781,6 +783,12 @@ const SolitaireItemMasterAdd = () => {
                                                         value={form.itemName}
                                                         onChange={(e) => handleTextChange("itemName", e.target.value)}
                                                     />
+                                                    {isCustomItemNameFormat && (
+                                                        <div className="form-text text-info">
+                                                            {t("Forms & Invoices Display:")}{" "}
+                                                            <strong>{formatDynamicItemName(form.itemName, form)}</strong>
+                                                        </div>
+                                                    )}
                                                 </FormGroup>
                                             </Col>
 

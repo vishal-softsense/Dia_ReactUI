@@ -24,6 +24,7 @@ import CreatableSelect from "react-select/creatable";
 import { toast, ToastContainer } from "react-toastify";
 
 import BreadCrumb from "../../../../Components/Common/BreadCrumb";
+import { formatDynamicItemName } from "../../../../helpers/itemNameFormatDefaults";
 import {
   addMixConsignment,
   editMixConsignment,
@@ -390,30 +391,40 @@ const buildEntryFromAddItemForm = (form, lotNo, header, opts = {}) => {
   const pDollorRate = toNum(form.pDollorRate);
   const sRate = purchaseRate;
   const rate = masterRate || (purchaseRate ? purchaseRate * sRateBase : 0);
-  const itemName =
+  const baseItemName =
     (form.itemName || "").trim() ||
     [form.shapeId, form.colorId, form.sizeId, form.clarityId].filter(Boolean).join(" ");
 
   const used = new Set();
   let shape = resolveOptionValue(shapeOpts, form.shapeId);
   if (shape) used.add(String(shape).trim().toLowerCase());
-  else shape = pickSpecFromItemName(shapeOpts, itemName, used);
+  else shape = pickSpecFromItemName(shapeOpts, baseItemName, used);
 
   let color = resolveOptionValue(colorOpts, form.colorId);
   if (color) used.add(String(color).trim().toLowerCase());
-  else color = pickSpecFromItemName(colorOpts, itemName, used);
+  else color = pickSpecFromItemName(colorOpts, baseItemName, used);
 
   let clarity = resolveOptionValue(clarityOpts, form.clarityId);
   if (clarity) used.add(String(clarity).trim().toLowerCase());
-  else clarity = pickSpecFromItemName(clarityOpts, itemName, used);
+  else clarity = pickSpecFromItemName(clarityOpts, baseItemName, used);
 
   let size = resolveOptionValue(sizeOpts, form.sizeId);
   if (size) used.add(String(size).trim().toLowerCase());
-  else size = pickSpecFromItemName(sizeOpts, itemName, used);
+  else size = pickSpecFromItemName(sizeOpts, baseItemName, used);
 
   let sieve = resolveOptionValue(sieveOpts, form.sieveId);
   if (sieve) used.add(String(sieve).trim().toLowerCase());
-  else sieve = pickSpecFromItemName(sieveOpts, itemName, used);
+  else sieve = pickSpecFromItemName(sieveOpts, baseItemName, used);
+
+  const itemName = formatDynamicItemName(baseItemName, {
+    lotNo,
+    size: size || form.sizeId,
+    shape: shape || form.shapeId,
+    color: color || form.colorId,
+    clarity: clarity || form.clarityId,
+    sieve: sieve || form.sieveId,
+    certNo: form.certificateNo || ""
+  });
 
   const entry = {
     ...emptyItem(),
@@ -1233,10 +1244,11 @@ const MixConsignmentForm = ({ mode = "add" }) => {
       if (res?.success || res?.Success) {
         toast.success(res.message || res.Message || t("LotNo Created Successfully."));
         const newLot = savedForm.lotNo;
-        const displayLabel =
+        const baseDisplayLabel =
           savedForm.itemName ||
           [savedForm.shapeId, savedForm.colorId, savedForm.sizeId, savedForm.clarityId].filter(Boolean).join(" ") ||
           newLot;
+        const displayLabel = formatDynamicItemName(baseDisplayLabel, savedForm);
         const lotOption = { value: newLot, label: displayLabel };
         fillFromLotRequestRef.current += 1;
         setLotOpts((prev) => (prev.some((o) => o.value === newLot) ? prev : [lotOption, ...prev]));
