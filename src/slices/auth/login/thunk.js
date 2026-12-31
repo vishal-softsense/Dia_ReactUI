@@ -18,10 +18,16 @@ import {
 } from './reducer';
 import { clearCachedReportCompany } from "../../../helpers/reportCompanyDefaults";
 import { clearCachedCaratFormat, setCachedCaratFormats } from "../../../helpers/caratFormatDefaults";
+import { clearCachedItemNameFormat, setCachedItemNameFormat } from "../../../helpers/itemNameFormatDefaults";
 
 const persistAndCompleteLogin = (rawData, credentials, rememberMe, dispatch, history) => {
   clearCachedReportCompany({ dispatchEvent: false });
+  clearCachedItemNameFormat({ dispatchEvent: false });
   const loginUserObj = rawData.user || rawData.User || {};
+  const loginItemNameFormat = loginUserObj.itemNameFormat ?? loginUserObj.ItemNameFormat;
+  if (loginItemNameFormat !== undefined && loginItemNameFormat !== null) {
+    setCachedItemNameFormat(loginItemNameFormat, { dispatchEvent: false });
+  }
   const loginDefaultFormat = loginUserObj.caratFormatNew || loginUserObj.CaratFormatNew;
   const loginSolitaireFormat =
     loginUserObj.solitaireCaratFormat || loginUserObj.SolitaireCaratFormat || loginDefaultFormat;

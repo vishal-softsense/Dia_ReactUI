@@ -17,6 +17,16 @@ import {
     refreshCaratFormatSetting,
     setCachedCaratFormat
 } from "../../../helpers/caratFormatDefaults";
+import {
+    ITEM_NAME_PRESETS,
+    ITEM_NAME_TOKENS,
+    formatDynamicItemName,
+    isCustomItemNameFormat,
+    isItemNameFormatSettingName,
+    normalizeItemNameFormat,
+    refreshItemNameFormatSetting,
+    setCachedItemNameFormat
+} from "../../../helpers/itemNameFormatDefaults";
 import { toast, ToastContainer } from "react-toastify";
 import classnames from "classnames";
 import * as Yup from "yup";
@@ -139,8 +149,13 @@ const SettingMasterList = () => {
             description: "",
             comment: ""
         },
-        validationSchema: Yup.object({
-            value: Yup.string().required("Value is required")
+        validationSchema: Yup.object().shape({
+            name: Yup.string(),
+            value: Yup.string().when("name", {
+                is: (n) => isItemNameFormatSettingName(n),
+                then: (schema) => schema.nullable(),
+                otherwise: (schema) => schema.required("Value is required")
+            })
         }),
         onSubmit: async (values) => {
             try {
@@ -188,6 +203,9 @@ const SettingMasterList = () => {
                     } else if (settingName === "caratformatnew" || settingName === "caratformat") {
                         setCachedCaratFormat(values.value, { scope: "default" });
                         await refreshCaratFormatSetting();
+                    } else if (isItemNameFormatSettingName(settingName)) {
+                        setCachedItemNameFormat(normalizeItemNameFormat(values.value));
+                        await refreshItemNameFormatSetting();
                     }
                     setSettingModal(false);
                     loadTabData(activeTab);
@@ -355,6 +373,16 @@ const SettingMasterList = () => {
                                                                             <td>
                                                                                 {isPasswordSetting(item.Name || item.name) ? (
                                                                                     <span className="badge bg-secondary-subtle text-secondary px-2">••••••••</span>
+                                                                                ) : isItemNameFormatSettingName(item.Name || item.name) ? (
+                                                                                    isCustomItemNameFormat(item.Value ?? item.value) ? (
+                                                                                        <span className="badge bg-info-subtle text-info px-2 font-monospace">
+                                                                                            {item.Value ?? item.value}
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span className="badge bg-secondary-subtle text-secondary px-2">
+                                                                                            {t("Default (As-Is)")}
+                                                                                        </span>
+                                                                                    )
                                                                                 ) : (
                                                                                     <span className="text-muted">{item.Value ?? item.value ?? ""}</span>
                                                                                 )}
@@ -428,6 +456,96 @@ const SettingMasterList = () => {
                                                 </option>
                                             ))}
                                         </Input>
+                                    ) : isItemNameFormatSettingName(settingValidation.values.name) ? (
+                                        <div>
+                                            <div className="mb-2 d-flex align-items-center justify-content-between gap-2">
+                                                <Label className="form-label mb-0 text-muted small">
+                                                    {t("Preset Format")}
+                                                </Label>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-soft-secondary"
+                                                    onClick={() => settingValidation.setFieldValue("value", "")}
+                                                >
+                                                    {t("Reset to Default")}
+                                                </button>
+                                            </div>
+                                            <Input
+                                                type="select"
+                                                className="mb-2"
+                                                value={
+                                                    ITEM_NAME_PRESETS.some(
+                                                        (p) => p.value === (settingValidation.values.value || "")
+                                                    )
+                                                        ? (settingValidation.values.value || "")
+                                                        : "__CUSTOM__"
+                                                }
+                                                onChange={(e) => {
+                                                    if (e.target.value !== "__CUSTOM__") {
+                                                        settingValidation.setFieldValue("value", e.target.value);
+                                                    }
+                                                }}
+                                            >
+                                                {ITEM_NAME_PRESETS.map((preset) => (
+                                                    <option key={preset.label} value={preset.value}>
+                                                        {preset.label}{preset.value ? ` — ${preset.value}` : ""}
+                                                    </option>
+                                                ))}
+                                                <option value="__CUSTOM__">{t("Custom Format")}</option>
+                                            </Input>
+                                            <Input
+                                                type="text"
+                                                name="value"
+                                                placeholder={t("Leave blank for Default ItemName, or use tokens like {ItemName} {LotNo} {Size}")}
+                                                value={settingValidation.values.value || ""}
+                                                onChange={settingValidation.handleChange}
+                                                onBlur={settingValidation.handleBlur}
+                                                invalid={settingValidation.touched.value && !!settingValidation.errors.value}
+                                            />
+                                            <div className="mt-2">
+                                                <div className="text-muted small mb-1">
+                                                    {t("Click to append token:")}
+                                                </div>
+                                                <div className="d-flex flex-wrap gap-1">
+                                                    {ITEM_NAME_TOKENS.map((item) => (
+                                                        <button
+                                                            key={item.token}
+                                                            type="button"
+                                                            title={item.description}
+                                                            className="btn btn-sm btn-soft-primary py-0 px-2"
+                                                            onClick={() => {
+                                                                const current = String(settingValidation.values.value || "").trimEnd();
+                                                                const next = current ? `${current} ${item.token}` : item.token;
+                                                                settingValidation.setFieldValue("value", next);
+                                                            }}
+                                                        >
+                                                            + {item.token}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div className="mt-2 p-2 rounded bg-light-subtle border">
+                                                <div className="text-muted small">{t("Live Preview (Forms & Invoices):")}</div>
+                                                <div className="fw-semibold text-primary mt-1">
+                                                    {isCustomItemNameFormat(settingValidation.values.value)
+                                                        ? formatDynamicItemName(
+                                                            "MARQUISE + 7 COLL-A",
+                                                            {
+                                                                lotNo: "+ 7 MQ COLL-A",
+                                                                size: "+ 7",
+                                                                shape: "MARQUISE",
+                                                                color: "D",
+                                                                clarity: "COLL-A",
+                                                                sieve: "-11",
+                                                                lab: "GIA",
+                                                                certNo: "2195481234"
+                                                            },
+                                                            settingValidation.values.value
+                                                        )
+                                                        : "MARQUISE + 7 COLL-A (Default unchanged)"}
+                                                </div>
+                                            </div>
+                                        </div>
                                     ) : (
                                         <Input
                                             type={isPasswordSetting(settingValidation.values.name) ? "password" : "text"}
