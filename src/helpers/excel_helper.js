@@ -384,7 +384,7 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
             excelRow.getCell(9).value = getCol(row, "SymId", "Sym");
             // Floro — same fields as grid FL / PurchaseReport Print (FLId / flId)
             excelRow.getCell(10).value = getCol(row, "FLId", "flId", "Floro", "FL", "Fluorescence");
-            excelRow.getCell(11).value = getCol(row, "Cert", "cert", "Lab", "LAB");
+            excelRow.getCell(11).value = getCol(row, "Cert", "cert", "CertId", "certId", "Lab", "LAB");
             // Growth — MVC source LABComments (fallback RoughId); print only bracketed abbrev e.g. (CVD) → CVD
             excelRow.getCell(12).value = extractGrowthAbbrev(
                 getCol(row, "LABComments", "LabComments", "labComments", "RoughId")
@@ -400,14 +400,14 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
             const rapPrice = getItemNum(row, "MRP", "mrp", "RapPrice", "PurchaseMRP");
             setNumCell(excelRow.getCell(18), rapPrice !== null ? rapPrice : getCol(row, "MRP", "mrp", "RapPrice"), 2);
             setNumCell(excelRow.getCell(19), getCol(row, "Discount", "Disc"), 2);
-            setNumCell(excelRow.getCell(20), getCol(row, "StockCurrencyRate", "rate", "Rate"), 2);
+            setNumCell(excelRow.getCell(20), getCol(row, "StockCurrencyRate", "rate", "Rate", "Price", "price"), 2);
             setNumCell(excelRow.getCell(21), getCol(row, "StockCurrencyAmount", "Amount", "amount"), 2);
             setNumCell(excelRow.getCell(22), getCol(row, "DRate", "MasterCurrencyRate", "RATE"), 2);
 
             excelRow.getCell(23).value = getCol(row, "Due", "TERMS", "Term");
             excelRow.getCell(24).value = getCol(row, "Less2", "TERMS2");
 
-            setNumCell(excelRow.getCell(25), getCol(row, "rate", "Rate", "StockCurrencyRate"), 2);
+            setNumCell(excelRow.getCell(25), getCol(row, "rate", "Rate", "Price", "price", "StockCurrencyRate"), 2);
             setNumCell(excelRow.getCell(26), getCol(row, "Amount", "amount", "StockCurrencyAmount"), 2);
             setNumCell(excelRow.getCell(27), getCol(row, "MasterCurrencyRate"), 2);
             setNumCell(excelRow.getCell(28), getCol(row, "MasterCurrencyAmount"), 2);
@@ -438,7 +438,12 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
 
-        total.getCell(1).value = { formula: `"Total: " & COUNTA(B2:B${lastDataRow})` };
+        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        total.getCell(1).value = {
+            formula: hasClientRef
+                ? `"Total: " & COUNTA(B2:B${lastDataRow})`
+                : `"Total: " & COUNTA(AJ2:AJ${lastDataRow})`
+        };
         // Size is SizeId (text grade) — do not SUM
         total.getCell(21).value = { formula: `SUM(U2:U${lastDataRow})` };
         total.getCell(21).numFmt = "0.00";
@@ -497,13 +502,17 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
  * @param {Array<object>} items - Sale report rows from SolitaireSaleReport/search
  * @param {string} fileName - Download file name without extension
  */
-export const exportSolitaireSaleReportExcel = async (items = [], fileName = "SolitaireSaleReport") => {
+export const exportSolitaireSaleReportExcel = async (
+    items = [],
+    fileName = "SolitaireSaleReport",
+    worksheetName = "SolitaireSaleReport"
+) => {
     try {
         if (!items.length) return { success: false, error: new Error("No data") };
 
         const ExcelJS = await loadExcelJS();
         const workbook = new ExcelJS.Workbook();
-        const worksheet = workbook.addWorksheet("SolitaireSaleReport");
+        const worksheet = workbook.addWorksheet(worksheetName);
         worksheet.views = [{ state: "frozen", xSplit: 0, ySplit: 1, topLeftCell: "A2", activePane: "bottomLeft" }];
 
         const headers = [
@@ -552,7 +561,7 @@ export const exportSolitaireSaleReportExcel = async (items = [], fileName = "Sol
             excelRow.getCell(8).value = getCol(row, "PolishId", "Polish");
             excelRow.getCell(9).value = getCol(row, "SymId", "Sym");
             excelRow.getCell(10).value = getCol(row, "FLId", "flId", "Floro", "FL", "Fluorescence");
-            excelRow.getCell(11).value = getCol(row, "Cert", "cert", "Lab", "LAB");
+            excelRow.getCell(11).value = getCol(row, "Cert", "cert", "CertId", "certId", "Lab", "LAB");
             // Growth — extract bracketed abbrev when present (e.g. (CVD) → CVD), fallback Comments / RoughId
             excelRow.getCell(12).value = extractGrowthAbbrev(
                 getCol(row, "LABComments", "LabComments", "labComments", "Comments", "comments", "RoughId")
@@ -569,14 +578,14 @@ export const exportSolitaireSaleReportExcel = async (items = [], fileName = "Sol
             const rapPrice = getItemNum(row, "MRP", "mrp", "RapPrice");
             setNumCell(excelRow.getCell(18), rapPrice !== null ? rapPrice : getCol(row, "MRP", "mrp", "RapPrice"), 2);
             setNumCell(excelRow.getCell(19), getCol(row, "Discount", "Disc"), 2);
-            setNumCell(excelRow.getCell(20), getCol(row, "StockCurrencyRate", "rate", "Rate"), 2);
+            setNumCell(excelRow.getCell(20), getCol(row, "StockCurrencyRate", "rate", "Rate", "Price", "price"), 2);
             setNumCell(excelRow.getCell(21), getCol(row, "StockCurrencyAmount", "Amount", "amount"), 2);
             setNumCell(excelRow.getCell(22), getCol(row, "DRate", "MasterCurrencyRate", "RATE"), 2);
 
             excelRow.getCell(23).value = getCol(row, "Due", "TERMS", "Term");
             excelRow.getCell(24).value = getCol(row, "Less2", "TERMS2");
 
-            setNumCell(excelRow.getCell(25), getCol(row, "rate", "Rate", "StockCurrencyRate"), 2);
+            setNumCell(excelRow.getCell(25), getCol(row, "rate", "Rate", "Price", "price", "StockCurrencyRate"), 2);
             setNumCell(excelRow.getCell(26), getCol(row, "Amount", "amount", "StockCurrencyAmount"), 2);
             setNumCell(excelRow.getCell(27), getCol(row, "MasterCurrencyRate"), 2);
             setNumCell(excelRow.getCell(28), getCol(row, "MasterCurrencyAmount"), 2);
@@ -607,7 +616,12 @@ export const exportSolitaireSaleReportExcel = async (items = [], fileName = "Sol
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
 
-        total.getCell(1).value = { formula: `"Total: " & COUNTA(B2:B${lastDataRow})` };
+        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        total.getCell(1).value = {
+            formula: hasClientRef
+                ? `"Total: " & COUNTA(B2:B${lastDataRow})`
+                : `"Total: " & COUNTA(AJ2:AJ${lastDataRow})`
+        };
         // Size is SizeId (text grade) — do not SUM
         total.getCell(21).value = { formula: `SUM(U2:U${lastDataRow})` };
         total.getCell(21).numFmt = "0.00";
@@ -655,10 +669,19 @@ export const exportSolitaireSaleReportExcel = async (items = [], fileName = "Sol
         URL.revokeObjectURL(link.href);
         return { success: true };
     } catch (error) {
-        console.error("Error exporting Solitaire Sale Report Excel:", error);
+        console.error("Error exporting Solitaire Report Excel:", error);
         return { success: false, error };
     }
 };
+
+/**
+ * Solitaire Memo Report Print — reuses the exact layout, styling, columns,
+ * and totals structure of exportSolitaireSaleReportExcel, bound for Memo Out rows.
+ * @param {Array<object>} items - Memo Out report rows from SolitaireMemoOutReport/search
+ * @param {string} fileName - Download file name without extension
+ */
+export const exportSolitaireMemoReportExcel = async (items = [], fileName = "SolitaireMemoReport") =>
+    exportSolitaireSaleReportExcel(items, fileName, "SolitaireMemoReport");
 
 /**
  * Solitaire Purchase Report — "Export Report" (9-column commercial layout).
@@ -844,7 +867,12 @@ export const exportPurchaseReportPrintExcel = async (items = [], fileName = "Pur
         const totalRowNum = items.length + 2;
         const total = worksheet.getRow(totalRowNum);
         total.font = { bold: true, name: "Arial", size: 10 };
-        total.getCell(1).value = { formula: `"Total: " & COUNTA(B2:B${lastDataRow})` };
+        const hasClientRef = items.some((r) => Boolean(getCol(r, "MfgSeriesID", "ClientRef")));
+        total.getCell(1).value = {
+            formula: hasClientRef
+                ? `"Total: " & COUNTA(B2:B${lastDataRow})`
+                : `"Total: " & COUNTA(AJ2:AJ${lastDataRow})`
+        };
         total.getCell(8).value = { formula: `SUM(H2:H${lastDataRow})` };
         total.getCell(8).numFmt = getCachedCaratFormat("solitaire");
         total.getCell(8).alignment = { horizontal: "right" };

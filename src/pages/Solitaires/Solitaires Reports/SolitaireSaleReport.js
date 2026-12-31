@@ -1744,7 +1744,7 @@ const SolitaireSaleReport = () => {
                         <DropdownItem onClick={handleExcel}>{t("Direct Print")}</DropdownItem>
                         <DropdownItem onClick={handleExcel}>{t("Sale Report Print")}</DropdownItem>
                         <DropdownItem onClick={handleSolitaireSaleReportPrint}>
-                          {t("Solitaire Sale Report Print")}
+                          {t("Solitaire Sale Stock Report Print")}
                         </DropdownItem>
                       </DropdownMenu>
                     </UncontrolledDropdown>
