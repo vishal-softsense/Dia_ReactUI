@@ -83,6 +83,11 @@ const pickNonZeroText = (val) => {
     return text;
 };
 
+const firstTwoChars = (val) => {
+    const text = String(val ?? "").trim();
+    return text ? text.slice(0, 2).toUpperCase() : "";
+};
+
 const pickDimVal = (primary, parsed) => {
     const n = toNumOrNull(primary);
     if (n !== null && n > 0) return n;
@@ -416,9 +421,9 @@ export const exportSolitairePurchaseReportExcel = async (items = [], fileName = 
             excelRow.getCell(4).value = getCol(row, "SizeId", "sizeId", "Sizeid", "SizeID");
             excelRow.getCell(5).value = getCol(row, "ColorId", "colorid", "Color");
             excelRow.getCell(6).value = getCol(row, "ClarityId", "clarityid", "Clarity");
-            excelRow.getCell(7).value = getCol(row, "PropId", "Cut", "Proportion");
-            excelRow.getCell(8).value = getCol(row, "PolishId", "Polish");
-            excelRow.getCell(9).value = getCol(row, "SymId", "Sym");
+            excelRow.getCell(7).value = firstTwoChars(getCol(row, "PropId", "Cut", "Proportion"));
+            excelRow.getCell(8).value = firstTwoChars(getCol(row, "PolishId", "Polish"));
+            excelRow.getCell(9).value = firstTwoChars(getCol(row, "SymId", "Sym"));
             // Floro — same fields as grid FL / PurchaseReport Print (FLId / flId)
             excelRow.getCell(10).value = getCol(row, "FLId", "flId", "Floro", "FL", "Fluorescence");
             excelRow.getCell(11).value = getCol(row, "Cert", "cert", "CertId", "certId", "Lab", "LAB");
@@ -602,9 +607,9 @@ export const exportSolitaireSaleReportExcel = async (
             excelRow.getCell(4).value = getCol(row, "SizeId", "sizeId", "Sizeid", "SizeID");
             excelRow.getCell(5).value = getCol(row, "ColorId", "colorid", "Color");
             excelRow.getCell(6).value = getCol(row, "ClarityId", "clarityid", "Clarity");
-            excelRow.getCell(7).value = getCol(row, "PropId", "Cut", "Proportion");
-            excelRow.getCell(8).value = getCol(row, "PolishId", "Polish");
-            excelRow.getCell(9).value = getCol(row, "SymId", "Sym");
+            excelRow.getCell(7).value = firstTwoChars(getCol(row, "PropId", "Cut", "Proportion"));
+            excelRow.getCell(8).value = firstTwoChars(getCol(row, "PolishId", "Polish"));
+            excelRow.getCell(9).value = firstTwoChars(getCol(row, "SymId", "Sym"));
             excelRow.getCell(10).value = getCol(row, "FLId", "flId", "Floro", "FL", "Fluorescence");
             excelRow.getCell(11).value = getCol(row, "Cert", "cert", "CertId", "certId", "Lab", "LAB");
             // Growth — extract bracketed abbrev when present (e.g. (CVD) → CVD), fallback Comments / RoughId
