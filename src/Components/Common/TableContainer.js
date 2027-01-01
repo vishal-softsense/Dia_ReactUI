@@ -157,6 +157,7 @@ const TableContainer = ({
   maxHeight,
   persistState = true,
   persistKey,
+  onFilteredRowsChange,
 }) => {
   const { t } = useTranslation();
   const location = useLocation();
@@ -248,6 +249,23 @@ const TableContainer = ({
     setPageSize,
     getState
   } = table;
+
+  const sortedFilteredRows = table.getSortedRowModel().rows;
+  const lastFilteredOriginalRef = useRef(null);
+  useEffect(() => {
+    if (typeof onFilteredRowsChange !== "function") return;
+    const nextOriginals = sortedFilteredRows.map((r) => r.original);
+    const prev = lastFilteredOriginalRef.current;
+    if (
+      prev &&
+      prev.length === nextOriginals.length &&
+      prev.every((item, idx) => item === nextOriginals[idx])
+    ) {
+      return;
+    }
+    lastFilteredOriginalRef.current = nextOriginals;
+    onFilteredRowsChange(nextOriginals);
+  }, [onFilteredRowsChange, sortedFilteredRows]);
 
   const totalPages = getPageOptions().length;
   const currentPage = getState().pagination.pageIndex;

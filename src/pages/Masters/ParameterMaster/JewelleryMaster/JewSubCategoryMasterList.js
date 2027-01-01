@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const JewSubCategoryMasterList = () => {
     const { t } = useTranslation();
     const [subCategories, setSubCategories] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -267,13 +268,14 @@ const JewSubCategoryMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (subCategories.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : subCategories;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["SubCategory ID", "SubCategory Name", "SubCategory Priority", "Category ID"];
-        const rows = subCategories.map(item => [
+        const rows = exportSource.map(item => [
             item.subCategoryID || item.SubCategoryID || "",
             item.subCategoryName || item.SubCategoryName || "",
             item.subCategoryPriority !== undefined ? item.subCategoryPriority : (item.SubCategoryPriority !== undefined ? item.SubCategoryPriority : ""),
@@ -419,6 +421,7 @@ const JewSubCategoryMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={subCategories}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const RoughMasterList = () => {
     const { t } = useTranslation();
     const [roughList, setRoughList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const RoughMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (roughList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : roughList;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Rough ID", "Rough Name", "Rough Priority"];
-        const rows = roughList.map(item => [
+        const rows = exportSource.map(item => [
             item.roughID || item.RoughID || "",
             item.roughName || item.RoughName || "",
             item.roughPriority !== undefined ? item.roughPriority : (item.RoughPriority !== undefined ? item.RoughPriority : "")
@@ -374,6 +376,7 @@ const RoughMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={roughList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const SieveMasterList = () => {
     const { t } = useTranslation();
     const [sieves, setSieves] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const SieveMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (sieves.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : sieves;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Sieve ID", "Sieve Name", "Sieve Priority"];
-        const rows = sieves.map(item => [
+        const rows = exportSource.map(item => [
             item.sieveID || item.SieveID || "",
             item.sieveName || item.SieveName || "",
             item.sievePriority !== undefined ? item.sievePriority : (item.SievePriority !== undefined ? item.SievePriority : "")
@@ -377,6 +379,7 @@ const SieveMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={sieves}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

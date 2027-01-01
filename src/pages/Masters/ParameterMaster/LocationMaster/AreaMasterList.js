@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const AreaMasterList = () => {
     const { t } = useTranslation();
     const [areas, setAreas] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -233,13 +234,14 @@ const AreaMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (areas.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : areas;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Area ID", "Area Name", "Area Priority"];
-        const rows = areas.map(item => [
+        const rows = exportSource.map(item => [
             item.areaID || item.AreaID || "",
             item.areaName || item.AreaName || "",
             item.areaPriority !== undefined ? item.areaPriority : (item.AreaPriority !== undefined ? item.AreaPriority : "")
@@ -371,6 +373,7 @@ const AreaMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={areas}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

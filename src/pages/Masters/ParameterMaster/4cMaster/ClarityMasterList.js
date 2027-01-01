@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const ClarityMaster = () => {
     const { t } = useTranslation();
     const [clarities, setClarities] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const ClarityMaster = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (clarities.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : clarities;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Clarity ID", "Clarity Name", "Clarity Priority", "Clarity Group Name", "Clarity Group Priority", "Pricing Clarity ID"];
-        const rows = clarities.map(item => [
+        const rows = exportSource.map(item => [
             item.clarityID || item.ClarityID || "",
             item.clarityName || item.ClarityName || "",
             item.clarityPriority !== undefined ? item.clarityPriority : (item.ClarityPriority !== undefined ? item.ClarityPriority : ""),
@@ -444,6 +446,7 @@ const ClarityMaster = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={clarities}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

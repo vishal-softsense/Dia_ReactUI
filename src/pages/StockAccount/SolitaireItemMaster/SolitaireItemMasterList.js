@@ -33,6 +33,7 @@ const SolitaireItemMasterList = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [solitaireItems, setSolitaireItems] = useState([]);
+  const [filteredRows, setFilteredRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchText, setSearchText] = useState("");
   const [deleteModal, setDeleteModal] = useState(false);
@@ -93,13 +94,14 @@ const SolitaireItemMasterList = () => {
   };
 
   const handleExportExcel = async () => {
-    if (solitaireItems.length === 0) {
+    const exportSource = Array.isArray(filteredRows) ? filteredRows : solitaireItems;
+    if (exportSource.length === 0) {
       toast.warning(t("No data available to export"));
       return;
     }
 
     const headers = ["Lot No", "Item Name", "Stock - Process Type", "LAB", "Certificate No", "Shape", "Color", "Size", "Clarity", "Weight", "MRP"];
-    const rows = solitaireItems.map((item) => [
+    const rows = exportSource.map((item) => [
       item.lotNo ?? item.LotNo ?? "",
       item.itemName ?? item.ItemName ?? "",
       formatStockAndProcessType(item),
@@ -284,6 +286,7 @@ const SolitaireItemMasterList = () => {
                     <TableContainer
                       columns={columns}
                       data={solitaireItems}
+                      onFilteredRowsChange={setFilteredRows}
                       isGlobalFilter
                       isPagination
                       customPageSize={500}

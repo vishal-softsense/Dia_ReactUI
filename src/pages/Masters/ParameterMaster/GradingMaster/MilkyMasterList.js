@@ -16,6 +16,7 @@ const MilkyMasterList = () => {
     document.title = `${t("Milky Master")} | DiaJewSoft`;
 
     const [milkyList, setMilkyList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -255,7 +256,8 @@ const MilkyMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (milkyList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : milkyList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -269,7 +271,7 @@ const MilkyMasterList = () => {
             "Pricing Milky ID"
         ];
 
-        const rows = milkyList.map(x => [
+        const rows = exportSource.map(x => [
             x.milkyID || x.MilkyID,
             x.milkyName || x.MilkyName,
             x.milkyPriority || x.MilkyPriority,
@@ -436,6 +438,7 @@ const MilkyMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={milkyList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search Milky...")}

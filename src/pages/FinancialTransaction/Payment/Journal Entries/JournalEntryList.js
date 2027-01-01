@@ -59,6 +59,7 @@ const JournalEntryList = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [rows, setRows] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
     const [deleteModal, setDeleteModal] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -140,7 +141,8 @@ const JournalEntryList = () => {
     };
 
     const handleExport = async () => {
-        if (!rows.length) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : rows;
+        if (!exportSource.length) {
             toast.warning(t("No data available to export"));
             return;
         }
@@ -155,7 +157,7 @@ const JournalEntryList = () => {
             `${masterSymbol} Amt`,
             `${stockSymbol} Amt`
         ];
-        const excelRows = rows.map((r) => [
+        const excelRows = exportSource.map((r) => [
             getVal(r, "GCODE", "gcode"),
             fmtDate(getVal(r, "Date", "date")),
             getVal(r, "Vtype", "vtype"),
@@ -324,6 +326,7 @@ const JournalEntryList = () => {
                                 <TableContainer
                                     columns={columns}
                                     data={rows}
+                                    onFilteredRowsChange={setFilteredRows}
                                     isGlobalFilter
                                     isPagination
                                     customPageSize={500}

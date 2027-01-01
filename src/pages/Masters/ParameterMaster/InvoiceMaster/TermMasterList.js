@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const TermMasterList = () => {
     const { t } = useTranslation();
     const [terms, setTerms] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const TermMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (terms.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : terms;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Term ID", "Term Name", "Term Priority"];
-        const rows = terms.map(item => [
+        const rows = exportSource.map(item => [
             item.termID || item.TermID || "",
             item.termName || item.TermName || "",
             item.termPriority !== undefined ? item.termPriority : (item.TermPriority !== undefined ? item.TermPriority : "")
@@ -374,6 +376,7 @@ const TermMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={terms}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

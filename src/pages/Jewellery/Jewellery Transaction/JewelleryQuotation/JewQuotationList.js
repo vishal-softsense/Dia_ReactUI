@@ -57,6 +57,7 @@ const JewQuotationList = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [rows, setRows] = useState([]);
+  const [filteredRows, setFilteredRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -138,7 +139,8 @@ const JewQuotationList = () => {
   };
 
   const handleExportExcel = async () => {
-    if (tableRows.length === 0) {
+    const exportSource = Array.isArray(filteredRows) ? filteredRows : tableRows;
+    if (exportSource.length === 0) {
       toast.warning(t("No data available to export"));
       return;
     }
@@ -157,7 +159,7 @@ const JewQuotationList = () => {
       masterAmtHeader,
       stockAmtHeader
     ];
-    const data = tableRows.map((r) => [
+    const data = exportSource.map((r) => [
       r._invNo,
       r._billNo,
       r._dateText,
@@ -313,6 +315,7 @@ const JewQuotationList = () => {
                     <TableContainer
                       columns={columns}
                       data={tableRows}
+                      onFilteredRowsChange={setFilteredRows}
                       isGlobalFilter
                       isPagination
                       customPageSize={100}

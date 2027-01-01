@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const TypeMasterList = () => {
     const { t } = useTranslation();
     const [types, setTypes] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const TypeMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (types.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : types;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Type ID", "Type Name", "Type Priority"];
-        const rows = types.map(item => [
+        const rows = exportSource.map(item => [
             item.typeID || item.TypeID || "",
             item.typeName || item.TypeName || "",
             item.typePriority !== undefined ? item.typePriority : (item.TypePriority !== undefined ? item.TypePriority : "")
@@ -374,6 +376,7 @@ const TypeMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={types}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

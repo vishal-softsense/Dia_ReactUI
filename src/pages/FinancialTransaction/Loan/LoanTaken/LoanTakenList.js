@@ -53,6 +53,7 @@ const LoanTakenList = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [rows, setRows] = useState([]);
+  const [filteredRows, setFilteredRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -105,12 +106,13 @@ const LoanTakenList = () => {
   };
 
   const handleExport = async () => {
-    if (!rows.length) {
+    const exportSource = Array.isArray(filteredRows) ? filteredRows : rows;
+    if (!exportSource.length) {
       toast.warning(t("No data available to export"));
       return;
     }
     const headers = [t("Date"), t("Party"), t("From/To Account"), t("Cur"), t("Amount")];
-    const excelRows = rows.map((r) => [
+    const excelRows = exportSource.map((r) => [
       fmtDate(getVal(r, "ConDate", "conDate")),
       getVal(r, "Accgrpname", "accgrpname"),
       getVal(r, "FromToAccount", "fromToAccount"),
@@ -234,6 +236,7 @@ const LoanTakenList = () => {
                 <TableContainer
                   columns={columns}
                   data={rows}
+                  onFilteredRowsChange={setFilteredRows}
                   isGlobalFilter
                   isPagination
                   customPageSize={500}

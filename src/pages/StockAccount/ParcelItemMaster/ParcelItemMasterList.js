@@ -22,6 +22,7 @@ const ParcelItemMasterList = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [parcelItems, setParcelItems] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchText, setSearchText] = useState("");
     const [deleteModal, setDeleteModal] = useState(false);
@@ -81,13 +82,14 @@ const ParcelItemMasterList = () => {
     };
 
     const handleExportExcel = async () => {
-        if (parcelItems.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : parcelItems;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Lot No", "Item Name", "Stock Type - Grown / Process Type", "Shape", "Color", "Size", "Clarity", "Sieve", "Weight", "MRP"];
-        const rows = parcelItems.map((item) => [
+        const rows = exportSource.map((item) => [
             item.lotNo || item.LotNo || "",
             item.itemName || item.ItemName || "",
             formatStockAndProcessType(item),
@@ -250,6 +252,7 @@ const ParcelItemMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={parcelItems}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter
                                             isPagination
                                             customPageSize={500}

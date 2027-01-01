@@ -16,6 +16,7 @@ const LusterMasterList = () => {
     document.title = `${t("Luster Master")} | DiaJewSoft`;
 
     const [lusterList, setLusterList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -255,7 +256,8 @@ const LusterMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (lusterList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : lusterList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -269,7 +271,7 @@ const LusterMasterList = () => {
             "Pricing Luster ID"
         ];
 
-        const rows = lusterList.map(x => [
+        const rows = exportSource.map(x => [
             x.lusterID || x.LusterID,
             x.lusterName || x.LusterName,
             x.lusterPriority || x.LusterPriority,
@@ -436,6 +438,7 @@ const LusterMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={lusterList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search Luster...")}

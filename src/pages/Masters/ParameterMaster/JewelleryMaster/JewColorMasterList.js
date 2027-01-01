@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const JewColorMasterList = () => {
     const { t } = useTranslation();
     const [colors, setColors] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const JewColorMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (colors.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : colors;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["JewColor ID", "JewColor Name", "JewColor Priority"];
-        const rows = colors.map(item => [
+        const rows = exportSource.map(item => [
             item.jewColorID || item.JewColorID || "",
             item.jewColorName || item.JewColorName || "",
             item.jewColorPriority !== undefined ? item.jewColorPriority : (item.JewColorPriority !== undefined ? item.JewColorPriority : "")
@@ -374,6 +376,7 @@ const JewColorMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={colors}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

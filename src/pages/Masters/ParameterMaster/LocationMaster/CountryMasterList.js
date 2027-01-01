@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const CountryMasterList = () => {
     const { t } = useTranslation();
     const [countries, setCountries] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -233,13 +234,14 @@ const CountryMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (countries.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : countries;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Country ID", "Country Name", "Country Priority"];
-        const rows = countries.map(item => [
+        const rows = exportSource.map(item => [
             item.countryID || item.CountryID || "",
             item.countryName || item.CountryName || "",
             item.countryPriority !== undefined ? item.countryPriority : (item.CountryPriority !== undefined ? item.CountryPriority : "")
@@ -371,6 +373,7 @@ const CountryMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={countries}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

@@ -44,6 +44,7 @@ const HAMasterList = () => {
     document.title = `${t("HA Master")} | DiaJewSoft`;
 
     const [haList, setHaList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -285,7 +286,8 @@ const HAMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (haList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : haList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -299,7 +301,7 @@ const HAMasterList = () => {
             "Pricing HA ID"
         ];
 
-        const rows = haList.map(x => [
+        const rows = exportSource.map(x => [
             getHaId(x),
             getHaName(x),
             getHaPriority(x),
@@ -466,6 +468,7 @@ const HAMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={haList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search HA...")}
