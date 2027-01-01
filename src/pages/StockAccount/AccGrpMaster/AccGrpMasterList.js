@@ -13,6 +13,7 @@ const AccGrpMasterList = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [accGroups, setAccGroups] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchText, setSearchText] = useState("");
     const [deleteModal, setDeleteModal] = useState(false);
@@ -73,13 +74,14 @@ const AccGrpMasterList = () => {
     };
 
     const handleExportExcel = async () => {
-        if (accGroups.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : accGroups;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Code", "Account/Group Name", "Under Group Name", "Account Type", "Currency", "Credit/Debit", "Opening Balance", "Country", "Sales Person"];
-        const rows = accGroups.map((item) => [
+        const rows = exportSource.map((item) => [
             item.accGrpCode || item.AccGrpCode || "",
             item.accGrpName || item.AccGrpName || "",
             item.underGroupName || item.UnderGroupName || "",
@@ -232,6 +234,7 @@ const AccGrpMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={accGroups}
+                                            onFilteredRowsChange={setFilteredRows}
                                             getRowId={(row) => row.accGrpCode}
                                             isGlobalFilter
                                             isPagination

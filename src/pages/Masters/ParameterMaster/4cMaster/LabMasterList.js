@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const LabMasterList = () => {
     const { t } = useTranslation();
     const [labs, setLabs] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const LabMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (labs.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : labs;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["LAB ID", "LAB Name", "LAB Priority", "LAB Group Name", "LAB Group Priority", "Pricing LAB ID"];
-        const rows = labs.map(item => [
+        const rows = exportSource.map(item => [
             item.certID || item.CertID || "",
             item.certName || item.CertName || "",
             item.certPriority !== undefined ? item.certPriority : (item.CertPriority !== undefined ? item.CertPriority : ""),
@@ -434,6 +436,7 @@ const LabMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={labs}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

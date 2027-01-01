@@ -16,6 +16,7 @@ const NattsMasterList = () => {
     document.title = `${t("Natts Master")} | DiaJewSoft`;
 
     const [nattsList, setNattsList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -255,7 +256,8 @@ const NattsMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (nattsList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : nattsList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -269,7 +271,7 @@ const NattsMasterList = () => {
             "Pricing Natts ID"
         ];
 
-        const rows = nattsList.map(x => [
+        const rows = exportSource.map(x => [
             x.nattsID || x.NattsID,
             x.nattsName || x.NattsName,
             x.nattsPriority || x.NattsPriority,
@@ -436,6 +438,7 @@ const NattsMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={nattsList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search Natts...")}

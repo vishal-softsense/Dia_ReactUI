@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const JewMetalPurityMasterList = () => {
     const { t } = useTranslation();
     const [purities, setPurities] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -250,13 +251,14 @@ const JewMetalPurityMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (purities.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : purities;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["MetalPurity ID", "MetalPurity Name", "MetalPurity Priority", "Metal", "MetalPurityToPureRatio"];
-        const rows = purities.map(item => [
+        const rows = exportSource.map(item => [
             item.metalPurityID || item.MetalPurityID || "",
             item.metalPurityName || item.MetalPurityName || "",
             item.metalPurityPriority !== undefined ? item.metalPurityPriority : (item.MetalPurityPriority !== undefined ? item.MetalPurityPriority : ""),
@@ -413,6 +415,7 @@ const JewMetalPurityMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={purities}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const JewCategoryMasterList = () => {
     const { t } = useTranslation();
     const [categories, setCategories] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const JewCategoryMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (categories.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : categories;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Category ID", "Category Name", "Category Priority"];
-        const rows = categories.map(item => [
+        const rows = exportSource.map(item => [
             item.categoryID || item.CategoryID || "",
             item.categoryName || item.CategoryName || "",
             item.categoryPriority !== undefined ? item.categoryPriority : (item.CategoryPriority !== undefined ? item.CategoryPriority : "")
@@ -377,6 +379,7 @@ const JewCategoryMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={categories}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

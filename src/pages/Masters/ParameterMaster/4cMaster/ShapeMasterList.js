@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const ShapeMasterList = () => {
     const { t } = useTranslation();
     const [shapes, setShapes] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -263,13 +264,14 @@ const ShapeMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (shapes.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : shapes;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Shape ID", "Shape Name", "Shape Priority", "Shape Group Name", "Shape Group Priority", "Pricing Shape ID"];
-        const rows = shapes.map(item => [
+        const rows = exportSource.map(item => [
             item.shapeID || item.ShapeID || "",
             item.shapeName || item.ShapeName || "",
             item.shapePriority !== undefined ? item.shapePriority : (item.ShapePriority !== undefined ? item.ShapePriority : ""),
@@ -437,6 +439,7 @@ const ShapeMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={shapes}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

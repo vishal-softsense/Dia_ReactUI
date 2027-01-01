@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const SubTypeMasterList = () => {
     const { t } = useTranslation();
     const [subTypes, setSubTypes] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const SubTypeMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (subTypes.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : subTypes;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["SubType ID", "SubType Name", "SubType Priority"];
-        const rows = subTypes.map(item => [
+        const rows = exportSource.map(item => [
             item.subTypeID || item.SubTypeID || "",
             item.subTypeName || item.SubTypeName || "",
             item.subTypePriority !== undefined ? item.subTypePriority : (item.SubTypePriority !== undefined ? item.SubTypePriority : "")
@@ -374,6 +376,7 @@ const SubTypeMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={subTypes}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

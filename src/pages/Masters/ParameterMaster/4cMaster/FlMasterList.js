@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const FlMasterList = () => {
     const { t } = useTranslation();
     const [fls, setFls] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const FlMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (fls.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : fls;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Fluorescence ID", "Fluorescence Name", "Fluorescence Priority", "Fluorescence Group Name", "Fluorescence Group Priority", "Pricing Fluorescence ID"];
-        const rows = fls.map(item => [
+        const rows = exportSource.map(item => [
             item.flid || item.FLID || "",
             item.flName || item.FLName || "",
             item.flPriority !== undefined ? item.flPriority : (item.FLPriority !== undefined ? item.FLPriority : ""),
@@ -434,6 +436,7 @@ const FlMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={fls}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

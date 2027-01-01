@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const MinesMasterList = () => {
     const { t } = useTranslation();
     const [mines, setMines] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -236,13 +237,14 @@ const MinesMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (mines.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : mines;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Mines ID", "Mines Name", "Mines Priority"];
-        const rows = mines.map(item => [
+        const rows = exportSource.map(item => [
             item.minesID || item.MinesID || "",
             item.minesName || item.MinesName || "",
             item.minesPriority !== undefined ? item.minesPriority : (item.MinesPriority !== undefined ? item.MinesPriority : "")
@@ -374,6 +376,7 @@ const MinesMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={mines}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

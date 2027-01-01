@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const SizeMasterList = () => {
     const { t } = useTranslation();
     const [sizes, setSizes] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -266,13 +267,14 @@ const SizeMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (sizes.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : sizes;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Size ID", "Size Name", "From Carat", "To Carat", "Size Priority", "Size Group Name", "Size Group Priority"];
-        const rows = sizes.map(item => [
+        const rows = exportSource.map(item => [
             item.sizeID || item.SizeID || "",
             item.sizeName || item.SizeName || "",
             item.fCarat !== undefined ? item.fCarat : (item.FCarat !== undefined ? item.FCarat : ""),
@@ -451,6 +453,7 @@ const SizeMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={sizes}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

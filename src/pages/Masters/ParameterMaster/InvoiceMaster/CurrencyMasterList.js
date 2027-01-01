@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 const CurrencyMasterList = () => {
     const { t } = useTranslation();
     const [currencies, setCurrencies] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -33,7 +34,8 @@ const CurrencyMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (currencies.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : currencies;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
@@ -47,7 +49,7 @@ const CurrencyMasterList = () => {
             "Master Currency Rate", 
             "Stock Currency Rate"
         ];
-        const rows = currencies.map(item => [
+        const rows = exportSource.map(item => [
             item.id || item.ID || "",
             item.name || item.Name || "",
             item.symbol || item.Symbol || "",
@@ -170,6 +172,7 @@ const CurrencyMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={currencies}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

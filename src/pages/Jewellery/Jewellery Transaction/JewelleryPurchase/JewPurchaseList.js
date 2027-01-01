@@ -81,6 +81,7 @@ const JewPurchaseList = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [rows, setRows] = useState([]);
+  const [filteredRows, setFilteredRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -137,7 +138,8 @@ const JewPurchaseList = () => {
   };
 
   const handleExport = async () => {
-    if (!rows.length) {
+    const exportSource = Array.isArray(filteredRows) ? filteredRows : rows;
+    if (!exportSource.length) {
       toast.warning(t("No data available to export"));
       return;
     }
@@ -156,7 +158,7 @@ const JewPurchaseList = () => {
       "Due Date",
       "Payment Status"
     ];
-    const excelRows = rows.map((r) => [
+    const excelRows = exportSource.map((r) => [
       getInvNo(r),
       fmtDate(getVal(r, "Date")),
       getVal(r, "Party"),
@@ -383,6 +385,7 @@ const JewPurchaseList = () => {
                 <TableContainer
                   columns={columns}
                   data={rows}
+                  onFilteredRowsChange={setFilteredRows}
                   isGlobalFilter
                   isPagination
                   customPageSize={500}

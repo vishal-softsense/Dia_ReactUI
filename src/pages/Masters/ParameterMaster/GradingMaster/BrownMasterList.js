@@ -16,6 +16,7 @@ const BrownMasterList = () => {
     document.title = `${t("Brown Master")} | DiaJewSoft`;
 
     const [brownList, setBrownList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -340,7 +341,9 @@ const BrownMasterList = () => {
     };
     const handleExport = async () => {
 
-        if (brownList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : brownList;
+
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -354,7 +357,7 @@ const BrownMasterList = () => {
             "Pricing ID"
         ];
 
-        const rows = brownList.map(x => [
+        const rows = exportSource.map(x => [
 
             x.brownID || x.BrownID,
             x.brownName || x.BrownName,
@@ -535,6 +538,7 @@ const BrownMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={brownList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search...")}

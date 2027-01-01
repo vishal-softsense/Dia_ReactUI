@@ -16,6 +16,7 @@ const ShadeMasterList = () => {
     document.title = `${t("Shade Master")} | DiaJewSoft`;
 
     const [shadeList, setShadeList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -255,7 +256,8 @@ const ShadeMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (shadeList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : shadeList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -269,7 +271,7 @@ const ShadeMasterList = () => {
             "Pricing Shade ID"
         ];
 
-        const rows = shadeList.map(x => [
+        const rows = exportSource.map(x => [
             x.shadeID || x.ShadeID,
             x.shadeName || x.ShadeName,
             x.shadePriority || x.ShadePriority,
@@ -436,6 +438,7 @@ const ShadeMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={shadeList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search Shade...")}

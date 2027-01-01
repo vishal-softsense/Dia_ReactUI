@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const SymMasterList = () => {
     const { t } = useTranslation();
     const [syms, setSyms] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const SymMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (syms.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : syms;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Symmetry ID", "Symmetry Name", "Symmetry Priority", "Symmetry Group Name", "Symmetry Group Priority", "Pricing Symmetry ID"];
-        const rows = syms.map(item => [
+        const rows = exportSource.map(item => [
             item.symID || item.SymID || "",
             item.symName || item.SymName || "",
             item.symPriority !== undefined ? item.symPriority : (item.SymPriority !== undefined ? item.SymPriority : ""),
@@ -434,6 +436,7 @@ const SymMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={syms}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

@@ -18,6 +18,7 @@ const JewDesignMasterList = () => {
     const location = useLocation();
 
     const [designs, setDesigns] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
     const [deleteModal, setDeleteModal] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
@@ -100,7 +101,8 @@ const JewDesignMasterList = () => {
     };
 
     const handleExportExcel = async () => {
-        if (designs.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : designs;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
@@ -119,7 +121,7 @@ const JewDesignMasterList = () => {
             "Making Amount",
         ];
 
-        const rows = designs.map((item) => [
+        const rows = exportSource.map((item) => [
             item.designID || item.DesignID || "",
             item.metalType || item.MetalType || "",
             item.purity || item.Purity || "",
@@ -303,6 +305,7 @@ const JewDesignMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={designs}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter
                                             isPagination
                                             customPageSize={100}

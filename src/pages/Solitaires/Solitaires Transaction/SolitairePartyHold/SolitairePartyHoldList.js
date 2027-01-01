@@ -86,6 +86,7 @@ const SolitairePartyHoldList = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [rows, setRows] = useState([]);
+  const [filteredRows, setFilteredRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -142,7 +143,8 @@ const SolitairePartyHoldList = () => {
   };
 
   const handleExport = async () => {
-    if (!rows.length) {
+    const exportSource = Array.isArray(filteredRows) ? filteredRows : rows;
+    if (!exportSource.length) {
       toast.warning(t("No data available to export"));
       return;
     }
@@ -160,7 +162,7 @@ const SolitairePartyHoldList = () => {
       stockAmtHeader,
       "Due Date"
     ];
-    const excelRows = rows.map((r) => [
+    const excelRows = exportSource.map((r) => [
       getInvNo(r),
       fmtDate(getVal(r, "Date")),
       getVal(r, "Party"),
@@ -357,6 +359,7 @@ const SolitairePartyHoldList = () => {
                 <TableContainer
                   columns={columns}
                   data={rows}
+                  onFilteredRowsChange={setFilteredRows}
                   isGlobalFilter
                   isPagination
                   customPageSize={500}

@@ -17,6 +17,7 @@ const MountingStockList = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [mountingStock, setMountingStock] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
     const [deleteModal, setDeleteModal] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
@@ -83,7 +84,8 @@ const MountingStockList = () => {
     };
 
     const handleExportExcel = async () => {
-        if (mountingStock.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : mountingStock;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
@@ -101,7 +103,7 @@ const MountingStockList = () => {
             "Total Amount"
         ];
 
-        const rows = mountingStock.map((item) => [
+        const rows = exportSource.map((item) => [
             item.stock_ID || item.Stock_ID || "",
             item.pcs ?? item.Pcs ?? 0,
             item.mountCategory || item.MountCategory || item.designName || "",
@@ -287,6 +289,7 @@ const MountingStockList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={mountingStock}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter
                                             isPagination
                                             customPageSize={50}

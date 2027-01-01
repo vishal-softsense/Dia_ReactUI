@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const JewMetalMasterList = () => {
     const { t } = useTranslation();
     const [metals, setMetals] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [colors, setColors] = useState([]);
     const [purities, setPurities] = useState([]); // purity options based on metal type
     const [loading, setLoading] = useState(true);
@@ -318,13 +319,14 @@ const JewMetalMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (metals.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : metals;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Metal ID", "Metal Name", "Metal Priority", "Metal Type", "Metal Color", "Metal Purity", "Metal 24KT Ratio"];
-        const rows = metals.map(item => [
+        const rows = exportSource.map(item => [
             item.metalID || item.MetalID || "",
             item.metalName || item.MetalName || "",
             item.metalPriority !== undefined ? item.metalPriority : (item.MetalPriority !== undefined ? item.MetalPriority : ""),
@@ -503,6 +505,7 @@ const JewMetalMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={metals}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

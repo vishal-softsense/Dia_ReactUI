@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const FlColorMasterList = () => {
     const { t } = useTranslation();
     const [flColors, setFlColors] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const FlColorMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (flColors.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : flColors;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Fluorescence Color ID", "Fluorescence Color Name", "Fluorescence Color Priority", "Fluorescence Color Group Name", "Fluorescence Color Group Priority", "Pricing Fluorescence Color ID"];
-        const rows = flColors.map(item => [
+        const rows = exportSource.map(item => [
             item.flColorID || item.FLColorID || "",
             item.flColorName || item.FLColorName || "",
             item.flColorPriority !== undefined ? item.flColorPriority : (item.FLColorPriority !== undefined ? item.FLColorPriority : ""),
@@ -434,6 +436,7 @@ const FlColorMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={flColors}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

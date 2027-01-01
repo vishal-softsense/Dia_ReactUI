@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const PropMasterList = () => {
     const { t } = useTranslation();
     const [props, setProps] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const PropMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (props.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : props;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Proportion ID", "Proportion Name", "Proportion Priority", "Proportion Group Name", "Proportion Group Priority", "Pricing Proportion ID"];
-        const rows = props.map(item => [
+        const rows = exportSource.map(item => [
             item.propID || item.PropID || "",
             item.propName || item.PropName || "",
             item.propPriority !== undefined ? item.propPriority : (item.PropPriority !== undefined ? item.PropPriority : ""),
@@ -434,6 +436,7 @@ const PropMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={props}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"

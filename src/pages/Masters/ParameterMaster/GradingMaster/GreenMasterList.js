@@ -16,6 +16,7 @@ const GreenMasterList = () => {
     document.title = `${t("Green Master")} | DiaJewSoft`;
 
     const [greenList, setGreenList] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const [formModal, setFormModal] = useState(false);
@@ -255,7 +256,8 @@ const GreenMasterList = () => {
     };
 
     const handleExport = async () => {
-        if (greenList.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : greenList;
+        if (exportSource.length === 0) {
             toast.warning("No data found.");
             return;
         }
@@ -269,7 +271,7 @@ const GreenMasterList = () => {
             "Pricing Green ID"
         ];
 
-        const rows = greenList.map(x => [
+        const rows = exportSource.map(x => [
             x.greenID || x.GreenID,
             x.greenName || x.GreenName,
             x.greenPriority || x.GreenPriority,
@@ -436,6 +438,7 @@ const GreenMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={greenList}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             SearchPlaceholder={t("Search Green...")}

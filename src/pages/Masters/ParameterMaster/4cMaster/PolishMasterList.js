@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 const PolishMasterList = () => {
     const { t } = useTranslation();
     const [polishes, setPolishes] = useState([]);
+    const [filteredRows, setFilteredRows] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // CRUD Modals State
@@ -260,13 +261,14 @@ const PolishMasterList = () => {
 
     // Client-side Excel Exporter
     const handleExportData = async () => {
-        if (polishes.length === 0) {
+        const exportSource = Array.isArray(filteredRows) ? filteredRows : polishes;
+        if (exportSource.length === 0) {
             toast.warning("No data available to export");
             return;
         }
 
         const headers = ["Polish ID", "Polish Name", "Polish Priority", "Polish Group Name", "Polish Group Priority", "Pricing Polish ID"];
-        const rows = polishes.map(item => [
+        const rows = exportSource.map(item => [
             item.polishID || item.PolishID || "",
             item.polishName || item.PolishName || "",
             item.polishPriority !== undefined ? item.polishPriority : (item.PolishPriority !== undefined ? item.PolishPriority : ""),
@@ -434,6 +436,7 @@ const PolishMasterList = () => {
                                         <TableContainer
                                             columns={columns}
                                             data={polishes}
+                                            onFilteredRowsChange={setFilteredRows}
                                             isGlobalFilter={true}
                                             customPageSize={50}
                                             divClass="table-responsive table-card mb-3"
