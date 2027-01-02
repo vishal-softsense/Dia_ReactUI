@@ -13,7 +13,7 @@ import {
 import { getVal, normalizeFormatName } from "../../../../printFormats/shared/printUtils";
 import PrintDocumentStyles from "../../../../printFormats/shared/PrintDocumentStyles";
 import { isLandscapePrintFormat, resolvePrintComponent } from "../../../../printFormats/registry";
-import MixMemoDualFormat from "../../../../printFormats/mixMemo/MixMemoDualFormat";
+import MixMemoDualFormat, { MixMemoDualSizeFormat } from "../../../../printFormats/mixMemo/MixMemoDualFormat";
 import MixMemoUsaFormat from "../../../../printFormats/mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "../../../../printFormats/mixMemo/MixMemoStellaFormat";
 import MixMemoIndiaDualFormat from "../../../../printFormats/mixMemo/MixMemoIndiaDualFormat";
@@ -124,11 +124,15 @@ const MixMemoOutPrintView = () => {
   const FormatComponent = useJewMemoFormat ? JewSalePrintUsaFormat : ResolvedFormat;
   const isLandscape = !useJewMemoFormat && !isCurrentStatus && isLandscapePrintFormat(memoFormat);
   // MixMemoUSA with <11 lines resolves to Dual; keep both copies on one Letter page
+  const normalizedMemoFormat = normalizeFormatName(memoFormat).toLowerCase();
   const isDualFormat =
     !useJewMemoFormat &&
     !isCurrentStatus &&
     (FormatComponent === MixMemoDualFormat ||
-      normalizeFormatName(memoFormat) === "MixMemoDual");
+      FormatComponent === MixMemoDualSizeFormat ||
+      normalizedMemoFormat === "mixmemodual" ||
+      normalizedMemoFormat === "mix memo dubai single fomat" ||
+      normalizedMemoFormat === "mix memo dubai single format");
   const isUsaFormat = !useJewMemoFormat && FormatComponent === MixMemoUsaFormat;
   const isStellaFormat = !useJewMemoFormat && FormatComponent === MixMemoStellaFormat;
   const isIndiaDual =

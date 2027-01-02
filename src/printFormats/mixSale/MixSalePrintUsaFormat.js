@@ -232,8 +232,16 @@ const formatTdc = (item) => {
   return fmtCaratNum(v);
 };
 
-const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
-  const hasLikelyImages = (items || []).some((it) =>
+const MixSalePrintUsaFormat = ({
+  data,
+  items,
+  totals,
+  company,
+  logoUrl,
+  isDubaiSingleFormat = false
+}) => {
+  const colCount = isDubaiSingleFormat ? 7 : COL_COUNT;
+  const hasLikelyImages = !isDubaiSingleFormat && (items || []).some((it) =>
     Boolean(getVal(it, "ImagePath", "imagePath", "AssetImagePath", "assetImagePath", "Image", "image"))
   );
   const pages = paginateVariable(items, {
@@ -274,11 +282,13 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
   const isMasterInr =
     isMaster && (masterSymbol.toUpperCase() === "INR" || rawCurrency.toUpperCase() === "INR" || rawCurrency === "₹");
 
-  const amountHeader = isUsd
-    ? "Amount US $"
-    : (isMasterInr
-      ? "Amount INR (₹)"
-      : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
+  const amountHeader = isDubaiSingleFormat
+    ? (isUsd ? "AMOUNT ($)" : `AMOUNT (${isMasterInr ? "₹" : (rawCurrency || "$")})`)
+    : isUsd
+      ? "Amount US $"
+      : (isMasterInr
+        ? "Amount INR (₹)"
+        : (rawCurrency ? `Amount ${rawCurrency}` : getPrintAmountHeader(data, company)));
 
   const totalAmount = Number(totals.amount) || 0;
   const totalCarat = Number(totals.wt) || 0;
@@ -302,6 +312,9 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     currentCurrency: rawCurrency || (isUsd ? stockSymbol : (isMaster ? masterSymbol : "")),
     onlyMasterCurrency: true
   });
+  const hasExtraSummary =
+    isDubaiSingleFormat &&
+    (chargesVal > 0 || discountVal > 0 || extraCurrencyTotals.length > 0);
 
   const printedOn =
     fmtDateSlash(getVal(data, "RoundDate", "roundDate")) || fmtDateSlash(new Date().toISOString());
@@ -497,18 +510,29 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
             <table className="mix-sale-usa-items" style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", borderBottom: "1px solid #000" }}>
               <thead>
                 <tr style={{ fontSize: 10.5 }}>
-                  {[
-                    ["Sr No", "5.5%"],
-                    ["ITEM", "5.5%"],
-                    ["MemoNo", "8%"],
-                    ["Stock #", "17.5%"],
-                    ["QTY", "4.5%"],
-                    ["WT.", "7.5%"],
-                    ["TDC", "5.5%"],
-                    ["DESCRIPTION", "22%"],
-                    ["Price/Carat", "11.5%"],
-                    [amountHeader, "12.5%"]
-                  ].map(([h, w]) => (
+                  {(isDubaiSingleFormat
+                    ? [
+                        ["SR NO", "6%"],
+                        ["DESCRIPTION", "32%"],
+                        ["SIZE", "14%"],
+                        ["PCS", "8%"],
+                        ["CARATS", "12%"],
+                        ["RATE", "12%"],
+                        [amountHeader, "16%"]
+                      ]
+                    : [
+                        ["Sr No", "5.5%"],
+                        ["ITEM", "5.5%"],
+                        ["MemoNo", "8%"],
+                        ["Stock #", "17.5%"],
+                        ["QTY", "4.5%"],
+                        ["WT.", "7.5%"],
+                        ["TDC", "5.5%"],
+                        ["DESCRIPTION", "22%"],
+                        ["Price/Carat", "11.5%"],
+                        [amountHeader, "12.5%"]
+                      ]
+                  ).map(([h, w]) => (
                     <th key={h} style={{ ...th, width: w, padding: "4px 2px", whiteSpace: "nowrap" }}>
                       {h}
                     </th>
@@ -516,49 +540,66 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                 </tr>
               </thead>
               <tbody>
-                {pageItems.map((item, idx) => (
-                  <tr
-                    key={idx}
-                    className={`mix-sale-item-row${hasLikelyImages ? " mix-sale-item-row-img" : ""}`}
-                    style={{ fontSize: 11 }}
-                  >
-                    <td style={rowCellStyle}>{srNo++}</td>
-                    <td
-                      style={{
-                        ...rowCellStyle,
-                        padding: "2px",
-                        verticalAlign: "middle"
-                      }}
+                {pageItems.map((item, idx) => {
+                  const weightCellText = (() => {
+                    const carats = Number(getVal(item, "Carats", "carats", "Weight", "weight")) || 0;
+                    const grossWt = Number(getVal(item, "GrossWeight", "grossWeight")) || 0;
+                    if ((isJewelleryMixRow(item) || carats === 0) && grossWt > 0) {
+                      return `${grossWt.toFixed(3)} GMS`;
+                    }
+                    return fmtCaratNum(carats);
+                  })();
+                  const pcsText = fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"));
+                  const descText = getVal(item, "ItemName", "itemName", "Description", "description");
+                  const rateText = fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2);
+                  const amtText = fmtNum(getVal(item, "Amount", "amount", "MasterCurrencyAmount", "masterCurrencyAmount"), 2);
+                  const sizeText = getVal(item, "Size", "size", "SizeId", "sizeId", "PSize", "pSize", "Sieve", "sieve", "SieveId", "sieveId", "PSieve", "pSieve") || "";
+
+                  if (isDubaiSingleFormat) {
+                    return (
+                      <tr key={idx} className="mix-sale-item-row" style={{ fontSize: 11 }}>
+                        <td style={rowCellStyle}>{srNo++}</td>
+                        <td style={{ ...rowCellStyle, textAlign: "left" }}>{descText}</td>
+                        <td style={{ ...rowCellStyle, textAlign: "center" }}>{sizeText}</td>
+                        <td style={{ ...rowCellStyle, textAlign: "center" }}>{pcsText}</td>
+                        <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10, whiteSpace: "nowrap" }}>
+                          {weightCellText}
+                        </td>
+                        <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>{rateText}</td>
+                        <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>{amtText}</td>
+                      </tr>
+                    );
+                  }
+
+                  return (
+                    <tr
+                      key={idx}
+                      className={`mix-sale-item-row${hasLikelyImages ? " mix-sale-item-row-img" : ""}`}
+                      style={{ fontSize: 11 }}
                     >
-                      <PrintItemThumb item={item} />
-                    </td>
-                    <td style={rowCellStyle}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
-                    <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 6, paddingRight: 4, wordBreak: "break-word" }}>{getStockNo(item)}</td>
-                    <td style={{ ...rowCellStyle, textAlign: "center" }}>
-                      {fmtQty(getVal(item, "Pcs", "pcs", "Qty", "qty"))}
-                    </td>
-                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10, whiteSpace: "nowrap" }}>
-                      {(() => {
-                        const carats = Number(getVal(item, "Carats", "carats", "Weight", "weight")) || 0;
-                        const grossWt = Number(getVal(item, "GrossWeight", "grossWeight")) || 0;
-                        if ((isJewelleryMixRow(item) || carats === 0) && grossWt > 0) {
-                          return `${grossWt.toFixed(3)} GMS`;
-                        }
-                        return fmtCaratNum(carats);
-                      })()}
-                    </td>
-                    <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>{formatTdc(item)}</td>
-                    <td style={{ ...rowCellStyle, textAlign: "left" }}>
-                      {getVal(item, "ItemName", "itemName", "Description", "description")}
-                    </td>
-                    <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>
-                      {fmtNum(getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate"), 2)}
-                    </td>
-                    <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>
-                      {fmtNum(getVal(item, "Amount", "amount", "MasterCurrencyAmount", "masterCurrencyAmount"), 2)}
-                    </td>
-                  </tr>
-                ))}
+                      <td style={rowCellStyle}>{srNo++}</td>
+                      <td
+                        style={{
+                          ...rowCellStyle,
+                          padding: "2px",
+                          verticalAlign: "middle"
+                        }}
+                      >
+                        <PrintItemThumb item={item} />
+                      </td>
+                      <td style={rowCellStyle}>{getVal(item, "MemoNo", "memoNo", "ExportNo", "exportNo")}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "left", paddingLeft: 6, paddingRight: 4, wordBreak: "break-word" }}>{getStockNo(item)}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "center" }}>{pcsText}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10, whiteSpace: "nowrap" }}>
+                        {weightCellText}
+                      </td>
+                      <td style={{ ...rowCellStyle, textAlign: "right", paddingRight: 10 }}>{formatTdc(item)}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "left" }}>{descText}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>{rateText}</td>
+                      <td style={{ ...rowCellStyle, textAlign: "right", whiteSpace: "nowrap" }}>{amtText}</td>
+                    </tr>
+                  );
+                })}
 
                 {Array.from({ length: emptyFillCount }).map((_, i) => (
                   <tr
@@ -566,7 +607,7 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
                     className={`mix-sale-empty-row${hasLikelyImages ? " mix-sale-item-row-img" : ""}`}
                     style={{ height: rowCellStyle.height }}
                   >
-                    {Array.from({ length: COL_COUNT }).map((__, col) => (
+                    {Array.from({ length: colCount }).map((__, col) => (
                       <td
                         key={col}
                         style={{
@@ -585,13 +626,135 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
 
                 {!isLastPage && (
                   <tr>
-                    {Array.from({ length: COL_COUNT }).map((_, col) => (
+                    {Array.from({ length: colCount }).map((_, col) => (
                       <td key={col} style={{ borderBottom: "1px solid #000", height: 0, padding: 0 }} />
                     ))}
                   </tr>
                 )}
 
-                {isLastPage && (
+                {isLastPage && isDubaiSingleFormat && (
+                  <>
+                    <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000", fontWeight: "bold", fontSize: 12 }}>
+                      <td
+                        colSpan={3}
+                        style={{
+                          border: "1px solid #000",
+                          textAlign: "center",
+                          padding: "3px 6px"
+                        }}
+                      >
+                        TOTAL
+                      </td>
+                      <td
+                        style={{
+                          border: "1px solid #000",
+                          textAlign: "center",
+                          padding: "3px 6px"
+                        }}
+                      >
+                        {fmtQty(totals.qty)}
+                      </td>
+                      <td
+                        style={{
+                          border: "1px solid #000",
+                          textAlign: "right",
+                          padding: "3px 10px 3px 4px",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        {fmtCaratNum(totals.wt)}
+                      </td>
+                      <td
+                        style={{
+                          border: "1px solid #000",
+                          textAlign: "right",
+                          padding: "3px 6px",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        {fmtNum(avgPrice, 2)}
+                      </td>
+                      <td
+                        style={{
+                          border: "1px solid #000",
+                          textAlign: "right",
+                          padding: "3px 6px",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        {fmtNum(totalAmount, 2)}
+                      </td>
+                    </tr>
+                    {hasExtraSummary && (
+                      <tr style={{ borderBottom: "1px solid #000" }}>
+                        <td
+                          colSpan={5}
+                          style={{
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            fontWeight: "bold",
+                            verticalAlign: "top",
+                            textAlign: "left",
+                            padding: "3px 6px",
+                            fontSize: 11.5
+                          }}
+                        >
+                          Terms: Due upon receipt
+                        </td>
+                        <td
+                          style={{
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            padding: "2px 6px",
+                            fontSize: 11.5,
+                            lineHeight: 1.5,
+                            textAlign: "right",
+                            verticalAlign: "top",
+                            whiteSpace: "nowrap"
+                          }}
+                        >
+                          {(chargesVal > 0 || discountVal > 0) && (
+                            <>
+                              <div>Sub Total</div>
+                              <div>Charges</div>
+                              <div>Discount</div>
+                              <div><b>TOTAL</b></div>
+                            </>
+                          )}
+                          {extraCurrencyTotals.map((ex) => (
+                            <div key={ex.symbol}><b>{`TOTAL ${ex.symbol}`}</b></div>
+                          ))}
+                        </td>
+                        <td
+                          style={{
+                            borderLeft: "1px solid #000",
+                            borderRight: "1px solid #000",
+                            textAlign: "right",
+                            fontSize: 11.5,
+                            lineHeight: 1.5,
+                            verticalAlign: "top",
+                            padding: "2px 6px",
+                            whiteSpace: "nowrap"
+                          }}
+                        >
+                          {(chargesVal > 0 || discountVal > 0) && (
+                            <>
+                              <div>{fmtNum(totalAmount, 2)}</div>
+                              <div>{chargesVal > 0 ? fmtNum(chargesVal, 2) : "\u00A0"}</div>
+                              <div>{discountVal > 0 ? fmtNum(discountVal, 2) : "\u00A0"}</div>
+                              <div><b>{fmtNum(finalTotal, 2)}</b></div>
+                            </>
+                          )}
+                          {extraCurrencyTotals.map((ex) => (
+                            <div key={ex.symbol}><b>{fmtNum(ex.amount, 2)}</b></div>
+                          ))}
+                        </td>
+                      </tr>
+                    )}
+                  </>
+                )}
+
+                {isLastPage && !isDubaiSingleFormat && (
                   <tr style={{ borderTop: "1px solid #000", borderBottom: "1px solid #000" }}>
                     <td style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000" }} />
                     <td style={{ borderLeft: "1px solid #000", borderRight: "1px solid #000" }} />
@@ -799,5 +962,9 @@ const MixSalePrintUsaFormat = ({ data, items, totals, company, logoUrl }) => {
     </div>
   );
 };
+
+export const MixSaleDubaiSingleFormat = (props) => (
+  <MixSalePrintUsaFormat {...props} isDubaiSingleFormat />
+);
 
 export default MixSalePrintUsaFormat;

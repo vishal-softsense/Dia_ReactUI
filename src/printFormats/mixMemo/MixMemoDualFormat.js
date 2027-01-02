@@ -41,10 +41,22 @@ const mainThStyle = {
 /**
  * MVC MixMemoDualPrint — OFFICE + CUSTOMER on one Letter/A4 page.
  * 10 records per page (both copies share the same 10 lines).
+ * When showSizeColumn=true (Mix Memo Dubai Single Fomat), adds the Size column and
+ * uses Image 2 column headers + TOTAL row (Total Pcs, Carats, Avg Rate, Amount).
  */
-const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentStatus }) => {
+const MixMemoDualFormat = ({
+  data,
+  items,
+  totals,
+  company,
+  logoUrl,
+  isCurrentStatus,
+  showSizeColumn = false
+}) => {
   const pages = paginateFixed(items, PAGE_SIZE);
   const {
+    effectiveCurrency,
+    isUsd,
     amountHeader,
     summaryCurrencyLabel,
     getItemAmount,
@@ -52,6 +64,23 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
     roundOffVal,
     grandTotal
   } = resolveTransactionPrintTotals(data, items, company);
+
+  const allItems = items || [];
+  const totalPcs =
+    Number(totals?.qty) ||
+    allItems.reduce((s, it) => s + (Number(getVal(it, "Qty", "qty", "Pcs", "pcs")) || 0), 0);
+  const totalCarats =
+    Number(totals?.wt) ||
+    allItems.reduce((s, it) => s + (Number(getVal(it, "Weight", "weight", "Carats", "carats")) || 0), 0);
+  const avgRate = totalCarats > 0 ? subTotal / totalCarats : 0;
+  const sizeAmountHeader = `Amount (${isUsd ? "$" : effectiveCurrency})`;
+  const colWidths = showSizeColumn
+    ? ["5%", "23%", "11%", "6%", "9%", "10%", "9%", "9%", "18%"]
+    : ["6%", "29%", "7%", "10%", "11%", "10%", "9%", "18%"];
+  const headers = showSizeColumn
+    ? ["Sr No", "Description", "Size", "Pcs", "Carats", "Rate", "Return", "Kept", sizeAmountHeader]
+    : ["Sr No", "Description", "Pcs", "Carats/Qty", "Price/Carat", "Return Cts", "Kept Cts", amountHeader];
+  const showRoundOffInSize = showSizeColumn && Math.abs(roundOffVal) > 0.0001;
 
   const renderCopy = (copyTitle, pageItems, pageIdx, isLastPage, isOffice) => {
     let srNo = pageIdx * PAGE_SIZE;
@@ -250,27 +279,13 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
           }}
         >
           <colgroup>
-            <col style={{ width: "6%" }} />
-            <col style={{ width: "29%" }} />
-            <col style={{ width: "7%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "18%" }} />
+            {colWidths.map((w, i) => (
+              <col key={i} style={{ width: w }} />
+            ))}
           </colgroup>
           <thead>
             <tr style={{ background: headerBg, height: 19 }}>
-              {[
-                "Sr No",
-                "Description",
-                "Pcs",
-                "Carats/Qty",
-                "Price/Carat",
-                "Return Cts",
-                "Kept Cts",
-                amountHeader
-              ].map((h) => (
+              {headers.map((h) => (
                 <th key={h} style={mainThStyle}>
                   {h}
                 </th>
@@ -303,6 +318,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                   "LotNo",
                   "lotNo"
                 ) || "";
+              const sizeVal = getVal(item, "Size", "size", "SizeId", "sizeId", "PSize", "pSize", "Sieve", "sieve", "SieveId", "sieveId", "PSieve", "pSieve") || "";
               const pcs = getVal(item, "Qty", "qty", "Pcs", "pcs");
               const rate = getVal(item, "PricePerCarat", "pricePerCarat", "Rate", "rate");
               const amount = getItemAmount(item);
@@ -320,6 +336,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
                 <tr key={idx} className="mix-memo-dual-item-row" style={{ height: 17 }}>
                   <td style={{ ...cell, textAlign: "center" }}>{srNo}</td>
                   <td style={{ ...cell, textAlign: "center" }}>{description}</td>
+                  {showSizeColumn && <td style={{ ...cell, textAlign: "center" }}>{sizeVal}</td>}
                   <td style={{ ...cell, textAlign: "center" }}>
                     {pcs === "" || pcs == null ? "" : pcs}
                   </td>
@@ -340,6 +357,7 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
               >
                 <td style={{ border: "none", borderLeft: border, height: 17, padding: 0 }} />
                 <td style={{ border: "none", height: 17, padding: 0 }} />
+                {showSizeColumn && <td style={{ border: "none", height: 17, padding: 0 }} />}
                 <td style={{ border: "none", height: 17, padding: 0 }} />
                 <td style={{ border: "none", height: 17, padding: 0 }} />
                 <td style={{ border: "none", height: 17, padding: 0 }} />
@@ -349,7 +367,88 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
               </tr>
             ))}
 
-            {isLastPage && (
+            {isLastPage && showSizeColumn && (
+              <>
+                <tr style={{ fontWeight: "bold", height: 20, fontSize: 9, borderTop: "1.5px solid #000" }}>
+                  <td
+                    colSpan={3}
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "center",
+                      padding: "2px 6px"
+                    }}
+                  >
+                    Total
+                  </td>
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "center",
+                      padding: "2px 4px"
+                    }}
+                  >
+                    {totalPcs}
+                  </td>
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 6px"
+                    }}
+                  >
+                    {fmtCarat(totalCarats)}
+                  </td>
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 5px"
+                    }}
+                  >
+                    {fmtNum(avgRate, 2)}
+                  </td>
+                  <td style={{ border, borderTop: "1.5px solid #000", padding: "2px 4px" }} />
+                  <td style={{ border, borderTop: "1.5px solid #000", padding: "2px 4px" }} />
+                  <td
+                    style={{
+                      border,
+                      borderTop: "1.5px solid #000",
+                      textAlign: "right",
+                      padding: "2px 5px"
+                    }}
+                  >
+                    {fmtNum(subTotal, 2)}
+                  </td>
+                </tr>
+                {showRoundOffInSize && (
+                  <>
+                    <tr style={{ height: 19 }}>
+                      <td colSpan={8} style={{ border: "none", padding: 0 }} />
+                      <td style={{ border, padding: "2px 5px", fontSize: 7.5 }}>
+                        <div style={{ overflow: "hidden", lineHeight: "14px" }}>
+                          <span style={{ float: "left" }}>Round Off</span>
+                          <span style={{ float: "right", fontWeight: "bold", fontSize: 9 }}>
+                            {fmtNum(roundOffVal, 2)}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr style={{ height: 21, fontSize: 9.5, fontWeight: "bold" }}>
+                      <td colSpan={8} style={{ border: "none", padding: 0 }} />
+                      <td style={{ border, textAlign: "right", padding: "2px 5px" }}>
+                        {fmtNum(grandTotal, 2)}
+                      </td>
+                    </tr>
+                  </>
+                )}
+              </>
+            )}
+
+            {isLastPage && !showSizeColumn && (
               <>
                 <tr style={{ fontWeight: "bold", height: 20, fontSize: 9, borderTop: "1.5px solid #000" }}>
                   <td
@@ -503,5 +602,9 @@ const MixMemoDualFormat = ({ data, items, totals, company, logoUrl, isCurrentSta
     </div>
   );
 };
+
+export const MixMemoDualSizeFormat = (props) => (
+  <MixMemoDualFormat {...props} showSizeColumn />
+);
 
 export default MixMemoDualFormat;

@@ -18,11 +18,11 @@ import SaleDubaiNbfFormat from "./solitaireSale/SaleDubaiNbfFormat";
 import ParcelSaleUsaFormat from "./parcelSale/ParcelSaleUsaFormat";
 import ParcelSaleUsaFormat2 from "./parcelSale/ParcelSaleUsaFormat2";
 import ParcelSaleDubaiLocalFormat from "./parcelSale/ParcelSaleDubaiLocalFormat";
-import MixSalePrintUsaFormat from "./mixSale/MixSalePrintUsaFormat";
+import MixSalePrintUsaFormat, { MixSaleDubaiSingleFormat } from "./mixSale/MixSalePrintUsaFormat";
 import JewSalePrintUsaFormat from "./mixSale/JewSalePrintUsaFormat";
 import MixMemoUsaFormat from "./mixMemo/MixMemoUsaFormat";
 import MixMemoStellaFormat from "./mixMemo/MixMemoStellaFormat";
-import MixMemoDualFormat from "./mixMemo/MixMemoDualFormat";
+import MixMemoDualFormat, { MixMemoDualSizeFormat } from "./mixMemo/MixMemoDualFormat";
 import MixMemoIndiaDualFormat from "./mixMemo/MixMemoIndiaDualFormat";
 import MixMemoIndiaSingleFormat from "./mixMemo/MixMemoIndiaSingleFormat";
 import { PRINT_SETTING_NAMES, normalizeFormatName } from "./shared/printUtils";
@@ -77,13 +77,15 @@ const MIX_SALE_FORMATS = {
   "Mix Sale InvoiceUSA_Format": MixSaleUsaFormat,
   "Mix Sale InvoiceUSA_Format2": MixSaleUsaFormat2,
   "Mix Sale Invoice Dubai Local Format": MixSaleDubaiLocalFormat,
-  "Mix Sale Invoice General Format": MixSalePrintUsaFormat
+  "Mix Sale Invoice General Format": MixSalePrintUsaFormat,
+  "Mix Sale Dubai Single Fomat": MixSaleDubaiSingleFormat
 };
 
 const MIX_MEMO_FORMATS = {
   MixMemoUSA_Stella: MixMemoStellaFormat,
   MixMemoUSA: MixMemoUsaFormat,
   MixMemoDual: MixMemoDualFormat,
+  "Mix Memo Dubai Single Fomat": MixMemoDualSizeFormat,
   "Mix Memo India_SideBySideDual Format": MixMemoIndiaDualFormat,
   "Mix Memo India_Single Format": MixMemoIndiaSingleFormat
 };
@@ -237,6 +239,18 @@ export function resolvePrintComponent(moduleKey, formatName, options = {}) {
   if (formats[key]) return formats[key];
 
   const collapsed = key.toLowerCase().replace(/[\s_]+/g, "");
+  if (
+    moduleKey === "mixMemo" &&
+    (collapsed === "mixmemodubaisinglefomat" || collapsed === "mixmemodubaisingleformat")
+  ) {
+    return formats["Mix Memo Dubai Single Fomat"] || null;
+  }
+  if (
+    moduleKey === "mixSale" &&
+    (collapsed === "mixsaledubaisinglefomat" || collapsed === "mixsaledubaisingleformat")
+  ) {
+    return formats["Mix Sale Dubai Single Fomat"] || null;
+  }
   const fuzzyKey = Object.keys(formats).find(
     (name) => name.toLowerCase().replace(/[\s_]+/g, "") === collapsed
   );

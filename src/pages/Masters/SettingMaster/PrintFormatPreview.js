@@ -95,7 +95,9 @@ const PrintFormatPreview = () => {
     formatName === "Parcel Memo USA_SiglePage Format" ||
     formatName === "MixMemoUSA_Stella" ||
     formatName === "MixMemoUSA" ||
-    formatName === "MixMemoDual";
+    formatName === "MixMemoDual" ||
+    formatName === "Mix Memo Dubai Single Fomat" ||
+    formatName === "Mix Memo Dubai Single Format";
   const isClassic = formatName === "Solitaire Memo";
   const isClassicSinglePage = isClassic && sample.items.length >= 11;
   const isClassicDual = isClassic && !isClassicSinglePage;

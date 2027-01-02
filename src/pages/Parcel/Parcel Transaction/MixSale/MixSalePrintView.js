@@ -12,7 +12,7 @@ import {
 } from "../../../../helpers/reportCompanyDefaults";
 import { getVal } from "../../../../printFormats/shared/printUtils";
 import { resolvePrintComponent } from "../../../../printFormats/registry";
-import MixSalePrintUsaFormat from "../../../../printFormats/mixSale/MixSalePrintUsaFormat";
+import MixSalePrintUsaFormat, { MixSaleDubaiSingleFormat } from "../../../../printFormats/mixSale/MixSalePrintUsaFormat";
 import JewSalePrintUsaFormat, {
   isJewelleryMixRow,
   waitForPrintThumbImages
@@ -97,7 +97,10 @@ const MixSalePrintView = () => {
   // Pure Jewellery always prints exact MVC Jewellery_SaleUSA_Print.
   // Mixed (Diamonds + Jewellery): General Format handles both; Formats 2/3/4 auto-switch to Jewellery format so photos & weights show.
   const FormatComponent =
-    isPureJewellery || (hasAnyJewellery && ResolvedFormat !== MixSalePrintUsaFormat)
+    isPureJewellery ||
+    (hasAnyJewellery &&
+      ResolvedFormat !== MixSalePrintUsaFormat &&
+      ResolvedFormat !== MixSaleDubaiSingleFormat)
       ? JewSalePrintUsaFormat
       : ResolvedFormat;
   const invDisplay = getVal(data, "InvNo", "invNo") || invNo;
